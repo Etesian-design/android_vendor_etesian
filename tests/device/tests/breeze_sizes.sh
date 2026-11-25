@@ -10,20 +10,24 @@ unlock
 setp right 20 100 56
 read L T R B <<< "$(frame EtesianBreeze)"
 check "height 100 dp ($((B-T)) px)" '[ $((B-T)) -eq $(px 100) ]'
-# 2026-11-24 (owner): a thicker handle grows out towards the curved edge, never in over the app: its inner edge stays
-# where the thinnest one's is. Measured on a black app: the lit columns of the handle at its middle, from the edge.
+# 2026-11-25 (owner): the handle's gap from the edge is a setting (curved and flat screens differ), small by default
+# so it stays out of the app. Measured on a black app: the lit columns of the handle at its middle, from the edge.
 edges() { sh_ am start -W -n com.android.calculator2/.Calculator >/dev/null; sleep 1.5; command adb exec-out screencap -p > $SHOTS/bz_$1.png
   read L T R B <<< "$(frame EtesianBreeze)"
   python3 -c "
 from PIL import Image; im=Image.open('$SHOTS/bz_$1.png').convert('L'); W,H=im.size; y=($T+$B)//2
 cols=[x for x in range(W-300,W) if im.getpixel((x,y))>120]
 print(W-min(cols), W-max(cols)) if cols else print('0 0')"; }
-setp right 6 140 56; read IN6 OUT6 <<< "$(edges 6)"
-setp right 28 140 56; read IN28 OUT28 <<< "$(edges 28)"
-check "thin handle drawn (inner edge $IN6 px from the edge)" '[ "$IN6" -gt 0 ]'
-check "thick handle: inner edge where the thin one's is ($IN28 vs $IN6)" '[ $((IN28 - IN6)) -le 3 ] && [ $((IN6 - IN28)) -le 3 ]'
-check "thick handle grows out towards the edge (outer $OUT28 < $OUT6)" '[ "$OUT28" -lt "$OUT6" ]'
-check "thick handle is about 28 dp ($((IN28 - OUT28)) px)" '[ $((IN28 - OUT28)) -ge $(( $(px 28) * 8 / 10 )) ]'
+setoff() { sh_ am force-stop $LAUNCHER; sh_ "sed -e '/name=\"breeze_offset\"/d' -e 's#</map>#    <int name=\"breeze_offset\" value=\"$1\" />\n</map>#' $P > /data/local/tmp/bs.xml; cat /data/local/tmp/bs.xml > $P; rm /data/local/tmp/bs.xml"; home; sleep 2; }
+setp right 12 140 56; read IN0 OUT0 <<< "$(edges def)"
+check "default: the handle hugs the edge (outer edge $OUT0 px, inner $IN0 px; at most 4 dp and 16 dp)" '[ "$IN0" -gt 0 ] && [ $OUT0 -le $(( $(px 4) + 3 )) ] && [ $IN0 -le $(( $(px 16) + 3 )) ]'
+setoff 24; read IN24 OUT24 <<< "$(edges off24)"
+check "gap 24 dp: the handle that far in ($OUT24 px)" '[ $((OUT24 - $(px 24))) -le 3 ] && [ $(($(px 24) - OUT24)) -le 3 ]'
+check "gap 24 dp: same thickness ($((IN24-OUT24)) vs $((IN0-OUT0)))" '[ $(( (IN24-OUT24) - (IN0-OUT0) )) -le 3 ] && [ $(( (IN0-OUT0) - (IN24-OUT24) )) -le 3 ]'
+setoff 0; read L T R B <<< "$(frame EtesianBreeze)"; W0=$((R-L))
+setoff 4; read L T R B <<< "$(frame EtesianBreeze)"; W4=$((R-L))
+check "the default gap keeps the touch window as before: 32 dp ($W4 px)" '[ $((W4 - $(px 32))) -le 2 ] && [ $(($(px 32) - W4)) -le 2 ]'
+check "a smaller gap never narrows the touch window ($W0 vs $W4)" '[ $W0 -eq $W4 ]'
 setp right 20 100 56
 read L T R B <<< "$(frame EtesianBreeze)"
 setp right 12 9999 56
@@ -40,7 +44,7 @@ read L T R B <<< "$(frame EtesianBreeze)"
 check "button never past a quarter of the screen ($((R-L)) <= $((RW/4)))" '[ $((R-L)) -le $((RW/4)) ]'
 # The sliders on the settings page.
 sh_ am start -S -n $LAUNCHER/.SettingsActivity --es section sidesense >/dev/null; sleep 2.5
-for t in "Handle thickness" "Handle height" "Floating button size"; do check "slider: $t" "tap_text '$t'"; done
+for t in "Handle thickness" "Distance from the edge" "Handle height" "Floating button size"; do check "slider: $t" "tap_text '$t'"; done
 check "sliders are N9 settings rows, no dialog" '! sh_ dumpsys window windows | grep -q "mCurrentFocus.*Dialog"'
 sh_ input keyevent BACK; sleep 0.5
 sh_ am force-stop $LAUNCHER; sh_ "cat $backup > $P"; sh_ rm $backup; home
