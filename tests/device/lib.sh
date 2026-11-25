@@ -83,7 +83,7 @@ lock() { sh_ input keyevent POWER; sleep 2.5; }
 # Swipe the lock screen away across its empty middle (the cards sit lower down).
 swipe_unlock() { sh_ input keyevent WAKEUP; sleep 1.5; sh_ input swipe 950 1000 100 1000 250; sleep 2.5; }
 # Which home pane is showing, from the launcher's view tree ("events", "apps", "switcher"...).
-home_pane() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -o 'content-desc="pane:[a-z]*"' | head -1 | cut -d: -f2 | tr -d '"'; }
+home_pane() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -o 'content-desc="pane:[a-z#0-9]*"' | head -1 | cut -d: -f2 | tr -d '"'; }
 # Brightness (0-255) of screen pixel x,y from a fresh screenshot.
 pixel() { adb exec-out screencap -p > /tmp/hd-px.png; python3 -c "from PIL import Image; p=Image.open('/tmp/hd-px.png').convert('L').getpixel(($1,$2)); print(p)"; }
 # Brightness (0-255) of pixel (x, y) in N quick raw frames taken on the device; one per line.
@@ -122,7 +122,23 @@ SHOTS=${SHOTS:-/tmp/claude-1000/-home-memphisx-android-lineage-vendor-etesian-la
 shot() { adb exec-out screencap -p > "$SHOTS/$1.png"; }
 # Etesian settings switch: pref_switch <section> <title> [1|0]. Prints the state it had (1/0);
 # with a value, sets it by tapping. Used to turn on what a test needs and restore it afterwards.
+# The gesture deck (Etesian settings → Gestures, 2026-11-25): the home views and the edge swipes, one pref string
+# "cards;top;left;right;bottom" (GestureDeck.kt). deck_get prints it (the N9 default when unset); deck_put <string> sets
+# it with the launcher stopped; deck_view <events|widgets|glance> [1|0] prints whether that view is on the home screen
+# and, with a value, adds it at the far left or takes it out.
+DECK_N9='events,apps,tasks;|close;|;|;|'
+DECK_PF=/data/data/$LAUNCHER/shared_prefs/${LAUNCHER}_preferences.xml
+deck_get() { local v; v=$(sh_ cat $DECK_PF 2>/dev/null | grep -o 'name="gesture_deck">[^<]*' | cut -d'>' -f2); echo "${v:-$DECK_N9}"; }
+deck_put() { sh_ am force-stop $LAUNCHER
+  sh_ "sed -e '/name=\"gesture_deck\"/d' -e 's@</map>@    <string name=\"gesture_deck\">$1</string>\n</map>@' $DECK_PF > /data/local/tmp/deck.xml; cat /data/local/tmp/deck.xml > $DECK_PF; rm /data/local/tmp/deck.xml"; }
+deck_view() { local d cards rest was=0; d=$(deck_get); cards=${d%%;*}; rest=${d#*;}
+  echo ",$cards," | grep -q ",$1[,#]" && was=1; echo $was
+  [ -z "$2" ] || [ "$2" = "$was" ] && return 0
+  if [ "$2" = 1 ]; then cards="$1,$cards"; else cards=$(echo "$cards" | tr ',' '\n' | grep -v "^$1\(#.*\)\?$" | paste -sd,); fi
+  deck_put "$cards;$rest"; }
 pref_switch() {
+  # The home screen's view switches became the gesture deck's cards.
+  if [ "$1" = home ]; then case "$2" in Events) deck_view events $3; return;; Widgets) deck_view widgets $3; return;; News) deck_view glance $3; return;; esac; fi
   local was=""; for _ in 1 2 3; do
     sh_ am start -W --activity-clear-task -n com.bompotis.etesian.launcher/.SettingsActivity --es section "$1" >/dev/null 2>&1; sleep 1.5
     local row s; for s in 0 1 2; do  # scrolls down when the switch is below the fold

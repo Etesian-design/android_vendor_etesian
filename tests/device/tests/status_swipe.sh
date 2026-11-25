@@ -1,11 +1,11 @@
-# 2026-11-24 (user): Android extras → Swipe down for the status menu: for people used to pulling their status down, OUR
-# status menu comes down with a swipe from the top instead of a tap on the status bar, and the swipe closes nothing.
-# Never Android's own shade.
+# 2026-11-24 (user): for people used to pulling their status down, OUR status menu comes down with a swipe from the top
+# instead of a tap on the status bar, and the swipe closes nothing. Never Android's own shade. 2026-11-25: Status menu
+# on the gesture deck's top hook (a view and an action in one; it replaces the tap).
 unlock; home
-old=$(sh_ settings get secure etesian_extra_status_swipe); oldm=$(sh_ settings get secure etesian_extra_status_menu)
+old=$(deck_get); oldm=$(sh_ settings get secure etesian_extra_status_menu)
 shade() { sh_ dumpsys window | grep -q "mCurrentFocus=.*NotificationShade"; }
 menu_up() { top_activity | grep -q StatusMenuActivity; }
-sh_ settings put secure etesian_extra_status_swipe 1; sleep 1
+deck_put 'events,apps,tasks;|status;|;|;|'; home; sleep 1
 sh_ am start -n com.android.settings/.Settings >/dev/null; sleep 2
 # 2026-11-24 (user): a swipe is not a tap: the menu follows the finger down, its lower edge under it, until it lets go.
 # Lowest drawn edge of the status menu's views (bounds are where they are drawn, so they follow the panel).
@@ -34,12 +34,12 @@ check "a tap on the status bar no longer opens it" '! menu_up'
 home; sh_ input swipe 540 5 540 900 300; sleep 1.5
 check "from the home screen too" 'menu_up'
 sh_ input keyevent BACK; sleep 1
-sh_ settings put secure etesian_extra_status_swipe 0; sleep 1
+deck_put "$DECK_N9"; home; sleep 1
 sh_ am start -n com.android.settings/.Settings >/dev/null; sleep 2
 A logcat -c; sh_ input tap 540 30; sleep 1.5
 check "off: a tap opens the status menu again" 'menu_up'
 check "with its press sound" 'A logcat -d -s Etesian | grep -q "sound "'
 sh_ input keyevent BACK; sleep 1.5
-put_back etesian_extra_status_swipe "$old"; put_back etesian_extra_status_menu "$oldm"
+deck_put "$old"; home; put_back etesian_extra_status_menu "$oldm"
 check "launcher did not crash" '! crashed $LAUNCHER'
 home
