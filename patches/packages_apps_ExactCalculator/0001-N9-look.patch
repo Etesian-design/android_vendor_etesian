@@ -9,6 +9,54 @@ index 8b81f42..b05f5fe 100644
 +        "etesian-toolbar",
      ],
  }
+diff --git a/res/drawable/n9_ic_fraction.xml b/res/drawable/n9_ic_fraction.xml
+new file mode 100644
+index 0000000..a626c71
+--- /dev/null
++++ b/res/drawable/n9_ic_fraction.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Etesian: N9 display button icon, tinted like the function keys. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24" android:tint="@color/n9_text_secondary">
++    <path android:fillColor="#FFFFFFFF" android:pathData="M9,3h6v6h-6zM10.5,4.5v3h3v-3zM4,11h16v2h-16zM9,15h6v6h-6zM10.5,16.5v3h3v-3z"/>
++</vector>
+diff --git a/res/drawable/n9_ic_full.xml b/res/drawable/n9_ic_full.xml
+new file mode 100644
+index 0000000..efce33a
+--- /dev/null
++++ b/res/drawable/n9_ic_full.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Etesian: N9 display button icon, tinted like the function keys. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24" android:tint="@color/n9_text_secondary">
++    <path android:fillColor="#FFFFFFFF" android:pathData="M7,14L5,14v5h5v-2L7,17v-3zM5,10h2L7,7h3L10,5L5,5v5zM17,17h-3v2h5v-5h-2v3zM14,5v2h3v3h2L19,5h-5z"/>
++</vector>
+diff --git a/res/drawable/n9_ic_history.xml b/res/drawable/n9_ic_history.xml
+new file mode 100644
+index 0000000..9497d89
+--- /dev/null
++++ b/res/drawable/n9_ic_history.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Etesian: N9 display button icon, tinted like the function keys. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24" android:tint="@color/n9_text_secondary">
++    <path android:fillColor="#FFFFFFFF" android:pathData="M13,3c-4.97,0 -9,4.03 -9,9L1,12l3.89,3.89 0.07,0.14L9,12L6,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zM12,8v5l4.28,2.54 0.72,-1.21 -3.5,-2.08L13.5,8L12,8z"/>
++</vector>
+diff --git a/res/drawable/n9_ic_info.xml b/res/drawable/n9_ic_info.xml
+new file mode 100644
+index 0000000..0e39fab
+--- /dev/null
++++ b/res/drawable/n9_ic_info.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Etesian: N9 display button icon, tinted like the function keys. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24" android:tint="@color/n9_text_secondary">
++    <path android:fillColor="#FFFFFFFF" android:pathData="M11,7h2v2h-2zM11,11h2v6h-2zM12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM12,20c-4.41,0 -8,-3.59 -8,-8s3.59,-8 8,-8 8,3.59 8,8 -3.59,8 -8,8z"/>
++</vector>
 diff --git a/res/drawable/n9_key_advanced.xml b/res/drawable/n9_key_advanced.xml
 new file mode 100644
 index 0000000..970b78a
@@ -86,29 +134,32 @@ index 0000000..970b78a
 +    <item><color android:color="@android:color/transparent" /></item>
 +</selector>
 diff --git a/res/layout/toolbar.xml b/res/layout/toolbar.xml
-index afc6770..1d1792c 100644
+index afc6770..088c079 100644
 --- a/res/layout/toolbar.xml
 +++ b/res/layout/toolbar.xml
-@@ -18,4 +18,23 @@
+@@ -18,4 +18,26 @@
          android:textAllCaps="true"
          android:textSize="16sp" />
  
-+    <!-- Etesian: as on the N9, no menu and no toolbar. What the menu held are bare buttons in the display's top
-+         row, like the keys: History always, Full result and Fraction only while a result shows them. -->
++    <!-- Etesian: as on the N9, no menu and no toolbar. Everything the menu held is an icon button in the display's
++         top row: Full result and Fraction (dimmed until a result offers them), History, Licences. -->
 +    <LinearLayout
 +        android:layout_width="wrap_content"
 +        android:layout_height="match_parent"
 +        android:layout_gravity="end"
 +        android:orientation="horizontal">
 +
-+        <TextView android:id="@+id/n9_full" style="@style/N9DisplayButton"
-+            android:text="@string/n9_full_result" android:visibility="gone" />
++        <ImageButton android:id="@+id/n9_full" style="@style/N9DisplayButton"
++            android:src="@drawable/n9_ic_full" android:contentDescription="@string/menu_leading" android:enabled="false" />
 +
-+        <TextView android:id="@+id/n9_fraction" style="@style/N9DisplayButton"
-+            android:text="@string/n9_fraction" android:visibility="gone" />
++        <ImageButton android:id="@+id/n9_fraction" style="@style/N9DisplayButton"
++            android:src="@drawable/n9_ic_fraction" android:contentDescription="@string/menu_fraction" android:enabled="false" />
 +
-+        <TextView android:id="@+id/n9_history" style="@style/N9DisplayButton"
-+            android:text="@string/menu_history" />
++        <ImageButton android:id="@+id/n9_history" style="@style/N9DisplayButton"
++            android:src="@drawable/n9_ic_history" android:contentDescription="@string/menu_history" />
++
++        <ImageButton android:id="@+id/n9_licenses" style="@style/N9DisplayButton"
++            android:src="@drawable/n9_ic_info" android:contentDescription="@string/menu_licenses" />
 +
 +    </LinearLayout>
 +
@@ -245,19 +296,17 @@ index 0fd3098..00393fe 100644
      <!-- Dimens for display formula. -->
      <dimen name="formula_padding_top">16dip</dimen>
 diff --git a/res/values/strings.xml b/res/values/strings.xml
-index 39c91c5..8ecf635 100644
+index 39c91c5..8bd06c0 100644
 --- a/res/values/strings.xml
 +++ b/res/values/strings.xml
-@@ -295,4 +295,7 @@
+@@ -295,4 +295,5 @@
      <!-- Placeholder string when there is no history to be shown. [CHAR_LIMIT=40] -->
      <string name="no_history">No History</string>
  
 +    <!-- Etesian: the display's buttons in place of the menu (short, they share the top row with RAD/DEG). -->
-+    <string name="n9_full_result">Full result</string>
-+    <string name="n9_fraction">Fraction</string>
  </resources>
 diff --git a/res/values/styles.xml b/res/values/styles.xml
-index 3855c43..dea41b3 100644
+index 3855c43..d9e9538 100644
 --- a/res/values/styles.xml
 +++ b/res/values/styles.xml
 @@ -7,7 +7,8 @@
@@ -296,25 +345,17 @@ index 3855c43..dea41b3 100644
      </style>
  
      <style name="PadButtonStyle.Caps">
-@@ -90,4 +103,21 @@
+@@ -90,4 +103,13 @@
          <item name="android:paddingEnd">@dimen/pads_horizontal_edge_padding</item>
      </style>
  
 +
 +    <!-- Etesian: a bare text button in the display's top row, grey like the RAD/DEG mode, pressed like the keys. -->
 +    <style name="N9DisplayButton">
-+        <item name="android:layout_width">wrap_content</item>
++        <item name="android:layout_width">48dp</item>
 +        <item name="android:layout_height">match_parent</item>
-+        <item name="android:gravity">center</item>
-+        <item name="android:paddingStart">14dp</item>
-+        <item name="android:paddingEnd">14dp</item>
++        <item name="android:scaleType">center</item>
 +        <item name="android:background">@drawable/n9_key_function</item>
-+        <item name="android:textColor">@color/n9_text_secondary</item>
-+        <item name="android:textSize">16sp</item>
-+        <item name="android:fontFamily">sans-serif-medium</item>
-+        <item name="android:maxLines">1</item>
-+        <item name="android:clickable">true</item>
-+        <item name="android:focusable">true</item>
 +    </style>
 +
  </resources>
@@ -419,15 +460,15 @@ index 6fbc2af..d4507b9 100644
  
  </resources>
 diff --git a/src/com/android/calculator2/Calculator.java b/src/com/android/calculator2/Calculator.java
-index 6551570..2908110 100644
+index 6551570..7359158 100644
 --- a/src/com/android/calculator2/Calculator.java
 +++ b/src/com/android/calculator2/Calculator.java
-@@ -302,6 +302,33 @@ public class Calculator extends AppCompatActivity
+@@ -302,6 +302,39 @@ public class Calculator extends AppCompatActivity
          }
      }
  
 +    /** Etesian: the menu's actions as buttons in the display's top row. */
-+    private TextView mN9Full, mN9Fraction;
++    private View mN9Full, mN9Fraction;
 +
 +    private void setupN9Buttons() {
 +        mN9Full = findViewById(R.id.n9_full);
@@ -435,16 +476,22 @@ index 6551570..2908110 100644
 +        findViewById(R.id.n9_history).setOnClickListener(v -> mMainCalculator.transitionToEnd());
 +        mN9Full.setOnClickListener(v -> displayFull());
 +        mN9Fraction.setOnClickListener(v -> displayFraction());
++        findViewById(R.id.n9_licenses).setOnClickListener(v -> startActivity(new Intent(this, Licenses.class)));
 +    }
 +
-+    /** Full result and Fraction show when the menu would have offered them. */
++    /** Full result and Fraction work when the menu would have offered them. */
 +    private void updateN9Buttons() {
 +        if (mN9Full == null || mEvaluator == null) return;
 +        final boolean result = mCurrentState == CalculatorState.RESULT;
 +        final UnifiedReal mainResult = mEvaluator.getResult(Evaluator.MAIN_INDEX);
-+        mN9Full.setVisibility(result ? View.VISIBLE : View.GONE);
-+        mN9Fraction.setVisibility(result && mainResult != null && mainResult.exactlyDisplayable()
-+                ? View.VISIBLE : View.GONE);
++        // Always in place (the row never jumps); dimmed while there is nothing to show.
++        n9Enable(mN9Full, result);
++        n9Enable(mN9Fraction, result && mainResult != null && mainResult.exactlyDisplayable());
++    }
++
++    private static void n9Enable(View v, boolean on) {
++        v.setEnabled(on);
++        v.setAlpha(on ? 1f : 0.3f);
 +    }
 +
 +    @Override
@@ -456,12 +503,12 @@ index 6551570..2908110 100644
      @Override
      protected void onCreate(Bundle savedInstanceState) {
          super.onCreate(savedInstanceState);
-@@ -312,9 +339,14 @@ public class Calculator extends AppCompatActivity
+@@ -312,9 +345,14 @@ public class Calculator extends AppCompatActivity
  
          // Hide all default options in the ActionBar.
          getSupportActionBar().setDisplayOptions(0);
 -
-+        // Etesian: as on the N9, no menu and no toolbar: history, full result and fraction are bare buttons in the
++        // Etesian: as on the N9, no menu and no toolbar: full result, fraction, history and licences are icon buttons in the
 +        // display's top row (setupN9Buttons). The system toolbar is hidden here.
 +        if (com.bompotis.etesian.toolbar.EtesianToolbar.isAvailable(this)) {
 +            com.bompotis.etesian.toolbar.EtesianToolbar.of(this).setHidden(true).setItems(java.util.Collections.emptyList(), id -> { });
@@ -472,7 +519,15 @@ index 6551570..2908110 100644
          mFormulaText = findViewById(R.id.formula);
          mDeleteButton = findViewById(R.id.del);
          mResultText = findViewById(R.id.result);
-@@ -1041,14 +1073,14 @@ public class Calculator extends AppCompatActivity
+@@ -395,6 +433,7 @@ public class Calculator extends AppCompatActivity
+     @Override
+     protected void onResume() {
+         super.onResume();
++        updateN9Buttons(); // Etesian: dim Full result and Fraction from the start, not only once the menu would refresh
+         // If HistoryFragment is showing, hide the main Calculator elements from accessibility.
+         // This is because Talkback does not use visibility as a cue for RelativeLayout elements,
+         // and RelativeLayout is the base class of DragLayout.
+@@ -1041,14 +1080,14 @@ public class Calculator extends AppCompatActivity
      @Override
      public boolean onCreateOptionsMenu(Menu menu) {
          super.onCreateOptionsMenu(menu);

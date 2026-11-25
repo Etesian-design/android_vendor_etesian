@@ -1,7 +1,7 @@
 # 2026-11-19 (user): the apps as on the N9 (compared with real N9 screens). Each opened fresh from the home screen:
 # - Clock opens on its one N9 page, the clock over the alarms, and never asks for permissions;
 # - Calendar opens on the month (its day's events under it);
-# - Calculator is black with an orange result, keys without boxes, no menu and no bar (History, Full result, Fraction are buttons);
+# - Calculator is black with an orange result, keys without boxes, no menu and no bar (Full result, Fraction, History, Licences are icon buttons);
 # - Contacts has no drawer button on top; its menu (with Labels and accounts) is the N9 sheet;
 # - Files opens on every document on the phone as the N9's one list, newest first, grouped by age, under an orange title;
 # - Clock's world page has Add city on the bar, not a floating pill;
@@ -28,22 +28,33 @@ check "and there is no floating pill" '! echo "$u" | grep -q "resource-id=\"com.
 open_app org.lineageos.etar; u=$(dump); A exec-out screencap -p > "$SHOTS/apps_calendar.png"
 check "Calendar opens on the month (its tab selected, not only lit)" 'echo "$u" | grep -q "content-desc=\"Month\"[^>]*selected=\"true\""'
 
+sh_ pm clear com.android.calculator2 >/dev/null   # a fresh calculator: no result kept from an earlier run
 open_app com.android.calculator2; u=$(dump); A exec-out screencap -p > "$SHOTS/apps_calculator.png"
 set -- $(px 40 700); cr=$1 cg=$2 cb=$3
 check "Calculator is black ($cr $cg $cb)" '[ $cr -lt 30 ] && [ $cg -lt 30 ] && [ $cb -lt 30 ]'
 check "Calculator has nothing on top (no overflow menu)" '! echo "$u" | grep -q "content-desc=\"More options\""'
 # 2026-11-24 (owner): as the N9 calculator, no menu and no bottom bar; the menu's items are buttons on the display.
 check "Calculator has no menu and no bottom bar" '! echo "$u" | grep -qE "content-desc=\"(Menu|Back)\""'
-check "Calculator has a History button" 'echo "$u" | grep -q "resource-id=\"com.android.calculator2:id/n9_history\""'
-check "Full result and Fraction wait for a result" '! echo "$u" | grep -qE "text=\"(Full result|Fraction)\""'
+# Every menu item is an icon button (2026-11-25, owner): no text labels, all four in place from the start.
+cb() { echo "$1" | grep -o "<node [^>]*resource-id=\"com.android.calculator2:id/n9_$2\"[^>]*>"; }
+for b in full fraction history licenses; do
+  check "Calculator: $b is an icon button" 'cb "$u" $b | grep -q "class=\"android.widget.ImageButton\""'
+done
+check "Full result and Fraction dimmed until a result" 'cb "$u" full | grep -q "enabled=\"false\"" && cb "$u" fraction | grep -q "enabled=\"false\""'
+check "History and Licences always work" 'cb "$u" history | grep -q "enabled=\"true\"" && cb "$u" licenses | grep -q "enabled=\"true\""'
 sh_ input keyevent 8; sh_ input keyevent 9; sleep 1
 c=$(A shell uiautomator dump /sdcard/u.xml >/dev/null; A shell cat /sdcard/u.xml | grep -o 'resource-id="com.android.calculator2:id/formula"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr '[],' '   ')
 if [ -n "$c" ]; then set -- $c; A exec-out screencap -p > /tmp/hd-calc.png
   orange=$(python3 -c "from PIL import Image;im=Image.open('/tmp/hd-calc.png').convert('RGB').crop(($1,$2,$3,$4));print(sum(1 for r,g,b in im.getdata() if r>200 and 110<g<170 and b<60))"); fi
 check "the number is orange (${orange:-?} px)" '[ "${orange:-0}" -gt 50 ]'
 sh_ input keyevent KEYCODE_NUMPAD_DIVIDE; sh_ input keyevent 10; sh_ input keyevent KEYCODE_EQUALS; sleep 1.2
-check "after 12÷3 = there is Full result" 'dump | grep -q "text=\"Full result\""'
-check "and Fraction (an exact result)" 'dump | grep -q "text=\"Fraction\""'
+u=$(dump)
+check "after 12÷3 = Full result works" 'cb "$u" full | grep -q "enabled=\"true\""'
+check "and Fraction (an exact result)" 'cb "$u" fraction | grep -q "enabled=\"true\""'
+set -- $(cb "$u" licenses | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr '[],' '   ')
+[ -n "$4" ] && A shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 1.5
+check "Licences button opens the licences" 'A shell dumpsys activity activities | grep -m1 ResumedActivity | grep -q Licenses'
+sh_ input keyevent BACK; sleep 1
 
 open_app com.android.contacts; u=$(dump); A exec-out screencap -p > "$SHOTS/apps_contacts.png"
 check "Contacts has no drawer button on top" '! echo "$u" | grep -qi "content-desc=\"Open navigation drawer\""'
