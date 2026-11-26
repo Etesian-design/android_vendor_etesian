@@ -8,7 +8,7 @@ cc_start
 # A persistent app cannot be cleared: a phone still paired from before signs out first (which also resets what it allows).
 sh_ pm grant $C android.permission.POST_NOTIFICATIONS
 sh_ am start -W -n $C/.AccountActivity >/dev/null; sleep 2
-screen_has 'text="Sign out"' && { tap_text "Sign out"; sleep 1.5; }
+cc_unpair
 # Active notifications only (dumpsys also lists the archive of past ones).
 shown() { sh_ dumpsys notification --noredact | sed -n '/Notification List:/,/Snoozed/p' | grep -q "$1"; }
 check "not paired: the pairing page" 'screen_has "text=\"Pair\""'
@@ -47,7 +47,7 @@ cc_serve
 for _ in $(seq 40); do cc_node nodes 2>/dev/null | grep -q "\"dev\":\"$P\"[^}]*\"online\":true\|\"online\":true[^}]*\"dev\":\"$P\"" && break; sleep 1; done
 check "back online by itself after the server restarts" 'cc_node nodes | python3 -c "import json,sys; sys.exit(0 if [x for x in json.load(sys.stdin)[\"list\"] if x[\"dev\"]==\"$P\"][0][\"online\"] else 1)"'
 # Signing out: offline, the account gone.
-tap_text "Sign out"; sleep 2
+cc_unpair
 check "signed out: the pairing page again" 'screen_has "text=\"Pair\""'
 check "and the account is gone" '! sh_ dumpsys account | grep -q "Account {name=.*type=com.bompotis.etesian.companion"'
 check "offline on the server" 'cc_node nodes | python3 -c "import json,sys; sys.exit(0 if not [x for x in json.load(sys.stdin)[\"list\"] if x[\"dev\"]==\"$P\"][0][\"online\"] else 1)"'

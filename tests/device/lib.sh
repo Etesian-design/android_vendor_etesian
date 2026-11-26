@@ -279,7 +279,7 @@ cc_field() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval('d'
 # account page open. Returns 1 when it does not show Connected.
 cc_pair() { local C=com.bompotis.etesian.companion
   sh_ am start -W -n $C/.AccountActivity >/dev/null; sleep 2
-  screen_has 'text="Sign out"' && { tap_text "Sign out"; sleep 1.5; }
+  cc_unpair || return 1
   # the pairing form is back (signing out rebuilds the page), and the address really went into its field
   until_ok "screen_has 'content-desc=\"Server\"'" 10 || return 1
   tap_desc Server; sh_ input text "$CC_HOST:$CC_PORT"
@@ -287,8 +287,14 @@ cc_pair() { local C=com.bompotis.etesian.companion
   tap_desc "Pairing code"; sh_ input text "$(cc_paircode)"
   sh_ input keyevent BACK; sleep 0.5; tap_text Pair
   for _ in $(seq 30); do screen_has 'text="Connected"' && return 0; sleep 1; done; return 1; }
-cc_signout() { sh_ am start -W -n com.bompotis.etesian.companion/.AccountActivity >/dev/null; sleep 1.5
-  screen_has 'text="Sign out"' && { tap_text "Sign out"; sleep 1.5; }; sh_ input keyevent HOME; }
+# Signs out if paired: "Sign out" is at the foot of the account page, below the switches, so scroll down to it first.
+# Leaves the account page open (the pairing form). Returns 1 when the page still shows a pairing after.
+cc_unpair() { sh_ am start -W -n com.bompotis.etesian.companion/.AccountActivity >/dev/null; sleep 1.5
+  screen_has 'text="Pair"' && return 0
+  local i; for i in 1 2 3; do sh_ input swipe 540 1700 540 800 500; sleep 0.8; done
+  screen_has 'text="Sign out"' && { tap_text "Sign out"; sleep 1.5; }
+  until_ok "screen_has 'text=\"Pair\"'" 10; }
+cc_signout() { cc_unpair; sh_ input keyevent HOME; }
 # Another network for chat tests: Cloud Companion's fake IRC server (fakesvc, on localhost only) with an IRC account for it
 # on the test server, and "alice", a person on that network: irc_say TEXT has her write to the server's nick (cc); what
 # reaches her is in irc_heard. Both are stopped by cc_stop.

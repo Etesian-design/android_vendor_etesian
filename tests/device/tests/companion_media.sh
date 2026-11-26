@@ -32,9 +32,11 @@ check "switched on: the phone lets music be played on it" 'until_ok "cc_node nod
 check "music sent from another device reaches it at once" 'cc_node rest POST /phe/music/cast "{\"device\":\"$PHONE\",\"paths\":$SONGS,\"index\":0}" | grep -q "\"live\":true"'
 check "and plays here, the first song" 'until_ok "playing && titled \"Tone A $T\"" 20'
 check "shown as music playing, with its title" 'until_ok "sh_ dumpsys notification --noredact | grep -A30 \"pkg=$C\" | grep -q \"Tone A $T\"" 10'
-sh_ cmd statusbar expand-notifications; sleep 1.5
+# as the phone shows it: the status menu's music block (Android's own shade is never shown on Etesian)
+sh_ am start -n $LAUNCHER/.StatusMenuActivity >/dev/null; sleep 2
+check "the status menu shows it playing" 'until_ok "screen_has \"Tone A $T\"" 5'
 look companion_media
-sh_ cmd statusbar collapse; sleep 0.5
+sh_ input keyevent BACK; sleep 1
 control pause
 check "paused from the other device" 'until_ok paused 10'
 control resume
