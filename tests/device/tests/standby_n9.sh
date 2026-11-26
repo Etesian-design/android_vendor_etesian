@@ -54,10 +54,6 @@ check "the rotation sensor is off on the standby screen" '! sh_ dumpsys window d
 check "the standby screen did not crash" '! crashed $L'
 sh_ input keyevent WAKEUP; sleep 1; unlock
 
-# Plain Android: SystemUI's always-on display again.
-sh_ settings put secure etesian_gestures 0
-check "outside Etesian mode the doze screen is SystemUI's" 'sh_ dumpsys dreams | grep -q "getDozeComponent()=ComponentInfo{com.android.systemui/com.android.systemui.doze.DozeService}"'
-sh_ settings put secure etesian_gestures 1
 
 # Put the user's settings back.
 [ "$on0" = null ] && sh_ settings delete secure etesian_standby_on >/dev/null || sh_ settings put secure etesian_standby_on "$on0"

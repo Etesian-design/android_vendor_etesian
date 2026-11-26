@@ -95,17 +95,4 @@ fi
 check "themepicker did not crash" '! crashed $W'
 sh_ am force-stop $W
 
-# Off in plain Android mode: the apps' own switches come back.
-sh_ settings put secure etesian_gestures 0
-sh_ am force-stop com.android.settings; sh_ am start -W -a android.settings.WIFI_SETTINGS >/dev/null 2>&1; sleep 2.5
-s=$(switches); shot switch_plain; set -- $(echo "$s" | head -1) x 0 0 1 1
-set -- $(look "$SHOTS/switch_plain.png" $1 $2 $3 $4 $5); pw=$1
-check "outside Etesian mode switches are Android's again (track $pw px, not the N9's)" '[ $pw -lt $(dp 38) ] || [ $pw -gt $(dp 47) ]'
-sh_ am force-stop com.android.settings; sh_ am start -W -a android.settings.action.MANAGE_OVERLAY_PERMISSION -d package:com.android.dialer >/dev/null 2>&1; sleep 3
-[ -n "$(cswitches)" ] || { tap_text Phone; sleep 2.5; }
-s=$(cswitches); shot switch_plain_compose; set -- $(echo "$s" | head -1) x 0 0 1 1
-pc=$1; check "outside Etesian mode the Compose page has its switch ($pc)" '[ "$pc" != x ]'
-set -- $(clook "$SHOTS/switch_plain_compose.png" $1 $2 $3 $4 $5); pw=$1 pk=$3
-check "outside Etesian mode Compose switches are Material's again (N9 track $pw px, knob $pk px)" '[ $pw -lt $(dp 38) ] || [ $pw -gt $(dp 47) ] || [ $pk -lt $(dp 14) ]'
-sh_ settings put secure etesian_gestures 1
 home

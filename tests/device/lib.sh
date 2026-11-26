@@ -138,6 +138,10 @@ DECK_PF=/data/data/$LAUNCHER/shared_prefs/${LAUNCHER}_preferences.xml
 deck_get() { local v; v=$(sh_ cat $DECK_PF 2>/dev/null | grep -o 'name="gesture_deck">[^<]*' | cut -d'>' -f2); echo "${v:-$DECK_N9}"; }
 deck_put() { sh_ am force-stop $LAUNCHER
   sh_ "sed -e '/name=\"gesture_deck\"/d' -e 's@</map>@    <string name=\"gesture_deck\">$1</string>\n</map>@' $DECK_PF > /data/local/tmp/deck.xml; cat /data/local/tmp/deck.xml > $DECK_PF; rm /data/local/tmp/deck.xml"; }
+# After the launcher is restarted (deck_put stops it): home, and until its edge gestures are back (SystemUI binds it again;
+# until then a swipe is not seen). The input monitor "etesian-edges" must belong to the launcher now running.
+edges_wait() { home; local i p; for i in $(seq 30); do p=$(sh_ pidof $LAUNCHER | tr -d '\r')
+  [ -n "$p" ] && sh_ dumpsys input | grep -q "name=\[Gesture Monitor\] etesian-edges.*ownerPid=$p," && { sleep 0.5; return 0; }; sleep 0.5; done; return 1; }
 deck_view() { local d cards rest was=0; d=$(deck_get); cards=${d%%;*}; rest=${d#*;}
   echo ",$cards," | grep -q ",$1[,#]" && was=1; echo $was
   [ -z "$2" ] || [ "$2" = "$was" ] && return 0
