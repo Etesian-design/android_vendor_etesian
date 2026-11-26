@@ -98,6 +98,26 @@
                 android:resource="@xml/sync_calendar" />
         </service>
 
+        <!-- Your Cloud Companion files in Files and every file picker, while Files is switched on (FilesProvider). -->
+        <provider
+            android:name=".FilesProvider"
+            android:authorities="com.bompotis.etesian.companion.files"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
+        <receiver
+            android:name=".MediaButtons"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.bompotis.etesian.companion.MEDIA" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".Receiver"
             android:exported="true">

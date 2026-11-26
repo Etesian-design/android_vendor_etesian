@@ -162,6 +162,8 @@ object Link {
             "info" to mapOf("model" to Build.MODEL, "os" to "Etesian")))
         clients.values.forEach { state(it, online) } // the apps hear what is allowed now (a switch turned on starts its sync)
         Pim.apply(app, online) // and the address book and calendar follow their switches
+        FilesProvider.changed(app) // Files shows Cloud Companion, or no longer
+        if (!Grants.allowed(app, "media.play")) Player.button(app, "stop") // switched off: music sent here stops
     }
 
     fun provided(cap: String) = cap in Builtins.CAPS || clients.values.any { cap in it.caps }
@@ -179,6 +181,7 @@ object Link {
                 val topic = f.str("topic")
                 if (topic != "nodes" && !Grants.allowed(app, topic)) return
                 if (topic in Builtins.TOPICS) Builtins.event(app, topic, f.str("kind"), f.map("data"))
+                if (topic == "media.play") Player.event(app, f.str("kind"), f.map("data")) // music sent here (Player)
                 // to the apps that follow the topic, or that run the command it is work for ("sms.send" → queued texts)
                 clients.values.filter { topic in it.topics || topic in it.caps }.forEach { msg(it.out, Companion.EVENT, 0, f) }
             }
@@ -260,6 +263,19 @@ object Link {
                 if (!send(within(f).m + ("id" to id))) { pending.remove(id); reply(p, null, "Cloud Companion is not connected") }
                 h.postDelayed({ pending.remove(id)?.let { reply(it, null, "no answer from Cloud Companion") } }, 20000)
             }
+            Companion.REST -> {
+                val f = Frame.of(m.data.getByteArray(Companion.K_FRAME) ?: return)
+                val p = Pending(out, m.arg1, "")
+                val path = f.str("path")
+                if (!allowedRest(path)) return reply(p, null, "not allowed on this phone")
+                restPool.execute {
+                    val r = runCatching { Rest.raw(app, f.str("method").ifEmpty { "GET" }, path, f.m["body"] as? String) }
+                    h.post {
+                        r.onSuccess { (code, body) -> reply(p, Frame(mapOf("status" to code, "body" to body)), null) }
+                            .onFailure { reply(p, null, it.message ?: "Cloud Companion could not be reached") }
+                    }
+                }
+            }
             Companion.RESULT -> {
                 val id = forwarded.remove(m.arg1) ?: return
                 val r = Frame.of(m.data.getByteArray(Companion.K_FRAME) ?: return)
@@ -271,6 +287,15 @@ object Link {
     /** Texts and read state leave the phone only when SMS sync is on (an sms frame may carry just send reports). */
     private fun within(f: Frame): Frame =
         if (f.t == "sms" && !Grants.allowed(app, "sms")) Frame(f.m - "messages" - "read") else f
+
+    private val restPool = java.util.concurrent.Executors.newFixedThreadPool(2)
+
+    /** An app's REST call goes out only for what the user lets this phone sync: Feeds' own paths, while Feeds is on. */
+    private fun allowedRest(path: String): Boolean {
+        val p = path.substringBefore('?')
+        if (".." in p || "//" in p) return false
+        return (p == "/phe/feeds" || p.startsWith("/phe/feeds/")) && !p.startsWith("/phe/feeds/share") && Grants.allowed(app, "feeds")
+    }
 
     /** A request goes out only within what the user allows: the frame type's topic must be granted. */
     private fun allowedRequest(f: Frame): Boolean {

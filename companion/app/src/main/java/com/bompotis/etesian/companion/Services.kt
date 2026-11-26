@@ -70,6 +70,11 @@ class BridgeService : Service() {
     override fun onBind(intent: Intent): IBinder = messenger.binder
 }
 
+/** The music notification's buttons (Player); not exported. */
+class MediaButtons : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) = Player.button(ctx, intent.getStringExtra("op") ?: "")
+}
+
 class Receiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         when (intent.action) {

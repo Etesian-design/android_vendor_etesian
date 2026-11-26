@@ -85,6 +85,12 @@ class ConnectionsActivity : Activity() {
         val a = Sync.account(this) ?: return finish()
         val body = DarkPage.body(this)
         body.addView(DarkPage.detail(this, "Service", a.name))
+        if (a.service == Sync.PHONE) { // the switch in the phone's Cloud Companion account decides, not a sign-in here
+            body.addView(DarkPage.note(this, "This phone's Cloud Companion account. Your feeds, posts, and what you have read or starred are kept there, " +
+                "in step with Cloud Companion on your other devices. To stop, switch Feeds off in Settings → Accounts → Cloud Companion."))
+            DarkPage.page(this, "Sync", body)
+            return
+        }
         body.addView(DarkPage.detail(this, if (a.service == Sync.CLOUD) "Feeds address" else "Server", a.server))
         if (a.service != Sync.CLOUD) body.addView(DarkPage.detail(this, "User name", a.user))
         body.addView(DarkPage.note(this,

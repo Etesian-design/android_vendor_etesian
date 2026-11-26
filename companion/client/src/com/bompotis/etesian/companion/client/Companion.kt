@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * - [request]: send a frame, get the server's answer (matched by type and id).
  * - [subscribe]: events in a topic (only if the user lets this phone sync it).
  * - [serve]: run a command other devices send (only if the user allows it; the Companion app refuses the rest).
+ * - [rest]: a call to Cloud Companion's REST API, signed as this phone (only the paths of what the user lets it sync).
  * Callbacks run on the main thread. Needs the signature permission com.bompotis.etesian.companion.permission.BRIDGE.
  */
 class Companion(private val ctx: Context) {
@@ -92,6 +93,18 @@ class Companion(private val ctx: Context) {
         })
     }
 
+    /**
+     * A REST call signed as this phone (Feeds: /phe/feeds/..., while Feeds is switched on): [done] gets the HTTP status and
+     * body, or an error (not allowed, not signed in, offline) with status 0.
+     */
+    fun rest(method: String, path: String, body: String?, done: (status: Int, body: String?, err: String?) -> Unit) {
+        val id = ids.incrementAndGet()
+        waiting[id] = { f, err -> done(f?.int("status") ?: 0, f?.str("body"), err) }
+        post(Message.obtain(null, REST, id, 0).apply {
+            data = Bundle().apply { putByteArray(K_FRAME, Cbor.encode(mapOf("method" to method, "path" to path, "body" to body))) }
+        })
+    }
+
     fun subscribe(topic: String, l: Events) {
         val first = events[topic] == null
         events.getOrPut(topic) { ArrayList() }.add(l)
@@ -117,7 +130,7 @@ class Companion(private val ctx: Context) {
          *  is then kept running to serve its commands and follow its topics, and starts its [Companion] in onCreate. */
         const val CLIENT_ACTION = "com.bompotis.etesian.companion.CLIENT"
         // client -> service
-        const val HELLO = 1; const val REQUEST = 2; const val SUBSCRIBE = 3; const val SERVE = 4; const val RESULT = 5
+        const val HELLO = 1; const val REQUEST = 2; const val SUBSCRIBE = 3; const val SERVE = 4; const val RESULT = 5; const val REST = 6
         // service -> client
         const val REPLY = 101; const val EVENT = 102; const val CMD = 103; const val STATE = 104
         const val K_FRAME = "frame"; const val K_NAME = "name"; const val K_ERR = "err"; const val K_ALLOWED = "allowed"

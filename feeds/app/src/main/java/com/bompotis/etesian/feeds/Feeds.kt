@@ -165,6 +165,7 @@ object Feeds {
     /** Refreshes all feeds; with [force] false only if the last refresh is old. */
     fun refresh(ctx: Context, force: Boolean, done: (() -> Unit)? = null) {
         val app = ctx.applicationContext
+        if (refreshing && force) { again = true; done?.let { main.post(it) }; return } // asked again meanwhile: once more after
         if (refreshing || (feeds(app).isEmpty() && !Sync.active(app)) ||
             (!force && System.currentTimeMillis() - lastRefresh(app) < AUTO_REFRESH_MS)) {
             done?.let { main.post(it) }
@@ -173,12 +174,14 @@ object Feeds {
         refreshing = true
         changed()
         io.execute {
-            fetchAll(app)
+            do { again = false; fetchAll(app) } while (again)
             refreshing = false
             changed()
             done?.let { main.post(it) }
         }
     }
+
+    @Volatile private var again = false
 
     /** Minutes between background refreshes; 0: only when Events or the app is opened. */
     fun interval(ctx: Context) = prefs(ctx).getInt("interval", 60)

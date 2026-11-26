@@ -41,6 +41,7 @@ class Account private constructor(val server: String, val dev: String, val key: 
             prefs(ctx).edit().clear().apply()
             ctx.getSharedPreferences("grants", Context.MODE_PRIVATE).edit().clear().apply()
             runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS) }
+            FilesProvider.changed(ctx) // signed out: Files drops Cloud Companion
         }
 
         /** "cloud.example.org", "https://cloud.example.org", "192.168.1.5:8080" → the WebSocket URL. */

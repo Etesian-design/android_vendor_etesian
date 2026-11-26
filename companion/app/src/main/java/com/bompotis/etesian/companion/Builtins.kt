@@ -19,9 +19,9 @@ import android.os.Looper
  * bridge): ring the phone, open a page, show a notification. Each only when the user allows it ([Grants]).
  */
 object Builtins {
-    val CAPS = setOf("device.ring", "page.open", "notify")
-    /** The address book and calendar: kept in step with Cloud Companion's by Companion's own sync adapters ([Pim]). */
-    val TOPICS = setOf("contacts", "calendar")
+    val CAPS = setOf("device.ring", "page.open", "notify", "media.play")
+    /** The address book and calendar: kept in step by Companion's own sync adapters ([Pim]); files: [FilesProvider]. */
+    val TOPICS = setOf("contacts", "calendar", "files")
 
     private const val CHANNEL = "devices"
     private const val RING_ID = 1
@@ -52,6 +52,9 @@ object Builtins {
                             .setSmallIcon(R.drawable.ic_companion).setContentTitle(title).setContentText(body)
                             .setStyle(Notification.BigTextStyle().bigText(body)).setSubText(from).setAutoCancel(true).build())
                         done(true, null, null)
+                    }
+                    "media.play" -> { // the same as the event: music to play here, or what to do with it
+                        Player.event(ctx, if (args["op"] != null) "control" else "play", args); done(true, null, null)
                     }
                     else -> done(false, "unknown command", null)
                 }

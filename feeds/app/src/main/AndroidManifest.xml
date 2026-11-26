@@ -7,6 +7,11 @@
         android:protectionLevel="signature" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- this phone's Cloud Companion account (Bridge), through the Companion app -->
+    <uses-permission android:name="com.bompotis.etesian.companion.permission.BRIDGE" />
+    <queries>
+        <package android:name="com.bompotis.etesian.companion" />
+    </queries>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Keeps the background refresh scheduled across reboots. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -86,6 +91,16 @@
             android:authorities="com.bompotis.etesian.feeds"
             android:exported="true"
             android:readPermission="com.bompotis.etesian.feeds.permission.READ" />
+
+        <!-- bound by Companion while the phone is paired: Feeds follows the Feeds switch (Bridge) -->
+        <service
+            android:name=".CompanionService"
+            android:exported="true"
+            android:permission="com.bompotis.etesian.companion.permission.BRIDGE">
+            <intent-filter>
+                <action android:name="com.bompotis.etesian.companion.CLIENT" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".FeedsJob"

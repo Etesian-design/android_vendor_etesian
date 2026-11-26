@@ -21,12 +21,14 @@ object Sync {
     const val NEXTCLOUD = "nextcloud"
     const val TTRSS = "ttrss"
     const val CLOUD = "cloud"
+    /** This phone's own Cloud Companion account (Bridge), while Feeds is switched on there: not in the chooser. */
+    const val PHONE = "phone"
 
     /** The services, in the order the account dialog lists them. */
-    val SERVICES = listOf(FRESHRSS to "FreshRSS", NEXTCLOUD to "Nextcloud News", TTRSS to "Tiny Tiny RSS", CLOUD to "Cloud Companion")
+    val SERVICES = listOf(FRESHRSS to "FreshRSS", NEXTCLOUD to "Nextcloud News", TTRSS to "Tiny Tiny RSS", CLOUD to "Cloud Companion share")
 
     class Account(val service: String, val server: String, val user: String, val password: String) {
-        val name get() = SERVICES.firstOrNull { it.first == service }?.second ?: service
+        val name get() = if (service == PHONE) "Cloud Companion" else SERVICES.firstOrNull { it.first == service }?.second ?: service
     }
 
     /** [read] and [starred] null: the server keeps no such state, so the phone's own stays (Cloud Companion). */
@@ -52,7 +54,7 @@ object Sync {
 
     /** Checks the account on the server (blocking); stores it when it works. Returns an error message or null. */
     fun signIn(ctx: Context, a: Account): String? = runCatching {
-        val s = service(a)
+        val s = service(ctx, a)
         s.login()
         s.feeds()
         prefs(ctx).edit().putString("service", a.service).putString("server", a.server.trim().trimEnd('/'))
@@ -62,6 +64,11 @@ object Sync {
 
     fun signOut(ctx: Context) { prefs(ctx).edit().clear().apply() }
 
+    /** This phone's Cloud Companion account becomes the sync account (its Feeds switch was turned on). */
+    fun usePhone(ctx: Context) {
+        prefs(ctx).edit().clear().putString("service", PHONE).apply()
+    }
+
     /** A read or star change made here, for the server at the next refresh. */
     fun queue(ctx: Context, op: String, id: String) {
         if (!active(ctx)) return
@@ -69,18 +76,29 @@ object Sync {
         val s = prefs(ctx).getStringSet(KEY_PENDING, emptySet())!!.toMutableSet()
         s.remove("$opposite:$id"); s.add("$op:$id")
         prefs(ctx).edit().putStringSet(KEY_PENDING, s).apply()
+        // this phone's Cloud Companion account: sent at once, so the web app and other devices see it now (else at the next refresh)
+        if (account(ctx)?.service == PHONE) Thread { runCatching { flush(ctx) } }.start()
+    }
+
+    /** Blocking: sends the queued changes; those sent leave the queue (a change made meanwhile stays). */
+    @Synchronized
+    fun flush(ctx: Context) {
+        val a = account(ctx) ?: return
+        val pending = prefs(ctx).getStringSet(KEY_PENDING, emptySet())!!.toSet()
+        if (pending.isEmpty()) return
+        val s = service(ctx, a)
+        s.login()
+        pending.groupBy({ it.substringBefore(':') }, { it.substringAfter(':') }).forEach { (op, ids) -> s.mark(op, ids) }
+        val left = prefs(ctx).getStringSet(KEY_PENDING, emptySet())!!.toMutableSet().apply { removeAll(pending) }
+        prefs(ctx).edit().putStringSet(KEY_PENDING, left).apply()
     }
 
     /** Blocking: sends the queued changes, then returns everything on the server. */
     fun pull(ctx: Context): Remote {
         val a = account(ctx) ?: error("No account")
-        val s = service(a)
+        val s = service(ctx, a)
         s.login()
-        val pending = prefs(ctx).getStringSet(KEY_PENDING, emptySet())!!
-        if (pending.isNotEmpty()) {
-            pending.groupBy({ it.substringBefore(':') }, { it.substringAfter(':') }).forEach { (op, ids) -> s.mark(op, ids) }
-            prefs(ctx).edit().remove(KEY_PENDING).apply()
-        }
+        flush(ctx)
         val skip = ignored(ctx).keys
         val feeds = s.feeds()
         prefs(ctx).edit().putString("feed_ids", JSONObject(feeds.associate { it.second.url to it.first }).toString()).apply()
@@ -103,16 +121,17 @@ object Sync {
     }
 
     /** Blocking: subscribes on the server. */
-    fun subscribe(ctx: Context, url: String) { service(account(ctx)!!).also { it.login() }.subscribe(url) }
+    fun subscribe(ctx: Context, url: String) { service(ctx, account(ctx)!!).also { it.login() }.subscribe(url) }
 
     /** Blocking: unsubscribes on the server. */
     fun unsubscribe(ctx: Context, url: String) {
         val id = runCatching { JSONObject(prefs(ctx).getString("feed_ids", "{}")!!).getString(url) }.getOrNull()
             ?: error("The server doesn't list this feed")
-        service(account(ctx)!!).also { it.login() }.unsubscribe(id)
+        service(ctx, account(ctx)!!).also { it.login() }.unsubscribe(id)
     }
 
-    private fun service(a: Account): Service = when (a.service) {
+    private fun service(ctx: Context, a: Account): Service = when (a.service) {
+        PHONE -> PhoneAccount(ctx.applicationContext)
         FRESHRSS -> GReader(a)
         NEXTCLOUD -> NextcloudNews(a)
         TTRSS -> TinyTinyRss(a)
@@ -335,6 +354,46 @@ object Sync {
     }
 
     // --- Cloud Companion: the owner's feeds, shared with feed readers (its docs/feeds.md) ---------------------------------------
+
+    /**
+     * This phone's Cloud Companion account (Bridge): the owner's feeds and posts, with read and starred kept there (the same
+     * marks as the web app's), and feeds added and removed there. A feed's id is its address.
+     */
+    private class PhoneAccount(val ctx: Context) : Service {
+        var cached: JSONObject? = null
+        fun doc() = cached ?: Bridge.call(ctx, "GET", "/phe/feeds").also { cached = it }
+
+        override fun login() { cached = null }
+
+        override fun feeds(): List<Pair<String, Feeds.Feed>> {
+            val arr = doc().optJSONArray("feeds") ?: JSONArray()
+            return (0 until arr.length()).map { arr.getJSONObject(it) }.map {
+                it.getString("url") to Feeds.Feed(it.getString("url"), it.optString("title").ifEmpty { it.getString("url") })
+            }
+        }
+
+        override fun items(feeds: List<Feeds.Feed>): Remote {
+            val arr = doc().optJSONArray("posts") ?: JSONArray()
+            val items = (0 until arr.length()).map { arr.getJSONObject(it) }.take(BATCH * 5).map { o ->
+                val html = o.optString("html")
+                val time = runCatching { java.time.OffsetDateTime.parse(o.optString("published")).toInstant().toEpochMilli() }.getOrDefault(0L)
+                Feeds.Item(o.optString("feedURL"), o.optString("feed"), o.optString("title"), o.optString("summary").ifEmpty { excerpt(html) },
+                    html, o.optString("link"), time, "cc:" + o.getString("id"))
+            }
+            val st = Bridge.call(ctx, "GET", "/phe/feeds/state")
+            fun ids(k: String) = st.optJSONArray(k)?.let { a -> (0 until a.length()).map { "cc:" + a.getString(it) }.toSet() } ?: emptySet()
+            return Remote(feeds, items, ids("read"), ids("starred"))
+        }
+
+        override fun mark(op: String, ids: List<String>) {
+            ids.chunked(1000).forEach { part ->
+                Bridge.call(ctx, "POST", "/phe/feeds/mark", JSONObject().put("op", op).put("ids", JSONArray(part.map { it.removePrefix("cc:") })))
+            }
+        }
+
+        override fun subscribe(url: String) { Bridge.call(ctx, "POST", "/phe/feeds/add", JSONObject().put("url", url)) }
+        override fun unsubscribe(id: String) { Bridge.call(ctx, "POST", "/phe/feeds/remove", JSONObject().put("url", id)) }
+    }
 
     /**
      * Read only: the share's address (public, or private with the token in it) gives the feeds and their posts. The list is the

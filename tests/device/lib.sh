@@ -262,14 +262,14 @@ cc_start() { local hub=$PHECLOUD_HUB_URL; cc_stop; [ -n "$hub" ] && cc_hub_env; 
 cc_serve() { python3 -c "
 import os, subprocess, sys
 d = sys.argv[1]
-env = dict(os.environ, PHECLOUD_DB=d + '/db', PHECLOUD_TLSDIR=d, PHECLOUD_LISTEN='127.0.0.1:17401', PHECLOUD_HTTP_LISTEN='127.0.0.1:' + sys.argv[3],
+env = dict(os.environ, PHECLOUD_FEEDS_ALLOW_PRIVATE='1', PHECLOUD_DB=d + '/db', PHECLOUD_TLSDIR=d, PHECLOUD_LISTEN='127.0.0.1:17401', PHECLOUD_HTTP_LISTEN='127.0.0.1:' + sys.argv[3],
            PHECLOUD_PUBLIC_URL='http://' + sys.argv[4] + ':' + sys.argv[3])
 p = subprocess.Popen([sys.argv[2] + '/phecloud', 'serve'], cwd=d, env=env, stdin=subprocess.DEVNULL,
                      stdout=open(d + '/server.log', 'a'), stderr=subprocess.STDOUT, close_fds=True, start_new_session=True)
 open(d + '/pid', 'w').write(str(p.pid))" "$CC_DIR" "$CC_BIN" "$CC_PORT" "$CC_HOST"; }
 cc_stop() { adb reverse --remove tcp:$CC_PORT >/dev/null 2>&1; [ -n "$CC_DIR" ] && [ -f $CC_DIR/pid ] && kill "$(cat $CC_DIR/pid)" 2>/dev/null
   unset PHECLOUD_HUB_URL PHECLOUD_HUB_OWNER PHECLOUD_HUB_TOKEN
-  [ -n "$CC_DIR" ] && for f in $CC_DIR/fake.pid $CC_DIR/alice.pid $CC_DIR/hub.pid; do [ -f $f ] && kill "$(cat $f)" 2>/dev/null; done; sleep 0.5; [ -n "$CC_DIR" ] && rm -rf "$CC_DIR"; CC_DIR=; }
+  [ -n "$CC_DIR" ] && for f in $CC_DIR/fake.pid $CC_DIR/alice.pid $CC_DIR/hub.pid $CC_DIR/nc.pid $CC_DIR/www.pid; do [ -f $f ] && kill "$(cat $f)" 2>/dev/null; done; sleep 0.5; [ -n "$CC_DIR" ] && rm -rf "$CC_DIR"; CC_DIR=; }
 cc_paircode() { ( cd $CC_DIR && PHECLOUD_DB=$CC_DIR/db PHECLOUD_TLSDIR=$CC_DIR $CC_BIN/phecloud paircode "$@" 2>/dev/null ); }
 cc_node() { $CC_BIN/phecloud-node -url ws://127.0.0.1:$CC_PORT/ws -state $CC_DIR/admin.json "$@"; }
 # The phone's device id, by its name in the admin's node list.
@@ -280,7 +280,10 @@ cc_field() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval('d'
 cc_pair() { local C=com.bompotis.etesian.companion
   sh_ am start -W -n $C/.AccountActivity >/dev/null; sleep 2
   screen_has 'text="Sign out"' && { tap_text "Sign out"; sleep 1.5; }
+  # the pairing form is back (signing out rebuilds the page), and the address really went into its field
+  until_ok "screen_has 'content-desc=\"Server\"'" 10 || return 1
   tap_desc Server; sh_ input text "$CC_HOST:$CC_PORT"
+  until_ok "screen_has 'text=\"$CC_HOST:$CC_PORT\"'" 5 || { tap_desc Server; sh_ input text "$CC_HOST:$CC_PORT"; }
   tap_desc "Pairing code"; sh_ input text "$(cc_paircode)"
   sh_ input keyevent BACK; sleep 0.5; tap_text Pair
   for _ in $(seq 30); do screen_has 'text="Connected"' && return 0; sleep 1; done; return 1; }
@@ -360,6 +363,32 @@ p = subprocess.Popen([b + '/fakesvc', 'hub'], cwd=d, env=dict(os.environ, FAKES_
                      stdout=open(d + '/hub.log', 'a'), stderr=subprocess.STDOUT, close_fds=True, start_new_session=True)
 open(d + '/hub.pid', 'w').write(str(p.pid))" "$CC_DIR" "$CC_BIN"
   for _ in $(seq 30); do (exec 3<>/dev/tcp/127.0.0.1/8095) 2>/dev/null && return 0; sleep 0.2; done; return 1; }
+# Another cloud's files: Cloud Companion's fake Nextcloud (fakesvc, on localhost only) with ann's files ("CC Photos/sea.png"),
+# connected on the test server as "Test Nextcloud". Stopped by cc_stop.
+cc_nextcloud() { python3 -c "
+import os, subprocess, sys
+d, b = sys.argv[1], sys.argv[2]
+p = subprocess.Popen([b + '/fakesvc', 'nextcloud'], cwd=d, env=dict(os.environ, FAKES_HOST='127.0.0.1', FAKES_NEXTCLOUD_PORT='8096'),
+                     stdin=subprocess.DEVNULL, stdout=open(d + '/nc.log', 'a'), stderr=subprocess.STDOUT, close_fds=True, start_new_session=True)
+open(d + '/nc.pid', 'w').write(str(p.pid))" "$CC_DIR" "$CC_BIN"
+  for _ in $(seq 30); do (exec 3<>/dev/tcp/127.0.0.1/8096) 2>/dev/null && break; sleep 0.2; done
+  cc_node rest POST /phe/connections '{"kind":"webdav","provider":"nextcloud","name":"Test Nextcloud","config":"{\"url\":\"http://127.0.0.1:8096\",\"user\":\"ann\",\"nextcloud\":true}","secret":"pw-ann-12345"}' >/dev/null; }
+# Feeds for the server to read: files in $CC_DIR/www served on localhost:8097 (the test server may read local feeds).
+# cc_feed NAME TITLE ITEM... writes www/NAME.xml, an RSS feed whose items are ITEMs (title; link https://example.org/<title>).
+cc_www() { mkdir -p $CC_DIR/www; python3 -c "
+import subprocess, sys
+d = sys.argv[1]
+p = subprocess.Popen(['python3', '-m', 'http.server', '--bind', '127.0.0.1', '8097'], cwd=d + '/www', stdin=subprocess.DEVNULL,
+                     stdout=open(d + '/www.log', 'a'), stderr=subprocess.STDOUT, close_fds=True, start_new_session=True)
+open(d + '/www.pid', 'w').write(str(p.pid))" "$CC_DIR"
+  for _ in $(seq 30); do (exec 3<>/dev/tcp/127.0.0.1/8097) 2>/dev/null && return 0; sleep 0.2; done; return 1; }
+cc_feed() { local name=$1 title=$2; shift 2; python3 -c "
+import sys, html
+from email.utils import formatdate
+items = ''.join('<item><title>%s</title><link>https://example.org/%s</link><guid>https://example.org/%s</guid><pubDate>%s</pubDate><description>%s</description></item>'
+                % (html.escape(t), t.replace(' ', '-'), t.replace(' ', '-'), formatdate(1795000000 + i * 60, usegmt=True), html.escape(t)) for i, t in enumerate(sys.argv[3:]))
+open(sys.argv[1], 'w').write('<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>%s</title><link>https://example.org/</link>%s</channel></rss>' % (html.escape(sys.argv[2]), items))
+" "$CC_DIR/www/$name.xml" "$title" "$@"; }
 # A hub request from the admin device (another device editing the address book or calendar): cc_hubreq JSON-fields.
 cc_hubreq() { cc_node send "{\"t\":\"hub\",$1}" -reply hubres; }
 # The phone's Cloud Companion contacts and events (never the owner's others), as "content query" rows.
