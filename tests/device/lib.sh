@@ -119,7 +119,10 @@ add_widget() {
 }
 # Where tests save screenshots for review.
 SHOTS=${SHOTS:-/tmp/claude-1000/-home-memphisx-android-lineage-vendor-etesian-launcher/7e690201-7d1a-48b0-948b-8e4d79eda838/scratchpad/shots}; mkdir -p "$SHOTS"
-shot() { adb exec-out screencap -p > "$SHOTS/$1.png"; }
+# Waits for the screen to settle (two captures alike, up to 5 s) so a shot is never taken mid-animation or mid-scroll.
+shot() { local a b i; a=$(adb exec-out screencap | md5sum)
+  for i in $(seq 20); do sleep 0.25; b=$(adb exec-out screencap | md5sum); [ "$a" = "$b" ] && break; a=$b; done
+  adb exec-out screencap -p > "$SHOTS/$1.png"; }
 # Etesian settings switch: pref_switch <section> <title> [1|0]. Prints the state it had (1/0);
 # with a value, sets it by tapping. Used to turn on what a test needs and restore it afterwards.
 # The gesture deck (Etesian settings → Gestures, 2026-11-25): the home views and the edge swipes, one pref string
