@@ -1,0 +1,33 @@
+// Etesian Companion: the phone's Cloud Companion account (Settings → Accounts), its one connection to Cloud Companion
+// (/ws frames, docs/nodes.md there), what the user lets it sync and others control, and the bridge other apps use.
+android_app {
+    name: "EtesianCompanion",
+    srcs: ["app/src/main/java/**/*.kt"],
+    resource_dirs: ["app/src/main/res"],
+    manifest: ":EtesianCompanion-manifest",
+    platform_apis: true,
+    certificate: "platform",
+    system_ext_specific: true,
+    privileged: true,
+    required: [
+        "privapp_allowlist_com.bompotis.etesian.companion.xml",
+        "default-permissions_com.bompotis.etesian.companion.xml",
+    ],
+    static_libs: [
+        "etesian-companion-client",
+        "etesian-pages",
+    ],
+    optimize: {
+        enabled: false,
+    },
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+genrule {
+    name: "EtesianCompanion-manifest",
+    srcs: ["app/src/main/AndroidManifest.xml"],
+    out: ["AndroidManifest.xml"],
+    cmd: "sed 's|<manifest |<manifest package=\"com.bompotis.etesian.companion\" |' $(in) > $(out)",
+}

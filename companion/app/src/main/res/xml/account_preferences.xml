@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <PreferenceScreen android:title="@string/account_settings" android:summary="@string/account_settings_summary">
+        <intent android:action="com.bompotis.etesian.companion.ACCOUNT"
+            android:targetPackage="com.bompotis.etesian.companion"
+            android:targetClass="com.bompotis.etesian.companion.AccountActivity" />
+    </PreferenceScreen>
+</PreferenceScreen>

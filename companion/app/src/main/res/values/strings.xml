@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cloud Companion</string>
+    <string name="account_settings">Sync and control</string>
+    <string name="account_settings_summary">What this phone syncs, and what other devices may do with it</string>
+</resources>

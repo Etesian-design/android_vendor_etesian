@@ -1,0 +1,118 @@
+package com.bompotis.etesian.companion.client
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.Message
+import android.os.Messenger
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * An Etesian app's way to Cloud Companion: the Companion app holds the phone's one connection (the /ws frames of
+ * docs/nodes.md) and the account; other apps (Messaging, Contacts…) bind to it and use that connection.
+ *
+ * - [request]: send a frame, get the server's answer (matched by type and id).
+ * - [subscribe]: events in a topic (only if the user lets this phone sync it).
+ * - [serve]: run a command other devices send (only if the user allows it; the Companion app refuses the rest).
+ * Callbacks run on the main thread. Needs the signature permission com.bompotis.etesian.companion.permission.BRIDGE.
+ */
+class Companion(private val ctx: Context) {
+    fun interface Events { fun on(topic: String, kind: String, data: Map<String, Any?>) }
+    fun interface Commands { fun run(from: String, args: Map<String, Any?>, done: (ok: Boolean, err: String?, data: Map<String, Any?>?) -> Unit) }
+
+    /** Connected to the server (signed in and online). */
+    var connected = false; private set
+    var onState: ((Boolean) -> Unit)? = null
+
+    private val main = Handler(Looper.getMainLooper())
+    private var out: Messenger? = null
+    private val ids = AtomicInteger()
+    private val waiting = HashMap<Int, (Frame?, String?) -> Unit>()
+    private val events = HashMap<String, MutableList<Events>>()
+    private val served = HashMap<String, Commands>()
+    private val queue = ArrayList<Message>()
+
+    private val inbox = Messenger(Handler(Looper.getMainLooper()) { m ->
+        val b = m.data
+        when (m.what) {
+            REPLY -> waiting.remove(m.arg1)?.invoke(b.getByteArray(K_FRAME)?.let(Frame::of), b.getString(K_ERR))
+            EVENT -> Frame.of(b.getByteArray(K_FRAME)!!).let { f ->
+                events[f.str("topic")]?.forEach { it.on(f.str("topic"), f.str("kind"), f.map("data")) }
+            }
+            CMD -> Frame.of(b.getByteArray(K_FRAME)!!).let { f ->
+                val h = served[f.str("cap")]
+                val id = m.arg1
+                if (h == null) result(id, false, "not served here", null)
+                else h.run(f.str("from_name").ifEmpty { f.str("from") }, f.map("args")) { ok, err, data -> result(id, ok, err, data) }
+            }
+            STATE -> { connected = m.arg1 == 1; onState?.invoke(connected) }
+        }
+        true
+    })
+
+    private val conn = object : ServiceConnection {
+        override fun onServiceConnected(n: ComponentName, b: IBinder) {
+            out = Messenger(b)
+            post(Message.obtain(null, HELLO))
+            events.keys.forEach { t -> post(Message.obtain(null, SUBSCRIBE).apply { data = Bundle().apply { putString(K_NAME, t) } }) }
+            served.keys.forEach { c -> post(Message.obtain(null, SERVE).apply { data = Bundle().apply { putString(K_NAME, c) } }) }
+            queue.forEach(::post); queue.clear()
+        }
+        override fun onServiceDisconnected(n: ComponentName) {
+            out = null; connected = false; onState?.invoke(false)
+            waiting.values.forEach { it(null, "Cloud Companion stopped") }; waiting.clear()
+        }
+    }
+
+    fun bind(): Boolean = ctx.bindService(Intent(ACTION).setPackage(PACKAGE), conn, Context.BIND_AUTO_CREATE)
+    fun unbind() { runCatching { ctx.unbindService(conn) }; out = null }
+
+    private fun post(m: Message) {
+        m.replyTo = inbox
+        val o = out
+        if (o == null) { queue.add(m); return }
+        runCatching { o.send(m) }
+    }
+
+    /** Sends [frame] (a map with "t"; its "id" is set here) and calls [done] with the answer of type [reply]. */
+    fun request(frame: Map<String, Any?>, reply: String, done: (Frame?, String?) -> Unit) {
+        val id = ids.incrementAndGet()
+        waiting[id] = done
+        post(Message.obtain(null, REQUEST, id, 0).apply {
+            data = Bundle().apply { putByteArray(K_FRAME, Cbor.encode(frame + ("id" to id))); putString(K_NAME, reply) }
+        })
+    }
+
+    fun subscribe(topic: String, l: Events) {
+        val first = events[topic] == null
+        events.getOrPut(topic) { ArrayList() }.add(l)
+        if (first) post(Message.obtain(null, SUBSCRIBE).apply { data = Bundle().apply { putString(K_NAME, topic) } })
+    }
+
+    fun serve(cap: String, h: Commands) {
+        served[cap] = h
+        post(Message.obtain(null, SERVE).apply { data = Bundle().apply { putString(K_NAME, cap) } })
+    }
+
+    private fun result(id: Int, ok: Boolean, err: String?, data: Map<String, Any?>?) {
+        post(Message.obtain(null, RESULT, id, 0).apply {
+            this.data = Bundle().apply { putByteArray(K_FRAME, Cbor.encode(mapOf("ok" to ok, "err" to err, "data" to data))) }
+        })
+    }
+
+    companion object {
+        const val PACKAGE = "com.bompotis.etesian.companion"
+        const val ACTION = "com.bompotis.etesian.companion.BRIDGE"
+        const val PERMISSION = "com.bompotis.etesian.companion.permission.BRIDGE"
+        // client -> service
+        const val HELLO = 1; const val REQUEST = 2; const val SUBSCRIBE = 3; const val SERVE = 4; const val RESULT = 5
+        // service -> client
+        const val REPLY = 101; const val EVENT = 102; const val CMD = 103; const val STATE = 104
+        const val K_FRAME = "frame"; const val K_NAME = "name"; const val K_ERR = "err"
+    }
+}

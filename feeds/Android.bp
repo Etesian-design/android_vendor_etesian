@@ -12,6 +12,7 @@ android_app {
     privileged: true,
     static_libs: [
         "etesian-toolbar",
+        "etesian-pages",
     ],
     aaptflags: [
         "--version-code",

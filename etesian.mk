@@ -47,6 +47,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     EtesianFeeds
 
+# Etesian Companion: the Cloud Companion account (Settings → Accounts) and the phone's one connection to it.
+PRODUCT_PACKAGES += \
+    EtesianCompanion
+
 # Meeye icons by YeyeBBC (CC BY-NC 4.0), the launcher's default icon pack (meeye/fetch.sh)
 ifneq ($(wildcard vendor/etesian/meeye/Meeye.apk),)
 PRODUCT_PACKAGES += \

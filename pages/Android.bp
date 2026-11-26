@@ -1,0 +1,10 @@
+// The N9 dark settings pages shared by Etesian's apps (Feeds' connections, the Cloud Companion account): the settings
+// header, rows, fields, buttons and switches in one place, so every page looks the same.
+android_library {
+    name: "etesian-pages",
+    srcs: ["src/**/*.kt"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+    platform_apis: true,
+    static_libs: ["etesian-toolbar"],
+}

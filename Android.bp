@@ -6,6 +6,13 @@ prebuilt_etc {
     system_ext_specific: true,
 }
 
+prebuilt_etc {
+    name: "privapp_allowlist_com.bompotis.etesian.companion.xml",
+    src: "permissions/privapp_allowlist_com.bompotis.etesian.companion.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}
+
 // The standby screen's minute alarm runs in deep Doze (power-save allowlist).
 prebuilt_etc {
     name: "sysconfig_com.bompotis.etesian.launcher.xml",
@@ -23,6 +30,13 @@ prebuilt_etc {
 
 
 // Etesian Glance (its own repo, packages/apps/EtesianGlance): contacts granted with the ROM, as for the launcher.
+prebuilt_etc {
+    name: "default-permissions_com.bompotis.etesian.companion.xml",
+    src: "permissions/default-permissions_com.bompotis.etesian.companion.xml",
+    sub_dir: "default-permissions",
+    system_ext_specific: true,
+}
+
 prebuilt_etc {
     name: "default-permissions_com.bompotis.etesian.glance.xml",
     src: "permissions/default-permissions_com.bompotis.etesian.glance.xml",

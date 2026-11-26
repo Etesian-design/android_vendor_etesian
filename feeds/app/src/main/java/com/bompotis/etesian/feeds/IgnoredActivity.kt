@@ -1,6 +1,7 @@
 package com.bompotis.etesian.feeds
 
 import android.app.Activity
+import com.bompotis.etesian.pages.DarkPage
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity

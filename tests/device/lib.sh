@@ -233,3 +233,36 @@ peeks_on() { _zen_peek=$(sh_ settings get global zen_mode); set_zen 0; }
 peeks_off() { set_zen "${_zen_peek:-2}"; }
 # Puts a secure setting back as a test found it: deleted again when it was not there (a new extra's key).
 put_back() { if [ "$2" = null ] || [ -z "$2" ]; then sh_ settings delete secure "$1" >/dev/null; else sh_ settings put secure "$1" "$2"; fi; }
+
+# Taps the view whose content-desc is [1] (first match); fails when it is not on screen.
+tap_desc() { local b; b=$(sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | tr '>' '\n' | grep "content-desc=\"$1\"" | head -1 |
+  grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | tr '\n' ' '); set -- $b
+  [ -n "$4" ] && sh_ input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); }
+screen_has() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -q "$1"; }
+
+# Cloud Companion end to end (2026-11-25): a fresh server of this build on this machine, listening on localhost only and
+# reached from the phone through adb reverse (nothing is opened on the network), with its own empty database; a scripted admin device (phecloud-node) drives it. CC_BIN holds the phecloud and
+# phecloud-node binaries (go build ./cmd/phecloud ./cmd/phecloud-node in cloud-companion).
+CC_BIN=${CC_BIN:-/tmp/claude-1000/-home-memphisx-android-lineage-vendor-etesian-launcher/7e690201-7d1a-48b0-948b-8e4d79eda838/scratchpad/cc}
+CC_HOST=127.0.0.1
+CC_PORT=${CC_PORT:-18080}
+CC_DIR=
+cc_start() { cc_stop; CC_DIR=$(mktemp -d /tmp/claude-1000/cc-e2e.XXXX)
+  cc_serve; adb reverse tcp:$CC_PORT tcp:$CC_PORT >/dev/null
+  for _ in $(seq 30); do curl -s -o /dev/null http://127.0.0.1:$CC_PORT/ && break; sleep 0.3; done
+  cc_node -code "$(cc_paircode --admin)" -name "Test desktop" nodes >/dev/null; }
+# Started without the test's open files (the phone lock among them), or a server left running would hold the phone.
+cc_serve() { python3 -c "
+import os, subprocess, sys
+d = sys.argv[1]
+env = dict(os.environ, PHECLOUD_DB=d + '/db', PHECLOUD_TLSDIR=d, PHECLOUD_LISTEN='127.0.0.1:17401', PHECLOUD_HTTP_LISTEN='127.0.0.1:' + sys.argv[3],
+           PHECLOUD_PUBLIC_URL='http://' + sys.argv[4] + ':' + sys.argv[3])
+p = subprocess.Popen([sys.argv[2] + '/phecloud', 'serve'], cwd=d, env=env, stdin=subprocess.DEVNULL,
+                     stdout=open(d + '/server.log', 'a'), stderr=subprocess.STDOUT, close_fds=True, start_new_session=True)
+open(d + '/pid', 'w').write(str(p.pid))" "$CC_DIR" "$CC_BIN" "$CC_PORT" "$CC_HOST"; }
+cc_stop() { adb reverse --remove tcp:$CC_PORT >/dev/null 2>&1; [ -n "$CC_DIR" ] && [ -f $CC_DIR/pid ] && kill "$(cat $CC_DIR/pid)" 2>/dev/null; sleep 0.5; [ -n "$CC_DIR" ] && rm -rf "$CC_DIR"; CC_DIR=; }
+cc_paircode() { ( cd $CC_DIR && PHECLOUD_DB=$CC_DIR/db PHECLOUD_TLSDIR=$CC_DIR $CC_BIN/phecloud paircode "$@" 2>/dev/null ); }
+cc_node() { $CC_BIN/phecloud-node -url ws://127.0.0.1:$CC_PORT/ws -state $CC_DIR/admin.json "$@"; }
+# The phone's device id, by its name in the admin's node list.
+cc_phone() { cc_node nodes | python3 -c "import json,sys; print(next((n['dev'] for n in json.load(sys.stdin)['list'] if not n.get('self')), ''))"; }
+cc_field() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval('d'+sys.argv[1]))" "$1"; }

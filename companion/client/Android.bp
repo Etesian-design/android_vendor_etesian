@@ -1,0 +1,7 @@
+// The Cloud Companion client library for Etesian apps: the frame codec (CBOR) and the bridge to the Companion app, which
+// holds the phone's one connection to Cloud Companion (docs/nodes.md in cloud-companion).
+java_library {
+    name: "etesian-companion-client",
+    srcs: ["src/**/*.kt"],
+    platform_apis: true,
+}
