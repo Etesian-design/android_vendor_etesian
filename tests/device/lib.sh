@@ -119,10 +119,14 @@ add_widget() {
 }
 # Where tests save screenshots for review.
 SHOTS=${SHOTS:-/tmp/claude-1000/-home-memphisx-android-lineage-vendor-etesian-launcher/7e690201-7d1a-48b0-948b-8e4d79eda838/scratchpad/shots}; mkdir -p "$SHOTS"
-# Waits for the screen to settle (two captures alike, up to 5 s) so a shot is never taken mid-animation or mid-scroll.
-shot() { local a b i; a=$(adb exec-out screencap | md5sum)
-  for i in $(seq 20); do sleep 0.25; b=$(adb exec-out screencap | md5sum); [ "$a" = "$b" ] && break; a=$b; done
-  adb exec-out screencap -p > "$SHOTS/$1.png"; }
+# Waits for the screen to settle (two raw captures alike, up to 5 s), never mid-animation or mid-scroll.
+settle() { local a b i; a=$(command adb exec-out screencap | md5sum)
+  for i in $(seq 20); do sleep 0.25; b=$(command adb exec-out screencap | md5sum); [ "$a" = "$b" ] && return; a=$b; done; }
+# A shot in the tests' 1080x2160 coordinates, for pixel checks: the middle band of a taller screen is squeezed, so text
+# there looks squashed. Never judge the look from these; use look.
+shot() { settle; adb exec-out screencap -p > "$SHOTS/$1.png"; }
+# The screen as it is, the phone's own pixels: for looking at a design against the N9 and Storybook.
+look() { settle; command adb exec-out screencap -p > "$SHOTS/$1.png"; }
 # Etesian settings switch: pref_switch <section> <title> [1|0]. Prints the state it had (1/0);
 # with a value, sets it by tapping. Used to turn on what a test needs and restore it afterwards.
 # The gesture deck (Etesian settings → Gestures, 2026-11-25): the home views and the edge swipes, one pref string
@@ -250,7 +254,7 @@ CC_BIN=${CC_BIN:-/tmp/claude-1000/-home-memphisx-android-lineage-vendor-etesian-
 CC_HOST=127.0.0.1
 CC_PORT=${CC_PORT:-18080}
 CC_DIR=
-cc_start() { cc_stop; CC_DIR=$(mktemp -d /tmp/claude-1000/cc-e2e.XXXX)
+cc_start() { local hub=$PHECLOUD_HUB_URL; cc_stop; [ -n "$hub" ] && cc_hub_env; CC_DIR=$(mktemp -d /tmp/claude-1000/cc-e2e.XXXX)
   cc_serve; adb reverse tcp:$CC_PORT tcp:$CC_PORT >/dev/null
   for _ in $(seq 30); do curl -s -o /dev/null http://127.0.0.1:$CC_PORT/ && break; sleep 0.3; done
   cc_node -code "$(cc_paircode --admin)" -name "Test desktop" nodes >/dev/null; }
@@ -264,7 +268,8 @@ p = subprocess.Popen([sys.argv[2] + '/phecloud', 'serve'], cwd=d, env=env, stdin
                      stdout=open(d + '/server.log', 'a'), stderr=subprocess.STDOUT, close_fds=True, start_new_session=True)
 open(d + '/pid', 'w').write(str(p.pid))" "$CC_DIR" "$CC_BIN" "$CC_PORT" "$CC_HOST"; }
 cc_stop() { adb reverse --remove tcp:$CC_PORT >/dev/null 2>&1; [ -n "$CC_DIR" ] && [ -f $CC_DIR/pid ] && kill "$(cat $CC_DIR/pid)" 2>/dev/null
-  [ -n "$CC_DIR" ] && for f in $CC_DIR/fake.pid $CC_DIR/alice.pid; do [ -f $f ] && kill "$(cat $f)" 2>/dev/null; done; sleep 0.5; [ -n "$CC_DIR" ] && rm -rf "$CC_DIR"; CC_DIR=; }
+  unset PHECLOUD_HUB_URL PHECLOUD_HUB_OWNER PHECLOUD_HUB_TOKEN
+  [ -n "$CC_DIR" ] && for f in $CC_DIR/fake.pid $CC_DIR/alice.pid $CC_DIR/hub.pid; do [ -f $f ] && kill "$(cat $f)" 2>/dev/null; done; sleep 0.5; [ -n "$CC_DIR" ] && rm -rf "$CC_DIR"; CC_DIR=; }
 cc_paircode() { ( cd $CC_DIR && PHECLOUD_DB=$CC_DIR/db PHECLOUD_TLSDIR=$CC_DIR $CC_BIN/phecloud paircode "$@" 2>/dev/null ); }
 cc_node() { $CC_BIN/phecloud-node -url ws://127.0.0.1:$CC_PORT/ws -state $CC_DIR/admin.json "$@"; }
 # The phone's device id, by its name in the admin's node list.
@@ -345,6 +350,24 @@ sx = (a[2] - a[0]) / (w[2] - w[0]); sy = (a[3] - a[1]) / (w[3] - w[1])
 b = box(m.group(0)); cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
 print(round(a[0] + (cx - w[0]) * sx), round(a[1] + (cy - w[1]) * sy))")
   [ -n "$xy" ] && sh_ input tap $xy; }
+# The personal hub for contacts and calendar tests: Cloud Companion's fake hub (fakesvc, on localhost only), which the
+# test server uses when cc_hub_env ran before cc_start. cc_hub starts it after cc_start; cc_stop stops it.
+cc_hub_env() { export PHECLOUD_HUB_URL=http://127.0.0.1:8095 PHECLOUD_HUB_OWNER=owner@hub.lan PHECLOUD_HUB_TOKEN=fake-hub-token; }
+cc_hub() { python3 -c "
+import os, subprocess, sys
+d, b = sys.argv[1], sys.argv[2]
+p = subprocess.Popen([b + '/fakesvc', 'hub'], cwd=d, env=dict(os.environ, FAKES_HOST='127.0.0.1'), stdin=subprocess.DEVNULL,
+                     stdout=open(d + '/hub.log', 'a'), stderr=subprocess.STDOUT, close_fds=True, start_new_session=True)
+open(d + '/hub.pid', 'w').write(str(p.pid))" "$CC_DIR" "$CC_BIN"
+  for _ in $(seq 30); do (exec 3<>/dev/tcp/127.0.0.1/8095) 2>/dev/null && return 0; sleep 0.2; done; return 1; }
+# A hub request from the admin device (another device editing the address book or calendar): cc_hubreq JSON-fields.
+cc_hubreq() { cc_node send "{\"t\":\"hub\",$1}" -reply hubres; }
+# The phone's Cloud Companion contacts and events (never the owner's others), as "content query" rows.
+CC_ACC="account_type='com.bompotis.etesian.companion'"
+cc_phone_contacts() { sh_ "content query --uri content://com.android.contacts/raw_contacts --projection _id:display_name:sourceid:account_name --where \"$CC_ACC AND deleted=0\""; }
+cc_phone_data() { sh_ "content query --uri content://com.android.contacts/data --projection display_name:data1 --where \"$CC_ACC\""; }
+cc_phone_events() { sh_ "content query --uri content://com.android.calendar/events --projection _id:title:_sync_id:calendar_id --where \"$CC_ACC AND deleted=0\""; }
+cc_phone_calendars() { sh_ "content query --uri content://com.android.calendar/calendars --projection _id:calendar_displayName --where \"$CC_ACC\""; }
 irc_say() { echo "$1" >> $CC_DIR/alice.say; }
 irc_heard() { grep -qxF "$1" $CC_DIR/alice.heard; }
 # The server's chat list (as a node that syncs chat sees it): "unread" of alice's conversation, or none.

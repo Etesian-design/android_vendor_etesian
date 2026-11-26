@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Granted with the ROM: Cloud Companion shows that the phone is ringing and notifications from your other devices
-     (each only when switched on in its account settings). -->
+<!-- Granted with the ROM: Cloud Companion shows that the phone is ringing and notifications from your other devices,
+     and keeps its address book and calendar in step (each only when switched on in its account settings). -->
 <exceptions>
     <exception package="com.bompotis.etesian.companion">
         <permission name="android.permission.POST_NOTIFICATIONS" fixed="false" />
+        <permission name="android.permission.READ_CONTACTS" fixed="false" />
+        <permission name="android.permission.WRITE_CONTACTS" fixed="false" />
+        <permission name="android.permission.READ_CALENDAR" fixed="false" />
+        <permission name="android.permission.WRITE_CALENDAR" fixed="false" />
     </exception>
 </exceptions>

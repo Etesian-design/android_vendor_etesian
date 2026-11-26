@@ -55,7 +55,7 @@ sleep 5
 n=$(thread | python3 -c "import json,sys; print(len([x for x in json.load(sys.stdin)['messages'] if '$T' in x['body']]))")
 check "Cloud Companion holds each text once ($n)" '[ "$n" = 3 ]'
 check "restored as read, as it was" '[ "$(on_phone "E2E one $T")" = read=1 ]'
-shot companion_sms
+look companion_sms
 sms_where delete "body LIKE '%$T'"
 cc_signout
 cc_stop

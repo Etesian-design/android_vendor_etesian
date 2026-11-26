@@ -16,7 +16,7 @@ tap_desc Server; sh_ input text "$CC_HOST:$CC_PORT"
 tap_desc "Pairing code"; sh_ input text "$(cc_paircode)"
 sh_ input keyevent BACK; sleep 0.5; tap_text Pair; sleep 4
 check "paired: the account page, connected" 'screen_has "text=\"Connected\""'
-shot companion_account
+look companion_account
 check "the account is in Settings → Accounts" 'sh_ dumpsys account | grep -q "Account {name=.*type=com.bompotis.etesian.companion"'
 P=$(cc_phone)
 check "the server lists the phone ($P)" '[ -n "$P" ]'

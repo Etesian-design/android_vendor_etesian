@@ -20,7 +20,8 @@ import android.os.Looper
  */
 object Builtins {
     val CAPS = setOf("device.ring", "page.open", "notify")
-    val TOPICS = emptySet<String>()
+    /** The address book and calendar: kept in step with Cloud Companion's by Companion's own sync adapters ([Pim]). */
+    val TOPICS = setOf("contacts", "calendar")
 
     private const val CHANNEL = "devices"
     private const val RING_ID = 1
@@ -30,7 +31,7 @@ object Builtins {
     private val main = Handler(Looper.getMainLooper())
     private var nextNote = 100
 
-    fun event(ctx: Context, topic: String, kind: String, data: Map<String, Any?>) {}
+    fun event(ctx: Context, topic: String, kind: String, data: Map<String, Any?>) = Pim.changed(ctx, topic)
 
     fun run(ctx: Context, cap: String, from: String, args: Map<String, Any?>, done: (Boolean, String?, Map<String, Any?>?) -> Unit) {
         main.post {

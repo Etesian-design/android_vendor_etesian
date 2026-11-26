@@ -37,7 +37,8 @@ object Link {
     /** A bound app: what it subscribed to and serves. */
     private class Client(val out: Messenger) { val topics = HashSet<String>(); val caps = HashSet<String>() }
     private val clients = LinkedHashMap<android.os.IBinder, Client>()
-    private class Pending(val client: Messenger, val local: Int, val reply: String)
+    /** A request waiting for its answer: from a bound app (client), or from Companion itself (done). */
+    private class Pending(val client: Messenger?, val local: Int, val reply: String, val done: ((Frame?, String?) -> Unit)? = null)
     private val pending = HashMap<Int, Pending>()
     private var nextId = 1
     /** Commands handed to an app, by the id the result goes back under. */
@@ -140,6 +141,19 @@ object Link {
         return runCatching { s.send(Cbor.encode(m)); true }.getOrElse { down(s, it.message ?: "write failed"); false }
     }
 
+    /**
+     * A request of Companion's own (the address book and calendar sync): [done] gets the answer (type [reply]) or why
+     * there is none, on the link's thread. Within what the user allows, as an app's request.
+     */
+    fun ask(m: Map<String, Any?>, reply: String, done: (Frame?, String?) -> Unit) = h.post {
+        val f = Frame(m)
+        if (!allowedRequest(f)) return@post done(null, "not allowed on this phone")
+        val id = nextId++
+        pending[id] = Pending(null, 0, reply, done)
+        if (!send(m + ("id" to id))) { pending.remove(id); return@post done(null, "Cloud Companion is not connected") }
+        h.postDelayed({ pending.remove(id)?.let { reply(it, null, "no answer from Cloud Companion") } }, 20000)
+    }
+
     /** What the user allows, of what something on the phone handles. */
     fun announce() = h.post {
         val caps = Grants.CONTROL.map { it.id }.filter { Grants.allowed(app, it) && provided(it) }
@@ -147,6 +161,7 @@ object Link {
         send(mapOf("t" to "node", "caps" to caps, "sync" to sync,
             "info" to mapOf("model" to Build.MODEL, "os" to "Etesian")))
         clients.values.forEach { state(it, online) } // the apps hear what is allowed now (a switch turned on starts its sync)
+        Pim.apply(app, online) // and the address book and calendar follow their switches
     }
 
     fun provided(cap: String) = cap in Builtins.CAPS || clients.values.any { cap in it.caps }
@@ -202,8 +217,9 @@ object Link {
     }
 
     private fun reply(p: Pending, f: Frame?, err: String?) {
+        p.done?.let { done -> runCatching { done(f, err ?: f?.str("err")?.ifEmpty { null }) }; return }
         runCatching {
-            p.client.send(Message.obtain(null, Companion.REPLY, p.local, 0).apply {
+            p.client!!.send(Message.obtain(null, Companion.REPLY, p.local, 0).apply {
                 data = Bundle().apply { f?.let { putByteArray(Companion.K_FRAME, Cbor.encode(it.m + ("id" to p.local))) }; putString(Companion.K_ERR, err) }
             })
         }

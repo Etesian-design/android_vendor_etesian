@@ -28,7 +28,7 @@ list
 check "the conversation is a row in Messaging's list" 'until_ok "screen_has \"text=\\\"hello $T\\\"\"" 10 && screen_has "text=\"alice\""'
 check "with its network under it, as on the N9 (time | IRC)" 'screen_has "| IRC\""'
 check "still unread on Cloud Companion" '[ "$(cc_chat_unread)" -ge 1 ]'
-shot companion_chat_list
+look companion_chat_list
 tap_text alice; sleep 2
 check "opened: the chat screen shows her messages" 'screen_has "text=\"hello $T\"" && screen_has "text=\"before $T\""'
 check "her picture beside what she wrote, as in Messaging's own conversations" 'screen_has "resource-id=\"com.android.messaging:id/chat_icon_end\""'
@@ -47,7 +47,7 @@ irc_say "while open $T"
 check "a message while it is open shows at once" 'until_ok "bubble \"while open $T\"" 20'
 check "and is not notified" '! shown "while open $T"'
 check "nor left unread" 'until_ok "[ \"\$(cc_chat_unread)\" = 0 ]" 15'
-shot companion_chat_thread
+look companion_chat_thread
 # offline: the server goes away; the reply waits and goes when it is back (same database, as in companion_link)
 kill "$(cat $CC_DIR/pid)"; sleep 2
 tap_desc "Write your message here" || tap_text "Write your message here"
