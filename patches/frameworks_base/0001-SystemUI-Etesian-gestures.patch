@@ -157,7 +157,7 @@ index 3cc0042f2bcc..175ffab17cf4 100644
      public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
 diff --git a/core/java/com/android/internal/widget/EtesianSwitchLook.java b/core/java/com/android/internal/widget/EtesianSwitchLook.java
 new file mode 100644
-index 000000000000..e680d4c9c529
+index 000000000000..c4b2166ddf06
 --- /dev/null
 +++ b/core/java/com/android/internal/widget/EtesianSwitchLook.java
 @@ -0,0 +1,207 @@
@@ -3700,7 +3700,7 @@ index 000000000000..b92737e64698
 +    @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
-index 8ef6345cf946..17030cc8053e 100644
+index 26c5a40aad4a..34302df4d8e3 100644
 --- a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
 +++ b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
 @@ -303,6 +303,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
@@ -6133,6 +6133,33 @@ index 61c29ed30b37..91191662c348 100644
          currentRequestCallbacks.add(requestCallback)
  
          broadcastSender.sendBroadcast(
+diff --git a/packages/SystemUI/src/com/android/systemui/shade/BaseShadeControllerImpl.kt b/packages/SystemUI/src/com/android/systemui/shade/BaseShadeControllerImpl.kt
+index c039d9ba0cf9..a00407f28165 100644
+--- a/packages/SystemUI/src/com/android/systemui/shade/BaseShadeControllerImpl.kt
++++ b/packages/SystemUI/src/com/android/systemui/shade/BaseShadeControllerImpl.kt
+@@ -39,18 +39,16 @@ abstract class BaseShadeControllerImpl(
+     }
+ 
+     final override fun animateExpandShade() {
+-        if (isShadeEnabled) {
+-            expandToNotifications()
+-        }
++        // Etesian: ours instead of Android's shade (EtesianShade)
++        if (isShadeEnabled) EtesianShade.open(settings = false)
+     }
+ 
+     /** Expand the shade with notifications visible. */
+     protected abstract fun expandToNotifications()
+ 
+     final override fun animateExpandQs() {
+-        if (isShadeEnabled) {
+-            expandToQs()
+-        }
++        // Etesian: our status menu instead of Android's quick settings (EtesianShade)
++        if (isShadeEnabled) EtesianShade.open(settings = true)
+     }
+ 
+     /** Expand the shade showing only quick settings. */
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/EtesianKeyguardSwipe.kt b/packages/SystemUI/src/com/android/systemui/shade/EtesianKeyguardSwipe.kt
 new file mode 100644
 index 000000000000..f6d079a6f7d8
@@ -6889,6 +6916,42 @@ index 000000000000..79c9410280ed
 +        override fun setColorFilter(colorFilter: ColorFilter?) {}
 +        @Deprecated("Deprecated in Java")
 +        override fun getOpacity() = PixelFormat.TRANSLUCENT
++    }
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/shade/EtesianShade.kt b/packages/SystemUI/src/com/android/systemui/shade/EtesianShade.kt
+new file mode 100644
+index 000000000000..13625714c166
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/shade/EtesianShade.kt
+@@ -0,0 +1,30 @@
++package com.android.systemui.shade
++
++import android.app.ActivityThread
++import android.app.KeyguardManager
++import android.content.Intent
++import android.os.UserHandle
++import android.util.Log
++
++/**
++ * Etesian: Android's notification shade and quick settings are never opened. Every request to open them (apps with
++ * EXPAND_STATUS_BAR, accessibility's Notifications and Quick settings actions, `cmd statusbar`, the notification key,
++ * the power menu's swipe down) goes to the launcher instead, which opens the Events view or the status menu
++ * (ShadeReceiver). Over the lock screen nothing opens: its notifications are on the lock screen itself.
++ */
++object EtesianShade {
++    private const val PKG = "com.bompotis.etesian.launcher"
++    private const val ACTION = "$PKG.SHADE"
++
++    @JvmStatic
++    fun open(settings: Boolean) {
++        val ctx = ActivityThread.currentApplication() ?: return
++        if (ctx.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true) return
++        runCatching {
++            ctx.sendBroadcastAsUser(
++                Intent(ACTION).setPackage(PKG).putExtra("panel", if (settings) "settings" else "notifications")
++                    .addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
++                UserHandle.CURRENT)
++        }.onFailure { Log.w("EtesianShade", "open: ${it.message}") }
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowViewController.java b/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowViewController.java
@@ -10514,10 +10577,10 @@ index c7ba6657a93d..48bf6b5a27a7 100644
          final boolean isImeSwitcherButtonInNavbarEnabled =
                  !Flags.imeSwitcherButtonInNavbarSetting() || InputMethodSettingsRepository.get(
 diff --git a/services/core/java/com/android/server/wm/DisplayRotation.java b/services/core/java/com/android/server/wm/DisplayRotation.java
-index 50e28d52fc31..24fa5e84d6a6 100644
+index d7408281ac8f..43ab4d26b66a 100644
 --- a/services/core/java/com/android/server/wm/DisplayRotation.java
 +++ b/services/core/java/com/android/server/wm/DisplayRotation.java
-@@ -1040,8 +1040,10 @@ public class DisplayRotation {
+@@ -1031,8 +1031,10 @@ public class DisplayRotation {
          // Note: We postpone the rotating of the screen until the keyguard as well as the
          // window manager have reported a draw complete or the keyguard is going away in dismiss
          // mode.
