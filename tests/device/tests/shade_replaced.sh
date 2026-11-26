@@ -25,6 +25,13 @@ check "and not Android's shade" '! stock_shade'
 home
 sh_ cmd statusbar expand-notifications; sleep 1; sh_ cmd statusbar collapse; sleep 1
 check "asked to toggle: Android's shade still never shows" '! stock_shade'
+# dragged down from the top (where Android's status bar would pull its shade): ours, never Android's
+sh_ am start -W -a android.settings.SETTINGS >/dev/null; sleep 1.5
+for x in 200 720 1300; do sh_ input swipe $x 10 $x 1600 400; sleep 1.5
+  check "dragged down from the top of an application ($x): not Android's shade" '! stock_shade'
+  sh_ am start -W -a android.settings.SETTINGS >/dev/null; sleep 1; done
+home; sh_ input swipe 720 10 720 1600 400; sleep 1.5
+check "dragged down from the top of home: not Android's shade" '! stock_shade'
 home
 lock; sh_ input keyevent WAKEUP; sleep 1.5
 sh_ cmd statusbar expand-settings; sleep 2
