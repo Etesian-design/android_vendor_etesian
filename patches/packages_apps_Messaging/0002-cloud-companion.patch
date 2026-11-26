@@ -1,17 +1,3 @@
-From d4347a89db2cee976f638f84bba422f65c604f7d Mon Sep 17 00:00:00 2001
-From: Kyriakos <memphisx@gmail.com>
-Date: Thu, 26 Nov 2026 07:41:30 +0000
-Subject: [PATCH] feat(etesian): texts sync and send through cloud companion
- via the companion app bridge, as allowed on the phone
-
-Change-Id: I969622bbdbd1c0c2de02fb0c454ffc36ec9c6fea
----
- Android.bp                                    |   6 +-
- AndroidManifest.xml                           |  15 +
- .../android/messaging/etesian/CompanionSms.kt | 301 ++++++++++++++++++
- 3 files changed, 321 insertions(+), 1 deletion(-)
- create mode 100644 src/com/android/messaging/etesian/CompanionSms.kt
-
 diff --git a/Android.bp b/Android.bp
 index 703f949..e44d2a9 100644
 --- a/Android.bp
@@ -373,6 +359,3 @@ index 0000000..6ab19da
 +        c.use { while (it.moveToNext()) row(it.getLong(0), it.getInt(1), it.getString(2) ?: "", it.getString(3) ?: "", it.getLong(4), it.getInt(5) == 1) }
 +    }
 +}
--- 
-2.53.0
-

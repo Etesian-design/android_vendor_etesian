@@ -260,7 +260,8 @@ env = dict(os.environ, PHECLOUD_DB=d + '/db', PHECLOUD_TLSDIR=d, PHECLOUD_LISTEN
 p = subprocess.Popen([sys.argv[2] + '/phecloud', 'serve'], cwd=d, env=env, stdin=subprocess.DEVNULL,
                      stdout=open(d + '/server.log', 'a'), stderr=subprocess.STDOUT, close_fds=True, start_new_session=True)
 open(d + '/pid', 'w').write(str(p.pid))" "$CC_DIR" "$CC_BIN" "$CC_PORT" "$CC_HOST"; }
-cc_stop() { adb reverse --remove tcp:$CC_PORT >/dev/null 2>&1; [ -n "$CC_DIR" ] && [ -f $CC_DIR/pid ] && kill "$(cat $CC_DIR/pid)" 2>/dev/null; sleep 0.5; [ -n "$CC_DIR" ] && rm -rf "$CC_DIR"; CC_DIR=; }
+cc_stop() { adb reverse --remove tcp:$CC_PORT >/dev/null 2>&1; [ -n "$CC_DIR" ] && [ -f $CC_DIR/pid ] && kill "$(cat $CC_DIR/pid)" 2>/dev/null
+  [ -n "$CC_DIR" ] && for f in $CC_DIR/fake.pid $CC_DIR/alice.pid; do [ -f $f ] && kill "$(cat $f)" 2>/dev/null; done; sleep 0.5; [ -n "$CC_DIR" ] && rm -rf "$CC_DIR"; CC_DIR=; }
 cc_paircode() { ( cd $CC_DIR && PHECLOUD_DB=$CC_DIR/db PHECLOUD_TLSDIR=$CC_DIR $CC_BIN/phecloud paircode "$@" 2>/dev/null ); }
 cc_node() { $CC_BIN/phecloud-node -url ws://127.0.0.1:$CC_PORT/ws -state $CC_DIR/admin.json "$@"; }
 # The phone's device id, by its name in the admin's node list.
@@ -277,5 +278,73 @@ cc_pair() { local C=com.bompotis.etesian.companion
   for _ in $(seq 30); do screen_has 'text="Connected"' && return 0; sleep 1; done; return 1; }
 cc_signout() { sh_ am start -W -n com.bompotis.etesian.companion/.AccountActivity >/dev/null; sleep 1.5
   screen_has 'text="Sign out"' && { tap_text "Sign out"; sleep 1.5; }; sh_ input keyevent HOME; }
+# Another network for chat tests: Cloud Companion's fake IRC server (fakesvc, on localhost only) with an IRC account for it
+# on the test server, and "alice", a person on that network: irc_say TEXT has her write to the server's nick (cc); what
+# reaches her is in irc_heard. Both are stopped by cc_stop.
+cc_irc() { python3 -c "
+import os, subprocess, sys
+d, b = sys.argv[1], sys.argv[2]
+p = subprocess.Popen([b + '/fakesvc', 'irc'], cwd=d, env=dict(os.environ, FAKES_HOST='127.0.0.1'), stdin=subprocess.DEVNULL,
+                     stdout=open(d + '/fake.log', 'a'), stderr=subprocess.STDOUT, close_fds=True, start_new_session=True)
+open(d + '/fake.pid', 'w').write(str(p.pid))" "$CC_DIR" "$CC_BIN"
+  for _ in $(seq 30); do (exec 3<>/dev/tcp/127.0.0.1/6667) 2>/dev/null && break; sleep 0.2; done
+  cc_node rest POST /phe/connections '{"kind":"irc","provider":"generic","name":"Test IRC","config":"{\"server\":\"127.0.0.1:6667\",\"plain\":true,\"nick\":\"cc\"}","secret":""}' >/dev/null
+  : > $CC_DIR/alice.say; : > $CC_DIR/alice.heard
+  python3 -c "
+import subprocess, sys
+d = sys.argv[1]
+p = subprocess.Popen([sys.executable, '-I', '-c', sys.argv[2], d], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=open(d + '/alice.log', 'a'), close_fds=True, start_new_session=True)
+open(d + '/alice.pid', 'w').write(str(p.pid))" "$CC_DIR" "
+import socket, sys, time
+d = sys.argv[1]
+s = socket.create_connection(('127.0.0.1', 6667)); s.settimeout(0.3)
+s.sendall(b'NICK alice\\r\\nUSER alice s e :Alice\\r\\n')
+done, buf = 0, b''
+while True:
+    lines = open(d + '/alice.say', 'rb').read().splitlines()
+    for l in lines[done:]:
+        s.sendall(b'PRIVMSG cc :' + l + b'\\r\\n')
+    done = len(lines)
+    try:
+        got = s.recv(4096)
+        if not got: break
+        buf += got
+    except socket.timeout:
+        continue
+    *full, buf = buf.split(b'\\r\\n')
+    for l in full:
+        if l.startswith(b'PING'): s.sendall(b'PONG' + l[4:] + b'\\r\\n')
+        elif b' PRIVMSG alice :' in l:
+            open(d + '/alice.heard', 'ab').write(l.split(b' PRIVMSG alice :', 1)[1] + b'\\n')
+"
+  # the account signs in on the server's next round of connections (every 10 s): until then alice's words would be lost
+  until_ok "cc_node send '{\"t\":\"chat\",\"op\":\"list\"}' -reply chatres -sync chat >/dev/null && grep -q 'chat: connected account=\"Test IRC\"' $CC_DIR/server.log" 30; }
+# Presses Send as a person would: the Etesian keyboard's Send in its strip while it hosts the N9 strip (it sends the
+# editor's Send action), else the app's own Send button. The keyboard is only in the all-windows dump, whose bounds can be in
+# another scale than taps (a lower screen resolution setting): the compose field, in both dumps, gives the mapping.
+# Returns 1 when no Send is on screen.
+ime_send() { local xy
+  sh_ "uiautomator dump /sdcard/a.xml >/dev/null 2>&1; uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1"
+  xy=$( { sh_ cat /sdcard/a.xml; echo; echo '<<<WINDOWS>>>'; sh_ cat /sdcard/w.xml; } | python3 -c "
+import re, sys
+app, wins = sys.stdin.read().split('<<<WINDOWS>>>')
+box = lambda t: tuple(map(int, re.findall(r'\\d+', re.search(r'bounds=\"([^\"]*)\"', t).group(1))))
+def field(x):
+    m = re.search(r'<node[^>]*compose_message_text\"[^>]*>', x)
+    return box(m.group(0)) if m else None
+for t in re.findall(r'<node[^>]*content-desc=\"Send Message\"[^>]*>', app):   # the app's own button: already in tap units
+    b = box(t); print((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); sys.exit()
+a, w = field(app), field(wins)
+m = re.search(r'<node[^>]*etesian_strip_send\"[^>]*>', wins)
+if not (a and w and m): sys.exit()
+sx = (a[2] - a[0]) / (w[2] - w[0]); sy = (a[3] - a[1]) / (w[3] - w[1])
+b = box(m.group(0)); cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+print(round(a[0] + (cx - w[0]) * sx), round(a[1] + (cy - w[1]) * sy))")
+  [ -n "$xy" ] && sh_ input tap $xy; }
+irc_say() { echo "$1" >> $CC_DIR/alice.say; }
+irc_heard() { grep -qxF "$1" $CC_DIR/alice.heard; }
+# The server's chat list (as a node that syncs chat sees it): "unread" of alice's conversation, or none.
+cc_chat_unread() { cc_node send '{"t":"chat","op":"list"}' -reply chatres -sync chat | python3 -c "import json,sys; c=[x for x in json.load(sys.stdin).get('convs',[]) if x['peer']=='alice']; print(c[0]['unread'] if c else 'none')"; }
 # Waits up to [2] seconds for the shell condition [1].
 until_ok() { local i; for i in $(seq ${2:-20}); do eval "$1" && return 0; sleep 1; done; return 1; }
