@@ -29,6 +29,8 @@ class Account private constructor(val server: String, val dev: String, val key: 
             return Account(server, dev, key, p.getString("name", "") ?: "")
         }
 
+        fun paired(ctx: Context) = prefs(ctx).contains("key")
+
         fun save(ctx: Context, server: String, dev: String, key: ByteArray, name: String) {
             prefs(ctx).edit().putString("server", server).putString("dev", dev).putString("key", wrap(key))
                 .putString("name", name).apply()

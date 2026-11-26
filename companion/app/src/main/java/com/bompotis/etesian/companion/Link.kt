@@ -130,6 +130,7 @@ object Link {
     /** The server forgot this phone (revoked on another device): the account goes, and the user sees why. */
     private fun revoked() {
         Account.forget(app)
+        Clients.unbind(app)
         lastError = "This phone was removed from Cloud Companion"
         changed()
     }
@@ -145,6 +146,7 @@ object Link {
         val sync = Grants.SYNC.map { it.id }.filter { Grants.allowed(app, it) && handled(it) }
         send(mapOf("t" to "node", "caps" to caps, "sync" to sync,
             "info" to mapOf("model" to Build.MODEL, "os" to "Etesian")))
+        clients.values.forEach { state(it, online) } // the apps hear what is allowed now (a switch turned on starts its sync)
     }
 
     fun provided(cap: String) = cap in Builtins.CAPS || clients.values.any { cap in it.caps }
@@ -162,7 +164,8 @@ object Link {
                 val topic = f.str("topic")
                 if (topic != "nodes" && !Grants.allowed(app, topic)) return
                 if (topic in Builtins.TOPICS) Builtins.event(app, topic, f.str("kind"), f.map("data"))
-                clients.values.filter { topic in it.topics }.forEach { msg(it.out, Companion.EVENT, 0, f) }
+                // to the apps that follow the topic, or that run the command it is work for ("sms.send" → queued texts)
+                clients.values.filter { topic in it.topics || topic in it.caps }.forEach { msg(it.out, Companion.EVENT, 0, f) }
             }
             "cmd" -> command(f)
             "pong" -> {}
@@ -206,7 +209,15 @@ object Link {
         }
     }
 
-    private fun state(c: Client, up: Boolean) = runCatching { c.out.send(Message.obtain(null, Companion.STATE, if (up) 1 else 0, 0)) }
+    /** Online or not, and which pairing (the device id): an app keeps per-pairing state (what it uploaded). */
+    private fun state(c: Client, up: Boolean) = runCatching {
+        c.out.send(Message.obtain(null, Companion.STATE, if (up) 1 else 0, 0).apply {
+            data = Bundle().apply {
+                putString(Companion.K_NAME, Account.get(app)?.dev)
+                putStringArrayList(Companion.K_ALLOWED, ArrayList((Grants.SYNC + Grants.CONTROL).map { it.id }.filter { Grants.allowed(app, it) }))
+            }
+        })
+    }
 
     /** A message from a bound app (BridgeService). */
     fun bridge(m: Message) {
@@ -230,7 +241,7 @@ object Link {
                 if (!allowedRequest(f)) return reply(p, null, "not allowed on this phone")
                 val id = nextId++
                 pending[id] = p
-                if (!send(f.m + ("id" to id))) { pending.remove(id); reply(p, null, "Cloud Companion is not connected") }
+                if (!send(within(f).m + ("id" to id))) { pending.remove(id); reply(p, null, "Cloud Companion is not connected") }
                 h.postDelayed({ pending.remove(id)?.let { reply(it, null, "no answer from Cloud Companion") } }, 20000)
             }
             Companion.RESULT -> {
@@ -241,10 +252,15 @@ object Link {
         }
     }
 
+    /** Texts and read state leave the phone only when SMS sync is on (an sms frame may carry just send reports). */
+    private fun within(f: Frame): Frame =
+        if (f.t == "sms" && !Grants.allowed(app, "sms")) Frame(f.m - "messages" - "read") else f
+
     /** A request goes out only within what the user allows: the frame type's topic must be granted. */
     private fun allowedRequest(f: Frame): Boolean {
         val topic = when (f.t) {
-            "sms", "smshistory" -> "sms"
+            "sms" -> return Grants.allowed(app, "sms") || Grants.allowed(app, "sms.send")
+            "smshistory" -> "sms"
             "chat" -> "chat"
             "hub" -> if (f.str("op").startsWith("events")) "calendar" else "contacts"
             "nodes", "cmd", "ping" -> return true

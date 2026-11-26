@@ -72,6 +72,7 @@ class AccountActivity : Activity() {
             if (w.t != "welcome") throw Exception(if (w.t == "error") "That code is wrong or expired" else "Unexpected answer")
             val key = w.bytes("key") ?: throw Exception("No key in the answer")
             Account.save(this, server, w.str("dev"), key, name)
+            Clients.bind(this)
             Authenticator.add(this, server.removePrefix("https://").removePrefix("http://"))
             Link.restart()
         } finally { ws.close() }
@@ -99,7 +100,7 @@ class AccountActivity : Activity() {
         section("Sync with this phone", Grants.SYNC)
         section("Other devices may", Grants.CONTROL)
         body.addView(DarkPage.button(this, "Sign out", false) {
-            Account.forget(this); Authenticator.remove(this); Link.restart(); show()
+            Account.forget(this); Authenticator.remove(this); Link.restart(); Clients.unbind(this); show()
         })
         DarkPage.page(this, "Cloud Companion", body)
     }

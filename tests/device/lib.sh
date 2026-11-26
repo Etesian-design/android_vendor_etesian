@@ -266,3 +266,16 @@ cc_node() { $CC_BIN/phecloud-node -url ws://127.0.0.1:$CC_PORT/ws -state $CC_DIR
 # The phone's device id, by its name in the admin's node list.
 cc_phone() { cc_node nodes | python3 -c "import json,sys; print(next((n['dev'] for n in json.load(sys.stdin)['list'] if not n.get('self')), ''))"; }
 cc_field() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval('d'+sys.argv[1]))" "$1"; }
+# Pairs the phone with the test server through its account page (signing out first if it is still paired); leaves the
+# account page open. Returns 1 when it does not show Connected.
+cc_pair() { local C=com.bompotis.etesian.companion
+  sh_ am start -W -n $C/.AccountActivity >/dev/null; sleep 2
+  screen_has 'text="Sign out"' && { tap_text "Sign out"; sleep 1.5; }
+  tap_desc Server; sh_ input text "$CC_HOST:$CC_PORT"
+  tap_desc "Pairing code"; sh_ input text "$(cc_paircode)"
+  sh_ input keyevent BACK; sleep 0.5; tap_text Pair
+  for _ in $(seq 30); do screen_has 'text="Connected"' && return 0; sleep 1; done; return 1; }
+cc_signout() { sh_ am start -W -n com.bompotis.etesian.companion/.AccountActivity >/dev/null; sleep 1.5
+  screen_has 'text="Sign out"' && { tap_text "Sign out"; sleep 1.5; }; sh_ input keyevent HOME; }
+# Waits up to [2] seconds for the shell condition [1].
+until_ok() { local i; for i in $(seq ${2:-20}); do eval "$1" && return 0; sleep 1; done; return 1; }

@@ -3,5 +3,6 @@
 java_library {
     name: "etesian-companion-client",
     srcs: ["src/**/*.kt"],
-    platform_apis: true,
+    // public APIs only, so apps built against the SDK (Messaging) link it too
+    sdk_version: "current",
 }

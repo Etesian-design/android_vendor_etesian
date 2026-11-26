@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Etesian Companion: the phone's Cloud Companion account and its one connection (/ws). Other Etesian apps reach Cloud
-     Companion through its bridge (etesian-companion-client), with the same signature. -->
+     Companion through its bridge (etesian-companion-client): apps with the same signature, or built into the ROM
+     (Messaging is not signed with the platform key); nothing installed later. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <permission
         android:name="com.bompotis.etesian.companion.permission.BRIDGE"
-        android:protectionLevel="signature" />
+        android:protectionLevel="signature|preinstalled" />
 
+    <!-- the built-in apps that serve Cloud Companion (Clients) -->
+    <queries>
+        <intent>
+            <action android:name="com.bompotis.etesian.companion.CLIENT" />
+        </intent>
+    </queries>
+
+    <!-- held too: the apps' Cloud Companion services (Clients) take only binds from holders -->
+    <uses-permission android:name="com.bompotis.etesian.companion.permission.BRIDGE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

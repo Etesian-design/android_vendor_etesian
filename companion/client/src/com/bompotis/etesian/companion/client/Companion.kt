@@ -27,6 +27,10 @@ class Companion(private val ctx: Context) {
 
     /** Connected to the server (signed in and online). */
     var connected = false; private set
+    /** This phone's device id on Cloud Companion (a new one each time it is paired); null while not paired. */
+    var device: String? = null; private set
+    /** What the user allows in the account settings (sync topics and commands), as of the last state change. */
+    var allowed: Set<String> = emptySet(); private set
     var onState: ((Boolean) -> Unit)? = null
 
     private val main = Handler(Looper.getMainLooper())
@@ -50,7 +54,7 @@ class Companion(private val ctx: Context) {
                 if (h == null) result(id, false, "not served here", null)
                 else h.run(f.str("from_name").ifEmpty { f.str("from") }, f.map("args")) { ok, err, data -> result(id, ok, err, data) }
             }
-            STATE -> { connected = m.arg1 == 1; onState?.invoke(connected) }
+            STATE -> { connected = m.arg1 == 1; device = b.getString(K_NAME); allowed = b.getStringArrayList(K_ALLOWED)?.toSet() ?: emptySet(); onState?.invoke(connected) }
         }
         true
     })
@@ -109,10 +113,13 @@ class Companion(private val ctx: Context) {
         const val PACKAGE = "com.bompotis.etesian.companion"
         const val ACTION = "com.bompotis.etesian.companion.BRIDGE"
         const val PERMISSION = "com.bompotis.etesian.companion.permission.BRIDGE"
+        /** A service an app declares (protected by [PERMISSION]) for Companion to bind while the phone is paired: the app
+         *  is then kept running to serve its commands and follow its topics, and starts its [Companion] in onCreate. */
+        const val CLIENT_ACTION = "com.bompotis.etesian.companion.CLIENT"
         // client -> service
         const val HELLO = 1; const val REQUEST = 2; const val SUBSCRIBE = 3; const val SERVE = 4; const val RESULT = 5
         // service -> client
         const val REPLY = 101; const val EVENT = 102; const val CMD = 103; const val STATE = 104
-        const val K_FRAME = "frame"; const val K_NAME = "name"; const val K_ERR = "err"
+        const val K_FRAME = "frame"; const val K_NAME = "name"; const val K_ERR = "err"; const val K_ALLOWED = "allowed"
     }
 }
