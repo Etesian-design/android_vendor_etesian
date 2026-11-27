@@ -357,10 +357,10 @@ index 000000000000..83430415f18b
 +}
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java b/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java
 new file mode 100644
-index 000000000000..badfe153fd9e
+index 000000000000..53d83f2f0724
 --- /dev/null
 +++ b/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java
-@@ -0,0 +1,384 @@
+@@ -0,0 +1,388 @@
 +/*
 + * Copyright (C) 2026 The LineageOS Project
 + *
@@ -546,9 +546,13 @@ index 000000000000..badfe153fd9e
 +        });
 +    }
 +
-+    /** The area the small screen can sit in: the display above the navigation (bottom) bar. */
++    /**
++     * The area the small screen can sit in: the whole display. The small screen is the whole screen drawn smaller, its
++     * bottom toolbar's band included, so it reaches the bottom edge; the toolbar (outside the area) shrinks into that
++     * band (2026-11-27, owner: a dark strip was left under it).
++     */
 +    private Rect usable(DisplayLayout dl) {
-+        return new Rect(0, 0, dl.width(), dl.height() - dl.navBarFrameHeight());
++        return new Rect(0, 0, dl.width(), dl.height());
 +    }
 +
 +    private RectF target(DisplayLayout dl) {
@@ -5769,7 +5773,7 @@ index 000000000000..e9175c4cd2f6
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
-index 75a441c0de2d..554497a3d5d4 100644
+index 75a441c0de2d..402ac3665b3d 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
 @@ -76,6 +76,9 @@ import android.os.Handler;
@@ -5899,8 +5903,8 @@ index 75a441c0de2d..554497a3d5d4 100644
 +        mEtesianBar.setScaleX(scale);
 +        mEtesianBar.setScaleY(scale);
 +        mEtesianBar.setTranslationX(left);
-+        // the strip beside it is the single hand backdrop's dark
-+        mFrame.setBackgroundColor(scale < 1f ? 0xF0101010 : 0);
++        // the strip beside it is the single hand backdrop's dark (the backdrop covers the whole screen but the small one)
++        mFrame.setBackgroundColor(0);
 +    }
 +
 +    private void updateEtesianBar() {

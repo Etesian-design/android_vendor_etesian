@@ -17,6 +17,10 @@ check "on: the toolbar follows the small screen ($(bar))" 'until_ok "[ \"\$(bar)
 w=$(bar | cut -d, -f2); l=$(bar | cut -d, -f1)
 check "at 70%: the toolbar is the small screen's width ($w of $W), at its left edge ($l)" '[ $(( w * 100 / W )) -ge 68 ] && [ $(( w * 100 / W )) -le 72 ] && [ $(( l + w )) -le $W ]'
 # (the page's own toolbar moves with the small screen as a surface transform, which uiautomator does not see: look at the shot)
+# the small screen is the whole screen drawn smaller, its toolbar's band included: it reaches the bottom edge, with no
+# dark strip under it (2026-11-27, owner)
+area_bottom() { sh_ dumpsys activity service SystemUIService WMShell 2>/dev/null | grep -m1 EtesianSingleHand | grep -o 'bounds=\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr -cs '0-9' ' ' | awk '{print $4}'; }
+check "the small screen reaches the bottom edge ($(area_bottom) of $H)" '[ $(( H - $(area_bottom) )) -le 2 ]'
 look single_hand_bar_70
 sh_ settings put secure etesian_single_hand_size 50; sleep 2
 check "smaller: the toolbar shrinks with it ($(bar))" 'until_ok "[ \$(( \$(bar | cut -d, -f2) * 100 / W )) -le 52 ]" 5'
