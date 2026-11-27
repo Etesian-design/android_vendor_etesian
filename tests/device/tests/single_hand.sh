@@ -11,6 +11,9 @@ bounds() { state | grep -o 'bounds=\[[-0-9]*,[-0-9]*\]\[[-0-9]*,[-0-9]*\]' | tr 
 raw_tap() { A shell input tap "$1" "$2"; }
 set -- $(A shell wm size | grep -o '[0-9]*x[0-9]*' | head -1 | tr x ' '); SW=$1; SH=$2
 unlock; home
+# the user's size and height, put back at the end; the shapes below are full height (Height 100, 2026-11-27)
+sz0=$(sh_ settings get secure etesian_single_hand_size); ht0=$(sh_ settings get secure etesian_single_hand_height)
+sh_ settings put secure etesian_single_hand_height 100
 sh_ settings delete secure etesian_single_hand_size
 
 check "offered as a toolbar/Breeze button, a macro step and a Breeze gesture" \
@@ -71,13 +74,16 @@ check "locking the phone ends it ($(state))" 'state | grep -q "active=false"'
 
 sh_ settings put secure etesian_single_hand 0
 # The setting: Etesian settings > Gestures, a preview of the phone with the small screen, and the Size slider.
-sh_ am start -n $LAUNCHER/.SettingsActivity --activity-clear-task --es section gestures >/dev/null; sleep 2
+sh_ am start -n $LAUNCHER/.SettingsActivity --activity-clear-task --es section singlehand >/dev/null; sleep 2
 for i in 1 2 3; do u=$(A shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; A shell cat /sdcard/u.xml); echo "$u" | grep -q "Preview: singlehand" && break; A shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 300; sleep 1; done
 A exec-out screencap -p > "$SHOTS/single_hand_setting.png"
-check "Gestures has Single hand mode with a live preview" 'echo "$u" | grep -q "text=\"Single hand mode\"" && echo "$u" | grep -q "Preview: singlehand"'
+check "Single hand mode, its own page, with a live preview" 'echo "$u" | grep -q "text=\"Single hand mode\"" && echo "$u" | grep -q "Preview: singlehand"'
 check "and its Size slider" 'echo "$u" | grep -q "text=\"Size\"" && echo "$u" | grep -q "SeekBar"'
+check "and its Height slider" 'echo "$u" | grep -q "text=\"Height\""'
 home
 sh_ settings put secure etesian_single_hand 0
 check "SystemUI did not crash" '! crashed com.android.systemui'
 check "launcher did not crash" '! crashed $LAUNCHER'
 home
+for kv in "etesian_single_hand_size $sz0" "etesian_single_hand_height $ht0"; do set -- $kv
+  if [ "$2" = null ]; then sh_ settings delete secure $1 >/dev/null; else sh_ settings put secure $1 $2; fi; done

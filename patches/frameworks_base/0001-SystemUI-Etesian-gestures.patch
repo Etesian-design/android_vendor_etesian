@@ -357,10 +357,10 @@ index 000000000000..83430415f18b
 +}
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java b/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java
 new file mode 100644
-index 000000000000..6692f89bea68
+index 000000000000..9da72e5488d8
 --- /dev/null
 +++ b/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java
-@@ -0,0 +1,323 @@
+@@ -0,0 +1,373 @@
 +/*
 + * Copyright (C) 2026 The LineageOS Project
 + *
@@ -414,6 +414,10 @@ index 000000000000..6692f89bea68
 + * It always sits in a corner; a tap in the empty space moves it to the corner nearest the tap, and a double tap
 + * there returns to full screen. Its width is the user's ({@code etesian_single_hand_size}, % of the screen, 50-90,
 + * default 70: half the size suits only very large phones), and a change applies at once.
++ * Its height is the user's too ({@code etesian_single_hand_height}, % of the screen's height, 50-100, default 100):
++ * unlike the size it shrinks nothing. The area's real bounds get shorter (cut from the top), so applications lay out
++ * again to the shorter screen, everything full size, and the top comes within reach on a small phone. With both, the
++ * shorter area is then drawn at the size. At 100 it is exactly the size alone.
 + * On and off by {@code Settings.Secure etesian_single_hand} (1/0): the launcher's toolbar, Breeze and gesture
 + * actions and its app shortcut set it. Locking the phone or rotating it ends it.
 + */
@@ -421,7 +425,9 @@ index 000000000000..6692f89bea68
 +    private static final String TAG = "EtesianSingleHand";
 +    public static final String SETTING = "etesian_single_hand";
 +    public static final String SETTING_SIZE = "etesian_single_hand_size";
++    public static final String SETTING_HEIGHT = "etesian_single_hand_height";
 +    static final int SIZE_DEFAULT = 70, SIZE_MIN = 50, SIZE_MAX = 90;
++    static final int HEIGHT_DEFAULT = 100, HEIGHT_MIN = 50, HEIGHT_MAX = 100;
 +    private static final int ANIM_MS = 260;
 +    private static final int BACKDROP = 0xF0101010;
 +
@@ -440,6 +446,8 @@ index 000000000000..6692f89bea68
 +    /** The small screen's bounds now (display pixels), and the scale it is drawn at (animated). */
 +    private final RectF mCurrent = new RectF();
 +    private ValueAnimator mAnimator;
++    /** The area's height now (display pixels): the screen's, or shorter by the height setting (its real bounds). */
++    private int mAreaHeight;
 +
 +    EtesianSingleHand(Context context, ShellExecutor mainExecutor, OneHandedDisplayAreaOrganizer organizer,
 +            Runnable acquireOrganizer, Runnable releaseOrganizer) {
@@ -465,6 +473,14 @@ index 000000000000..6692f89bea68
 +                        mMainExecutor.execute(EtesianSingleHand.this::onSizeChanged);
 +                    }
 +                });
++        context.getContentResolver().registerContentObserver(
++                Settings.Secure.getUriFor(SETTING_HEIGHT), false,
++                new ContentObserver(new Handler(Looper.getMainLooper())) {
++                    @Override
++                    public void onChange(boolean selfChange) {
++                        mMainExecutor.execute(EtesianSingleHand.this::onHeightChanged);
++                    }
++                });
 +        // Never come back up in it (a crash, a reboot): it starts off.
 +        Settings.Secure.putInt(context.getContentResolver(), SETTING, 0);
 +    }
@@ -476,6 +492,7 @@ index 000000000000..6692f89bea68
 +    /** "EtesianSingleHand active=true bounds=[l,t][r,b]": for dumpsys (and the device tests). */
 +    void dump(java.io.PrintWriter pw, String prefix) {
 +        pw.println(prefix + "EtesianSingleHand active=" + mActive + " column=" + mColumn + " row=" + mRow + " size=" + Math.round(scale() * 100)
++                + " height=" + Math.round(heightFraction() * 100) + " area=" + mAreaHeight
 +                + " bounds=[" + Math.round(mCurrent.left) + "," + Math.round(mCurrent.top) + "]["
 +                + Math.round(mCurrent.right) + "," + Math.round(mCurrent.bottom) + "]");
 +    }
@@ -500,7 +517,9 @@ index 000000000000..6692f89bea68
 +            return;
 +        }
 +        mActive = true;
-+        mCurrent.set(0, 0, dl.width(), dl.height());
++        applyHeight(dl);
++        // From where the area is drawn now: full size, at its own place on the screen.
++        mCurrent.set(0, dl.height() - mAreaHeight, dl.width(), dl.height());
 +        showBackdrop(dl);
 +        animateTo(target(dl), null);
 +    }
@@ -513,7 +532,9 @@ index 000000000000..6692f89bea68
 +        if (Settings.Secure.getInt(mContext.getContentResolver(), SETTING, 0) != 0) {
 +            Settings.Secure.putInt(mContext.getContentResolver(), SETTING, 0);
 +        }
-+        animateTo(new RectF(0, 0, dl.width(), dl.height()), () -> {
++        animateTo(new RectF(0, dl.height() - mAreaHeight, dl.width(), dl.height()), () -> {
++            if (mAreaHeight != dl.height()) mOrganizer.etesianBounds(new Rect());
++            mAreaHeight = dl.height();
 +            mOrganizer.resetWindowsOffset();
 +            removeBackdrop();
 +            mRelease.run();
@@ -529,7 +550,7 @@ index 000000000000..6692f89bea68
 +        final Rect u = usable(dl);
 +        final float scale = scale();
 +        final float w = dl.width() * scale;
-+        final float h = dl.height() * scale;
++        final float h = mAreaHeight * scale;
 +        final float left = mColumn == 0 ? u.left : u.right - w;
 +        final float top = mRow == 0 ? u.top : u.bottom - h;
 +        return new RectF(left, top, left + w, top + h);
@@ -541,6 +562,32 @@ index 000000000000..6692f89bea68
 +        return Math.max(SIZE_MIN, Math.min(SIZE_MAX, pct)) / 100f;
 +    }
 +
++    /** The user's height, as a fraction of the screen's height. */
++    private float heightFraction() {
++        int pct = Settings.Secure.getInt(mContext.getContentResolver(), SETTING_HEIGHT, HEIGHT_DEFAULT);
++        return Math.max(HEIGHT_MIN, Math.min(HEIGHT_MAX, pct)) / 100f;
++    }
++
++    /**
++     * The area's real bounds for the height: the screen's bottom part (applications lay out again to it), or the
++     * whole screen again at 100.
++     */
++    private void applyHeight(DisplayLayout dl) {
++        final int h = Math.round(dl.height() * heightFraction());
++        final int was = mAreaHeight == 0 ? dl.height() : mAreaHeight;
++        mAreaHeight = h;
++        if (h == was) return;
++        mOrganizer.etesianBounds(h >= dl.height() ? new Rect() : new Rect(0, dl.height() - h, dl.width(), dl.height()));
++    }
++
++    /** The height setting changed: while on, the area gets its new bounds and the small screen its new shape. */
++    void onHeightChanged() {
++        if (!mActive) return;
++        final DisplayLayout dl = mOrganizer.getDisplayLayout();
++        applyHeight(dl);
++        animateTo(target(dl), null);
++    }
++
 +    /** The size setting changed: while on, the small screen grows or shrinks to it in its corner. */
 +    void onSizeChanged() {
 +        if (mActive) animateTo(target(mOrganizer.getDisplayLayout()), null);
@@ -549,7 +596,8 @@ index 000000000000..6692f89bea68
 +    private void animateTo(RectF to, Runnable end) {
 +        if (mAnimator != null) mAnimator.cancel();
 +        final RectF from = new RectF(mCurrent);
-+        final float fullW = mOrganizer.getDisplayLayout().width();
++        final DisplayLayout dl = mOrganizer.getDisplayLayout();
++        final float fullW = dl.width();
 +        mAnimator = ValueAnimator.ofFloat(0f, 1f);
 +        mAnimator.setDuration(ANIM_MS);
 +        mAnimator.setInterpolator(new DecelerateInterpolator());
@@ -557,8 +605,10 @@ index 000000000000..6692f89bea68
 +            final float t = (float) a.getAnimatedValue();
 +            mCurrent.set(from.left + (to.left - from.left) * t, from.top + (to.top - from.top) * t,
 +                    from.right + (to.right - from.right) * t, from.bottom + (to.bottom - from.bottom) * t);
++            // Shorter than the screen: only the area itself shows (what is above it, the status bar, is left out).
++            final boolean shorter = mAreaHeight > 0 && mAreaHeight < dl.height();
 +            mOrganizer.etesianTransform(mCurrent.width() / fullW, mCurrent.left, mCurrent.top,
-+                    mCurrent.width() < fullW ? 24f : 0f);
++                    mCurrent.width() < fullW ? 24f : 0f, shorter ? dl.width() : -1, shorter ? mAreaHeight : -1);
 +            if (mBackdrop != null) mBackdrop.setHole(mCurrent);
 +        });
 +        mAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
@@ -756,7 +806,7 @@ index 862520208d23..839d1b49e8e1 100644
      }
  
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/OneHandedDisplayAreaOrganizer.java b/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/OneHandedDisplayAreaOrganizer.java
-index 5db25fdd4026..be7b0ca4227e 100644
+index 5db25fdd4026..381d863e2ef7 100644
 --- a/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/OneHandedDisplayAreaOrganizer.java
 +++ b/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/OneHandedDisplayAreaOrganizer.java
 @@ -250,6 +250,7 @@ public class OneHandedDisplayAreaOrganizer extends DisplayAreaOrganizer {
@@ -767,20 +817,35 @@ index 5db25fdd4026..be7b0ca4227e 100644
                              .setWindowCrop(leash, -1, -1)
                              .setCornerRadius(leash, -1);
                  });
-@@ -258,6 +259,18 @@ public class OneHandedDisplayAreaOrganizer extends DisplayAreaOrganizer {
+@@ -258,6 +259,33 @@ public class OneHandedDisplayAreaOrganizer extends DisplayAreaOrganizer {
          mLastVisualDisplayBounds.offsetTo(0, 0);
      }
  
 +    /**
 +     * Etesian single hand mode: everything drawn at [scale] with its top left at ([x], [y]), corners rounded by
 +     * [radius] (display pixels). A transform on the surfaces only: the resolution stays, touch follows it.
++     * [cropW] x [cropH] (the area's own pixels, before the scale; -1 for none) shows only the area itself: with a
++     * height below the screen's, what sits above it (the status bar) is left out.
 +     */
-+    void etesianTransform(float scale, float x, float y, float radius) {
++    void etesianTransform(float scale, float x, float y, float radius, int cropW, int cropH) {
 +        final SurfaceControl.Transaction tx = mSurfaceControlTransactionFactory.getTransaction();
 +        mDisplayAreaTokenMap.forEach((token, leash) -> tx.setMatrix(leash, scale, 0f, 0f, scale)
 +                .setPosition(leash, x, y)
++                .setWindowCrop(leash, cropW, cropH)
 +                .setCornerRadius(leash, radius / Math.max(scale, 0.01f)));
 +        tx.apply();
++    }
++
++    /**
++     * Etesian single hand mode's height: the area's real bounds ([bounds], display pixels; empty for the whole
++     * screen again). Applications in it lay out again to its size, so a shorter area keeps everything full size.
++     * The area is organized, so the window manager leaves its surface's position to {@link #etesianTransform}.
++     */
++    void etesianBounds(Rect bounds) {
++        if (mDisplayAreaTokenMap.isEmpty()) return;
++        final WindowContainerTransaction wct = new WindowContainerTransaction();
++        mDisplayAreaTokenMap.forEach((token, leash) -> wct.setBounds(token, bounds));
++        applyTransaction(wct);
 +    }
 +
      private void animateWindows(WindowContainerToken token, SurfaceControl leash, float fromPos,
@@ -2360,6 +2425,21 @@ index 7db00f34b2a2..054b71b905f6 100644
  
          canvas.drawColor(0, PorterDuff.Mode.CLEAR);
  
+diff --git a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+index dc2285f3eaee..9c70491c27de 100644
+--- a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
++++ b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+@@ -2186,6 +2186,10 @@ class DatabaseHelper extends SQLiteOpenHelper {
+             loadSetting(stmt, Settings.Secure.ALLOW_MOCK_LOCATION,
+                     "1".equals(SystemProperties.get("ro.allow.mock.location")) ? 1 : 0);
+ 
++            // Etesian: the bottom toolbar on from the first boot. The toolbar library in Etesian's apps reads an unset
++            // value as off (any other ROM has no system toolbar); this makes every reader agree.
++            loadSetting(stmt, "etesian_bottom_bar", 1);
++
+             loadSecure35Settings(stmt);
+ 
+             loadBooleanSetting(stmt, Settings.Secure.MOUNT_PLAY_NOTIFICATION_SND,
 diff --git a/packages/SystemUI/compose/core/src/com/android/compose/EtesianSwitch.kt b/packages/SystemUI/compose/core/src/com/android/compose/EtesianSwitch.kt
 new file mode 100644
 index 000000000000..0b60c3ec342e
