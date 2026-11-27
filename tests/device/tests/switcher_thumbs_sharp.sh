@@ -34,9 +34,14 @@ read cw ext <<<"$(/home/memphisx/android/.venv-tools/bin/python -c "
 from PIL import Image; im=Image.open('$SHOTS/switcher_landscape_card.png').convert('L'); W,H=im.size; ly=$ly
 y=next((y for y in range(ly-5, ly-200, -1) if sum(1 for x in range(0,W,4) if im.getpixel((x,y))>150)>20), None)
 if y is None: print(0, 0); raise SystemExit
-lx=$lx; l=r=lx  # only this card's strip: cards sit two to a row, the next one's strip is on the same line
+lx=$lx
+# the card's width from a light strip on that line: its own, or (a dark app with none, as Calculator) its neighbour's,
+# since the cards in a row are the same width; then the card's span is centred on its label
+x0=lx if im.getpixel((lx,y))>150 else next(x for x in range(0,W,4) if im.getpixel((x,y))>150 and sum(1 for k in range(x,min(W,x+80),4) if im.getpixel((k,y))>150)>15)
+l=r=x0
 while l>0 and im.getpixel((l-1,y))>150: l-=1
 while r<W-1 and im.getpixel((r+1,y))>150: r+=1
+cw=r-l; l=lx-cw//2; r=lx+cw//2
 top=next((t for t in range(max(0,ly-int((r-l)*H/W)-60), y) if any(im.getpixel((x,t))>60 for x in range(l+8,r-8,3))), y)
 print(r-l, ly-top)")"
 read SW_ SH_ <<<"$(raw_sh wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')"

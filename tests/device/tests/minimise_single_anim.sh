@@ -3,7 +3,7 @@
 G=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/GestureService.kt
 check "goHome starts home without a window animation" 'grep -q "makeCustomAnimation(this, 0, 0)" $G && grep -q "startActivity(home, still)" $G'
 D=~/android/lineage/vendor/etesian/launcher/app/src/platform/java/com/bompotis/etesian/launcher/platform/WindowDrag.kt
-check "window drag shows Open applications without a window animation" '! grep -q "startActivity(HomeActivity.switcherIntent" $D && grep -q "showSwitcherStill" $D'
+check "window drag shows Open applications without a window animation" '! grep -q "startActivity(HomeActivity.switcherIntent" $D && grep -q "HomeActivity.showStill" $D'
 # Regression 2026-10-28: after the window-drag minimise, home was started again with the default
 # window animation, so Open applications slid in a second time. Ask the window manager directly:
 # no transition after the swipe may be animated by the default (stock slide) handler.

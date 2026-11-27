@@ -18,7 +18,9 @@ sh_ input swipe 1900 700 300 700 300; sleep 1.5
 check "a swipe to Open applications ($(home_pane))" '[ "$(home_pane)" = switcher ]'
 # The cards fit: none taller than the screen (two columns of portrait-sized cards did not).
 tall=$(raw_sh uiautomator dump /sdcard/u.xml >/dev/null 2>&1; raw_sh cat /sdcard/u.xml | tr '>' '\n' | grep 'ImageView' | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | paste - - - - | awk '$4-$2>1300' | wc -l)
-check "Open applications shows both cards" 'raw_sh cat /sdcard/u.xml | grep -q "text=\"Settings\"" && raw_sh cat /sdcard/u.xml | grep -q "text=\"Calculator\""'
+# (the cards come in as their snapshots load: read the screen again until both are there, up to 5 s)
+both_cards() { raw_sh uiautomator dump /sdcard/u2.xml >/dev/null 2>&1; raw_sh cat /sdcard/u2.xml | grep -q "text=\"Settings\"" && raw_sh cat /sdcard/u2.xml | grep -q "text=\"Calculator\""; }
+check "Open applications shows both cards" 'until_ok both_cards 5'
 check "Open applications cards fit the landscape screen ($tall too tall)" '[ "$tall" = 0 ]'
 A exec-out screencap -p > "$SHOTS/landscape_switcher.png"
 # Landscape apps' snapshots stand upright: taken at the screen's own rotation, so not turned (Etesian log). Only
