@@ -7,7 +7,7 @@ unlock
 was=$(deck_get)
 hs0=$(sh_ cat $DECK_PF | grep -o 'name="home_swipes">[^<]*' | cut -d'>' -f2)
 ring0=$(sh_ settings get global mode_ringer)
-tv0=$(sh_ cat $DECK_PF | grep -o 'name="tasks_view">[^<]*' | cut -d'>' -f2)
+sw0=$(sw_get)
 pref_put() { sh_ am force-stop $LAUNCHER
   sh_ "sed -e '/name=\"$1\"/d' -e 's@</map>@    <string name=\"$1\">$2</string>\n</map>@' $DECK_PF > /data/local/tmp/p.xml; cat /data/local/tmp/p.xml > $DECK_PF"; }
 pref_del() { sh_ am force-stop $LAUNCHER; sh_ "sed -i '/name=\"$1\"/d' $DECK_PF"; }
@@ -21,7 +21,7 @@ pane_to() { home; local i; for i in 1 2 3 4 5 6; do [ "$(home_pane)" = "$1" ] &&
 deck_put "$DECK_N9"
 pref_put home_swipes "apps.2.up=status,apps.3.down=silent,tasks.3.left=silent,tasks.2.up=status"
 # the task list opens three a row, so a pinch apart has a closer view to go to (two a row is the closest on home)
-pref_put tasks_view 3
+sw_put 3 false
 set_ringer NORMAL
 
 # Applications: two fingers up, the status menu; three down, Silent; two down (nothing there): nothing happens
@@ -52,7 +52,7 @@ sh_ input keyevent BACK; sleep 1
 # put back the user's own
 deck_put "$was"
 if [ -n "$hs0" ]; then pref_put home_swipes "$hs0"; else pref_del home_swipes; fi
-if [ -n "$tv0" ]; then pref_put tasks_view "$tv0"; else pref_del tasks_view; fi
+sw_put $(echo $sw0 | awk '{print ($1==""?2:$1), ($2==""?"false":$2)}')
 case "$ring0" in 0) set_ringer SILENT ;; 1) set_ringer VIBRATE ;; *) set_ringer NORMAL ;; esac >/dev/null 2>&1
 home
 check "the user's deck is back" '[ "$(deck_get)" = "$was" ]'

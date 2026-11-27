@@ -419,3 +419,11 @@ until_ok() { local i; for i in $(seq ${2:-20}); do eval "$1" && return 0; sleep 
 set_ringer() { sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind ringer --es mode $1 >/dev/null
   local v; case $1 in SILENT) v=0;; VIBRATE) v=1;; *) v=2;; esac
   until_ok "[ \"\$(sh_ settings get global mode_ringer)\" = $v ]" 5; }
+
+# The task list's remembered view (the launcher's switcher.xml): sw_get prints "<columns> <carousel>", sw_put sets them
+# (the launcher stopped first). The view is the one last pinched to; there is no setting for it.
+SW_PF=/data/data/$LAUNCHER/shared_prefs/switcher.xml
+sw_get() { local x; x=$(sh_ cat $SW_PF 2>/dev/null)
+  echo "$(echo "$x" | grep -o 'name="span" value="[0-9]*"' | tr -dc '0-9') $(echo "$x" | grep -o 'name="carousel" value="[a-z]*"' | cut -d'"' -f4)"; }
+sw_put() { sh_ am force-stop $LAUNCHER
+  sh_ "printf '%s' \"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><int name=\\\"span\\\" value=\\\"$1\\\" /><boolean name=\\\"carousel\\\" value=\\\"$2\\\" /></map>\" > $SW_PF"; }

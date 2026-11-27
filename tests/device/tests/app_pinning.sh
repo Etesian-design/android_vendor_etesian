@@ -16,10 +16,10 @@ for v in 0 1; do
   check "pinning=$v: long-press enters N9 edit mode" 'dump | grep -q "text=\"Done\""'
   tap_text Done; sleep 1
 done
-# The carousel (one card a row): its action row has Pin while the extra is on.
-oldsp=$(sh_ "cat /data/data/$LAUNCHER/shared_prefs/switcher.xml 2>/dev/null")
-sh_ "echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><int name=\"span\" value=\"1\" /></map>' > /data/data/$LAUNCHER/shared_prefs/switcher.xml"
-sh_ am force-stop $LAUNCHER; sleep 1; to_switcher
+# The carousel (one card a row, only for a task list on a swipe of its own): its action row has Pin while the extra is on.
+sw0=$(sw_get); deck0=$(deck_get)
+deck_put "events,apps;|close;|;|;tasks|"; sw_put 2 true; edges_wait
+home; sh_ input swipe 540 2158 540 1100 400; sleep 2.5
 check "carousel shows Pin" 'dump | grep -q "text=\"Pin\""'
 tap_text Pin; sleep 2
 check "Pin app pins the task" 'pinned'
@@ -31,7 +31,7 @@ sh_ settings put secure lock_to_app_exit_locked 0
 sh_ input swipe 90 2100 90 2100 1600; sleep 2
 check "long-press Back unpins" '! pinned'
 sh_ am task lock stop >/dev/null 2>&1
-[ -n "$oldsp" ] && sh_ "echo '$oldsp' > /data/data/$LAUNCHER/shared_prefs/switcher.xml" || sh_ rm -f /data/data/$LAUNCHER/shared_prefs/switcher.xml
+deck_put "$deck0"; sw_put $(echo $sw0 | awk '{print ($1==""?2:$1), ($2==""?"false":$2)}')
 sh_ am force-stop $LAUNCHER; sleep 1   # the running launcher still holds the test layout in memory
 sh_ am force-stop $LAUNCHER
 for k in extra_pinning:$old notif_over:$oldb; do n=${k%%:*}; v=${k#*:}; [ "$v" = null ] && sh_ settings delete secure etesian_$n >/dev/null || sh_ settings put secure etesian_$n "$v"; done

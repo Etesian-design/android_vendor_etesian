@@ -20,6 +20,7 @@ user_state() { unlock >/dev/null; sh_ settings list secure | grep '^etesian_extr
 LP=/data/data/com.bompotis.etesian.launcher/shared_prefs/com.bompotis.etesian.launcher_preferences.xml
 interrupted() { echo "interrupted: restoring the user's settings"
   sh_ "am force-stop com.bompotis.etesian.launcher; cat /data/local/tmp/run_user_prefs.bak > $LP"
+  [ -n "$_deck0" ] && deck_put "$_deck0"; [ -n "$_sw0" ] && { set -- $_sw0; sw_put ${1:-2} ${2:-false}; }
   echo "$_us0" | grep '^etesian_extra_' | while IFS== read -r k v; do sh_ settings put secure "$k" "$v"; done
   quiet_off; adb shell settings put global stay_on_while_plugged_in "${_awake0:-0}"; exit 130; }
 trap interrupted INT TERM HUP
@@ -29,7 +30,12 @@ for t in ${@:-tests/*.sh}; do [ -f "$t" ] || t=tests/$t.sh; echo "== $(basename 
   # A force-stop keeps the task and its page stack, so the tasks themselves are removed.
   for _id in $(sh_ am stack list | grep -E 'taskId=[0-9]+: (com\.android\.settings|org\.lineageos\.settings\.device)/' | sed 's/.*taskId=\([0-9]*\).*/\1/'); do
     sh_ am stack remove "$_id"; done
+  # Every test starts from the N9 deck (the task list a home view) and two cards a row, whatever the user has set
+  # (2026-11-27: a deck with the task list on a swipe only, for the carousel, broke every test that pages to it); the
+  # user's deck and task list view are put back after it.
+  _deck0=$(deck_get); _sw0=$(sw_get); sw_put 2 false; [ "$_deck0" = "$DECK_N9" ] || deck_put "$DECK_N9"; edges_wait
   _us0=$(user_state); sh_ "cp $LP /data/local/tmp/run_user_prefs.bak"; . "$t"; _us1=$(user_state)
+  [ "$(deck_get)" = "$_deck0" ] || deck_put "$_deck0"; set -- $_sw0; sw_put ${1:-2} ${2:-false}; home
   check "left the user's settings as they were" '[ "$_us0" = "$_us1" ]'
   [ "$_us0" = "$_us1" ] || diff <(echo "$_us0") <(echo "$_us1") | grep '^[<>]' | sed 's/^/       /'
   # Restore only from a sane snapshot, and only by writing values back (never deleting).
