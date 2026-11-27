@@ -357,10 +357,10 @@ index 000000000000..83430415f18b
 +}
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java b/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java
 new file mode 100644
-index 000000000000..9da72e5488d8
+index 000000000000..badfe153fd9e
 --- /dev/null
 +++ b/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java
-@@ -0,0 +1,373 @@
+@@ -0,0 +1,384 @@
 +/*
 + * Copyright (C) 2026 The LineageOS Project
 + *
@@ -426,6 +426,8 @@ index 000000000000..9da72e5488d8
 +    public static final String SETTING = "etesian_single_hand";
 +    public static final String SETTING_SIZE = "etesian_single_hand_size";
 +    public static final String SETTING_HEIGHT = "etesian_single_hand_height";
++    /** Where the small screen is ("left,width" in display pixels) while on, for the bottom toolbar to follow it. */
++    public static final String SETTING_BAR = "etesian_single_hand_bar";
 +    static final int SIZE_DEFAULT = 70, SIZE_MIN = 50, SIZE_MAX = 90;
 +    static final int HEIGHT_DEFAULT = 100, HEIGHT_MIN = 50, HEIGHT_MAX = 100;
 +    private static final int ANIM_MS = 260;
@@ -457,6 +459,8 @@ index 000000000000..9da72e5488d8
 +        mAcquire = acquireOrganizer;
 +        mRelease = releaseOrganizer;
 +        mWindowManager = context.getSystemService(WindowManager.class);
++        // Not on yet (after a restart): the toolbar is full width.
++        Settings.Secure.putString(context.getContentResolver(), SETTING_BAR, null);
 +        final Uri uri = Settings.Secure.getUriFor(SETTING);
 +        context.getContentResolver().registerContentObserver(uri, false,
 +                new ContentObserver(new Handler(Looper.getMainLooper())) {
@@ -537,6 +541,7 @@ index 000000000000..9da72e5488d8
 +            mAreaHeight = dl.height();
 +            mOrganizer.resetWindowsOffset();
 +            removeBackdrop();
++            Settings.Secure.putString(mContext.getContentResolver(), SETTING_BAR, null);
 +            mRelease.run();
 +        });
 +    }
@@ -615,7 +620,13 @@ index 000000000000..9da72e5488d8
 +            private boolean mCancelled;
 +            @Override public void onAnimationCancel(android.animation.Animator a) { mCancelled = true; }
 +            @Override public void onAnimationEnd(android.animation.Animator a) {
-+                if (!mCancelled && end != null) end.run();
++                if (mCancelled) return;
++                // The bottom toolbar (outside the area) shrinks to the small screen's width and sits under it.
++                if (mActive) {
++                    Settings.Secure.putString(mContext.getContentResolver(), SETTING_BAR,
++                            Math.round(mCurrent.left) + "," + Math.round(mCurrent.width()));
++                }
++                if (end != null) end.run();
 +            }
 +        });
 +        mAnimator.start();
@@ -5758,7 +5769,7 @@ index 000000000000..e9175c4cd2f6
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
-index 75a441c0de2d..db141d39e2bc 100644
+index 75a441c0de2d..554497a3d5d4 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
 @@ -76,6 +76,9 @@ import android.os.Handler;
@@ -5782,7 +5793,7 @@ index 75a441c0de2d..db141d39e2bc 100644
      private MotionEvent mCurrentDownEvent;
  
      private @WindowVisibleState int mNavigationBarWindowState = WINDOW_STATE_SHOWING;
-@@ -714,6 +721,30 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -714,6 +721,31 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
          mView.setVisibility(
                  mStatusBarKeyguardViewManager.isNavBarVisible() ? View.VISIBLE : View.INVISIBLE);
  
@@ -5804,7 +5815,8 @@ index 75a441c0de2d..db141d39e2bc 100644
 +        for (String key : new String[] {EtesianBottomBar.SETTING_ENABLED,
 +                EtesianBottomBar.SETTING_BUTTONS,
 +                EtesianBottomBar.SETTING_STYLE, EtesianBottomBar.SETTING_BACK_SIDE,
-+                EtesianBottomBar.SETTING_CONFIG, EtesianBottomBar.SETTING_MODE}) {
++                EtesianBottomBar.SETTING_CONFIG, EtesianBottomBar.SETTING_MODE,
++                ETESIAN_SINGLE_HAND_BAR}) {
 +            mContext.getContentResolver().registerContentObserver(
 +                    Settings.Secure.getUriFor(key), false, mEtesianObserver,
 +                    UserHandle.USER_ALL);
@@ -5813,7 +5825,7 @@ index 75a441c0de2d..db141d39e2bc 100644
          if (DEBUG) Log.v(TAG, "addNavigationBar: about to add " + mView);
  
          try {
-@@ -789,6 +820,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -789,6 +821,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
              }
              mNavigationModeController.removeListener(mModeChangedListener);
              mEdgeBackGestureHandler.setStateChangeCallback(null);
@@ -5825,7 +5837,7 @@ index 75a441c0de2d..db141d39e2bc 100644
  
              mNavBarHelper.removeNavTaskStateUpdater(mNavbarTaskbarStateUpdater);
              mNotificationShadeDepthController.removeListener(mDepthListener);
-@@ -1290,6 +1326,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1290,6 +1327,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
          if (displayId != mDisplayId) {
              return;
          }
@@ -5833,7 +5845,7 @@ index 75a441c0de2d..db141d39e2bc 100644
          // Navigation bar flags are in both state1 and state2.
          final int masked = state1 & (StatusBarManager.DISABLE_HOME
                  | StatusBarManager.DISABLE_RECENT
-@@ -1327,11 +1364,49 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1327,11 +1365,78 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                  || (mDisabledFlags1 & StatusBarManager.DISABLE_SEARCH) != 0;
      }
  
@@ -5863,8 +5875,37 @@ index 75a441c0de2d..db141d39e2bc 100644
 +    }
 +
 +    /** Etesian: re-read the bottom bar settings and relayout the nav bar window. */
++    /** Set by the shell's single hand mode: "left,width" of the small screen, or unset at full screen. */
++    private static final String ETESIAN_SINGLE_HAND_BAR = "etesian_single_hand_bar";
++
++    /** Single hand mode: the toolbar shrinks to the small screen's width and sits right under it. */
++    private void applyEtesianSingleHand() {
++        if (mEtesianBar == null) return;
++        final String v = Settings.Secure.getString(mContext.getContentResolver(), ETESIAN_SINGLE_HAND_BAR);
++        float scale = 1f, left = 0f;
++        if (v != null) {
++            try {
++                final String[] p = v.split(",");
++                final int full = mContext.getResources().getDisplayMetrics().widthPixels;
++                left = Integer.parseInt(p[0]);
++                scale = Math.min(1f, Integer.parseInt(p[1]) / (float) full);
++            } catch (RuntimeException e) {
++                scale = 1f;
++                left = 0f;
++            }
++        }
++        mEtesianBar.setPivotX(0f);
++        mEtesianBar.setPivotY(mEtesianBar.getHeight());
++        mEtesianBar.setScaleX(scale);
++        mEtesianBar.setScaleY(scale);
++        mEtesianBar.setTranslationX(left);
++        // the strip beside it is the single hand backdrop's dark
++        mFrame.setBackgroundColor(scale < 1f ? 0xF0101010 : 0);
++    }
++
 +    private void updateEtesianBar() {
 +        if (mEtesianBar == null) return;
++        applyEtesianSingleHand();
 +        mEtesianBarEnabled = EtesianBottomBar.isEnabled(mContext);
 +        mEtesianBar.rebuild();
 +        applyEtesianBarVisibility();
@@ -5883,7 +5924,7 @@ index 75a441c0de2d..db141d39e2bc 100644
          mWindowManager.updateViewLayout(mFrame, getBarLayoutParams(rotation));
      }
  
-@@ -1575,7 +1650,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1575,7 +1680,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                      } else if (v.getId() == btnId1) {
                          ButtonDispatcher button = btnId2 == R.id.recent_apps
                                  ? mView.getRecentsButton() : mView.getHomeButton();
@@ -5896,7 +5937,7 @@ index 75a441c0de2d..db141d39e2bc 100644
                              // If we aren't pressing recents/home right now then they presses
                              // won't be together, so send the standard long-press action.
                              sendBackLongPress = true;
-@@ -1777,6 +1856,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1777,6 +1886,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
          int width = WindowManager.LayoutParams.MATCH_PARENT;
          int height = WindowManager.LayoutParams.MATCH_PARENT;
          int insetsHeight = -1;
@@ -5904,7 +5945,7 @@ index 75a441c0de2d..db141d39e2bc 100644
          int gravity = Gravity.BOTTOM;
          boolean navBarCanMove = true;
          final Context userContext = mUserContextProvider.createCurrentUserContext(mContext);
-@@ -1786,7 +1866,17 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1786,7 +1896,17 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                      && userContext.getResources().getBoolean(
                      com.android.internal.R.bool.config_navBarCanMove);
          }
@@ -5923,7 +5964,7 @@ index 75a441c0de2d..db141d39e2bc 100644
              height = userContext.getResources().getDimensionPixelSize(
                      com.android.internal.R.dimen.navigation_bar_frame_height);
              insetsHeight = userContext.getResources().getDimensionPixelSize(
-@@ -1823,6 +1913,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1823,6 +1943,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                          | WindowManager.LayoutParams.FLAG_SLIPPERY,
                  PixelFormat.TRANSLUCENT);
          lp.gravity = gravity;
@@ -5935,7 +5976,7 @@ index 75a441c0de2d..db141d39e2bc 100644
          lp.providedInsets = getInsetsFrameProvider(insetsHeight, userContext);
  
          lp.token = new Binder();
-@@ -1840,7 +1935,8 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1840,7 +1965,8 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
      private InsetsFrameProvider[] getInsetsFrameProvider(int insetsHeight, Context userContext) {
          final InsetsFrameProvider navBarProvider =
                  new InsetsFrameProvider(mInsetsSourceOwner, 0, WindowInsets.Type.navigationBars());
@@ -5945,7 +5986,7 @@ index 75a441c0de2d..db141d39e2bc 100644
              navBarProvider.setInsetsSize(Insets.of(0, 0, 0, insetsHeight));
          }
          final boolean needsScrim = userContext.getResources().getBoolean(
-@@ -1851,7 +1947,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1851,7 +1977,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                  mInsetsSourceOwner, 0, WindowInsets.Type.tappableElement());
          final boolean tapThrough = userContext.getResources().getBoolean(
                  com.android.internal.R.bool.config_navBarTapThrough);
@@ -5954,7 +5995,7 @@ index 75a441c0de2d..db141d39e2bc 100644
              tappableElementProvider.setInsetsSize(Insets.NONE);
          }
  
-@@ -1894,6 +1990,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1894,6 +2020,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                  public void onUserChanged(int newUser, @NonNull Context userContext) {
                      // The accessibility settings may be different for the new user
                      updateAccessibilityStateFlags();
@@ -5962,7 +6003,7 @@ index 75a441c0de2d..db141d39e2bc 100644
                  }
              };
  
-@@ -1920,9 +2017,21 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1920,9 +2047,21 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
              if (backDismissIme != oldBackDismissIme) {
                  mView.onBackDismissImeChanged(backDismissIme);
              }
