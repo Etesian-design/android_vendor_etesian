@@ -3,11 +3,11 @@
 unlock
 old=$(sh_ settings get secure etesian_single_hand_size)
 D=$(raw_sh wm density | grep -o '[0-9]*' | tail -1)
-sh_ am start -S -W -n $LAUNCHER/.SettingsActivity --es section gestures >/dev/null; sleep 2.5
+sh_ am start -S -W -n $LAUNCHER/.SettingsActivity --es section singlehand >/dev/null; sleep 2.5
 tap_text "Single hand mode" >/dev/null 2>&1 || true   # brings the category on screen (scrolls until found)
 sh_ input swipe 540 1500 540 1100 300; sleep 1
 # Measured and dragged in the phone's own pixels: through the 1080x2160 mapping the drag missed the slider.
-bar() { raw_sh uiautomator dump /sdcard/u.xml >/dev/null 2>&1; raw_sh cat /sdcard/u.xml | tr '>' '\n' | grep 'class="android.widget.SeekBar"' | grep -o 'bounds="[^"]*"' | tail -1 | tr -cs '0-9' ' '; }
+bar() { raw_sh uiautomator dump /sdcard/u.xml >/dev/null 2>&1; raw_sh cat /sdcard/u.xml | tr '>' '\n' | grep 'class="android.widget.SeekBar"' | grep -o 'bounds="[^"]*"' | head -1 | tr -cs '0-9' ' '; }
 read l t r b <<<"$(bar)"
 check "the Size slider is on screen ($l $t $r $b)" '[ -n "$b" ]'
 # Drags start inside the slider, never at its ends: within 18dp of the screen's side a touch is the N9 edge swipe, and
