@@ -89,7 +89,7 @@ index 9b95b04149bf..07e2feeb1116 100644
  
  } // namespace
 diff --git a/core/java/android/hardware/display/AmbientDisplayConfiguration.java b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
-index 3dde2e46f72b..3d13aaf6c5a6 100644
+index 3dde2e46f72b..0bfdbfc55e9a 100644
 --- a/core/java/android/hardware/display/AmbientDisplayConfiguration.java
 +++ b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
 @@ -23,6 +23,7 @@ import android.content.Context;
@@ -100,7 +100,7 @@ index 3dde2e46f72b..3d13aaf6c5a6 100644
  import android.provider.Settings;
  import android.text.TextUtils;
  import android.util.ArrayMap;
-@@ -255,10 +256,19 @@ public class AmbientDisplayConfiguration {
+@@ -255,10 +256,18 @@ public class AmbientDisplayConfiguration {
       */
      @TestApi
      public boolean alwaysOnEnabled(int user) {
@@ -110,17 +110,16 @@ index 3dde2e46f72b..3d13aaf6c5a6 100644
                  && alwaysOnAvailable() && !accessibilityInversionEnabled(user);
      }
  
-+    /** Etesian mode with its standby screen on: the doze screen is the launcher's. */
++    /** Etesian's standby screen on: the doze screen is the launcher's. */
 +    private boolean etesianStandby(int user) {
 +        final android.content.ContentResolver cr = mContext.getContentResolver();
-+        return Settings.Secure.getIntForUser(cr, "etesian_gestures", 0, user) == 1
-+                && Settings.Secure.getIntForUser(cr, "etesian_standby_on", 1, user) == 1;
++        return Settings.Secure.getIntForUser(cr, "etesian_standby_on", 1, user) == 1;
 +    }
 +
      /**
       * Returns if Always-on-Display functionality is available on the display.
       *
-@@ -282,6 +292,11 @@ public class AmbientDisplayConfiguration {
+@@ -282,6 +291,11 @@ public class AmbientDisplayConfiguration {
  
      /** @hide */
      public String ambientDisplayComponent() {
@@ -157,10 +156,10 @@ index 3cc0042f2bcc..175ffab17cf4 100644
      public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
 diff --git a/core/java/com/android/internal/widget/EtesianSwitchLook.java b/core/java/com/android/internal/widget/EtesianSwitchLook.java
 new file mode 100644
-index 000000000000..c4b2166ddf06
+index 000000000000..83430415f18b
 --- /dev/null
 +++ b/core/java/com/android/internal/widget/EtesianSwitchLook.java
-@@ -0,0 +1,207 @@
+@@ -0,0 +1,195 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 Etesian
 + * SPDX-License-Identifier: Apache-2.0
@@ -168,7 +167,6 @@ index 000000000000..c4b2166ddf06
 +
 +package com.android.internal.widget;
 +
-+import android.content.Context;
 +import android.content.res.ColorStateList;
 +import android.graphics.Canvas;
 +import android.graphics.ColorFilter;
@@ -179,7 +177,6 @@ index 000000000000..c4b2166ddf06
 +import android.graphics.Rect;
 +import android.graphics.Shader;
 +import android.graphics.drawable.Drawable;
-+import android.provider.Settings;
 +import android.util.Log;
 +import android.widget.CompoundButton;
 +
@@ -190,7 +187,7 @@ index 000000000000..c4b2166ddf06
 + * AppCompat's SwitchCompat and Material's SwitchMaterial / MaterialSwitch (both SwitchCompat underneath). Measured on
 + * the N9 (PR1.3, 2026-11-19), n9px x 0.64 = dp: a track 66 x 41 n9px (42 x 26dp) with squircle-half ends, off a flat
 + * dark grey (#2D2E2D) with a darker rim (#181818), on a blue gradient (#4195DE to #107DD6); the knob a white squircle
-+ * 30 n9px (18-19dp) inset 5 n9px (3dp), no border, no text, no icon in it. On while Etesian mode is ("etesian_gestures").
++ * 30 n9px (18-19dp) inset 5 n9px (3dp), no border, no text, no icon in it.
 + */
 +public final class EtesianSwitchLook {
 +    private static final String TAG = "EtesianSwitch";
@@ -200,20 +197,10 @@ index 000000000000..c4b2166ddf06
 +
 +    private EtesianSwitchLook() {}
 +
-+    /** True while the N9 look is on (Etesian mode). */
-+    public static boolean enabled(Context c) {
-+        try {
-+            return Settings.Secure.getInt(c.getContentResolver(), "etesian_gestures", 0) == 1;
-+        } catch (RuntimeException e) {
-+            return false;
-+        }
-+    }
-+
 +    /** Gives [b] the N9 look when it is a switch of any library; anything else is left alone. */
 +    public static void apply(CompoundButton b) {
 +        final float d = b.getResources().getDisplayMetrics().density;
 +        if (b instanceof android.widget.Switch) {
-+            if (!enabled(b.getContext())) return;
 +            final android.widget.Switch s = (android.widget.Switch) b;
 +            s.setThumbTintList(null);
 +            s.setTrackTintList(null);
@@ -227,7 +214,7 @@ index 000000000000..c4b2166ddf06
 +        }
 +        Class<?> k = b.getClass();
 +        while (k != null && !"androidx.appcompat.widget.SwitchCompat".equals(k.getName())) k = k.getSuperclass();
-+        if (k == null || !enabled(b.getContext())) return;
++        if (k == null) return;
 +        try {
 +            call(b, "setThumbTintList", ColorStateList.class, null);
 +            call(b, "setTrackTintList", ColorStateList.class, null);
@@ -2201,10 +2188,10 @@ index d675bc5ce317..e25d887c49fa 100644
          if (mTextStartId > 0 && startText != null) {
 diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/EtesianSwitch.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/EtesianSwitch.kt
 new file mode 100644
-index 000000000000..b43d34176322
+index 000000000000..e7e0bd1d9269
 --- /dev/null
 +++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/EtesianSwitch.kt
-@@ -0,0 +1,178 @@
+@@ -0,0 +1,135 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 Etesian
 + * SPDX-License-Identifier: Apache-2.0
@@ -2212,34 +2199,25 @@ index 000000000000..b43d34176322
 +
 +package com.android.settingslib.spa.widget.ui
 +
-+import android.content.Context
-+import android.database.ContentObserver
 +import android.graphics.LinearGradient
 +import android.graphics.Paint
 +import android.graphics.Path
 +import android.graphics.Shader
-+import android.os.Handler
-+import android.os.Looper
-+import android.provider.Settings
 +import androidx.compose.animation.core.animateFloatAsState
 +import androidx.compose.animation.core.tween
 +import androidx.compose.foundation.Canvas
 +import androidx.compose.foundation.interaction.MutableInteractionSource
 +import androidx.compose.foundation.layout.requiredSize
 +import androidx.compose.foundation.selection.toggleable
-+import androidx.compose.material3.Switch
 +import androidx.compose.material3.SwitchColors
 +import androidx.compose.material3.SwitchDefaults
 +import androidx.compose.material3.minimumInteractiveComponentSize
 +import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.DisposableEffect
 +import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableStateOf
 +import androidx.compose.runtime.remember
 +import androidx.compose.ui.Modifier
 +import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 +import androidx.compose.ui.graphics.nativeCanvas
-+import androidx.compose.ui.platform.LocalContext
 +import androidx.compose.ui.semantics.Role
 +import androidx.compose.ui.unit.dp
 +import kotlin.math.abs
@@ -2251,8 +2229,8 @@ index 000000000000..b43d34176322
 +/**
 + * Etesian: the N9's switch for Compose, the same as the framework's EtesianSwitchLook gives every View switch: a
 + * track 42 x 26 dp with squircle-half ends, off a flat dark grey (#2D2E2D) with a darker rim (#181818), on a blue
-+ * gradient (#4195DE to #107DD6); the knob a white squircle 18 dp inset 3 dp, no icon in it. Only while Etesian mode is
-+ * on ("etesian_gestures"); otherwise this is Material 3's [Switch] with the same arguments, untouched.
++ * gradient (#4195DE to #107DD6); the knob a white squircle 18 dp inset 3 dp, no icon in it.
++ * The arguments are those of Material 3's [androidx.compose.material3.Switch].
 + */
 +@Composable
 +fun EtesianSwitch(
@@ -2264,10 +2242,6 @@ index 000000000000..b43d34176322
 +    colors: SwitchColors = SwitchDefaults.colors(),
 +    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 +) {
-+    if (!etesianSwitchMode()) {
-+        Switch(checked, onCheckedChange, modifier, thumbContent, enabled, colors, interactionSource)
-+        return
-+    }
 +    val pos by animateFloatAsState(if (checked) 1f else 0f, tween(150), label = "EtesianSwitch")
 +    val toggle =
 +        if (onCheckedChange != null) {
@@ -2318,36 +2292,6 @@ index 000000000000..b43d34176322
 +        }
 +    }
 +}
-+
-+/** True while Etesian mode is on; follows the setting while shown. */
-+@Composable
-+private fun etesianSwitchMode(): Boolean {
-+    val context = LocalContext.current
-+    val state = remember(context) { mutableStateOf(readEtesianMode(context)) }
-+    DisposableEffect(context) {
-+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-+            override fun onChange(selfChange: Boolean) {
-+                state.value = readEtesianMode(context)
-+            }
-+        }
-+        val registered = try {
-+            context.contentResolver.registerContentObserver(
-+                Settings.Secure.getUriFor("etesian_gestures"), false, observer)
-+            true
-+        } catch (e: RuntimeException) {
-+            false
-+        }
-+        onDispose { if (registered) context.contentResolver.unregisterContentObserver(observer) }
-+    }
-+    return state.value
-+}
-+
-+private fun readEtesianMode(context: Context): Boolean =
-+    try {
-+        Settings.Secure.getInt(context.contentResolver, "etesian_gestures", 0) == 1
-+    } catch (e: RuntimeException) {
-+        false
-+    }
 +
 +/** A superellipse (n = 2.8) in the box; when wider than tall, its halves at the ends and straight between. */
 +private fun etesianSquircle(l: Float, t: Float, r: Float, b: Float): Path {
@@ -2416,27 +2360,12 @@ index 7db00f34b2a2..054b71b905f6 100644
  
          canvas.drawColor(0, PorterDuff.Mode.CLEAR);
  
-diff --git a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
-index dc2285f3eaee..ba9abb48d6e8 100644
---- a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
-+++ b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
-@@ -2186,6 +2186,10 @@ class DatabaseHelper extends SQLiteOpenHelper {
-             loadSetting(stmt, Settings.Secure.ALLOW_MOCK_LOCATION,
-                     "1".equals(SystemProperties.get("ro.allow.mock.location")) ? 1 : 0);
- 
-+            // Etesian: N9 gestures, lockscreen, status bar and bottom bar on from the first boot. SystemUI reads an
-+            // unset value as off, the launcher as on; this makes every reader agree.
-+            loadSetting(stmt, "etesian_gestures", 1);
-+
-             loadSecure35Settings(stmt);
- 
-             loadBooleanSetting(stmt, Settings.Secure.MOUNT_PLAY_NOTIFICATION_SND,
 diff --git a/packages/SystemUI/compose/core/src/com/android/compose/EtesianSwitch.kt b/packages/SystemUI/compose/core/src/com/android/compose/EtesianSwitch.kt
 new file mode 100644
-index 000000000000..5a582075a73e
+index 000000000000..0b60c3ec342e
 --- /dev/null
 +++ b/packages/SystemUI/compose/core/src/com/android/compose/EtesianSwitch.kt
-@@ -0,0 +1,178 @@
+@@ -0,0 +1,135 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 Etesian
 + * SPDX-License-Identifier: Apache-2.0
@@ -2444,34 +2373,25 @@ index 000000000000..5a582075a73e
 +
 +package com.android.compose
 +
-+import android.content.Context
-+import android.database.ContentObserver
 +import android.graphics.LinearGradient
 +import android.graphics.Paint
 +import android.graphics.Path
 +import android.graphics.Shader
-+import android.os.Handler
-+import android.os.Looper
-+import android.provider.Settings
 +import androidx.compose.animation.core.animateFloatAsState
 +import androidx.compose.animation.core.tween
 +import androidx.compose.foundation.Canvas
 +import androidx.compose.foundation.interaction.MutableInteractionSource
 +import androidx.compose.foundation.layout.requiredSize
 +import androidx.compose.foundation.selection.toggleable
-+import androidx.compose.material3.Switch
 +import androidx.compose.material3.SwitchColors
 +import androidx.compose.material3.SwitchDefaults
 +import androidx.compose.material3.minimumInteractiveComponentSize
 +import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.DisposableEffect
 +import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableStateOf
 +import androidx.compose.runtime.remember
 +import androidx.compose.ui.Modifier
 +import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 +import androidx.compose.ui.graphics.nativeCanvas
-+import androidx.compose.ui.platform.LocalContext
 +import androidx.compose.ui.semantics.Role
 +import androidx.compose.ui.unit.dp
 +import kotlin.math.abs
@@ -2483,8 +2403,8 @@ index 000000000000..5a582075a73e
 +/**
 + * Etesian: the N9's switch for Compose, the same as the framework's EtesianSwitchLook gives every View switch: a
 + * track 42 x 26 dp with squircle-half ends, off a flat dark grey (#2D2E2D) with a darker rim (#181818), on a blue
-+ * gradient (#4195DE to #107DD6); the knob a white squircle 18 dp inset 3 dp, no icon in it. Only while Etesian mode is
-+ * on ("etesian_gestures"); otherwise this is Material 3's [Switch] with the same arguments, untouched.
++ * gradient (#4195DE to #107DD6); the knob a white squircle 18 dp inset 3 dp, no icon in it.
++ * The arguments are those of Material 3's [androidx.compose.material3.Switch].
 + */
 +@Composable
 +fun EtesianSwitch(
@@ -2496,10 +2416,6 @@ index 000000000000..5a582075a73e
 +    colors: SwitchColors = SwitchDefaults.colors(),
 +    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 +) {
-+    if (!etesianSwitchMode()) {
-+        Switch(checked, onCheckedChange, modifier, thumbContent, enabled, colors, interactionSource)
-+        return
-+    }
 +    val pos by animateFloatAsState(if (checked) 1f else 0f, tween(150), label = "EtesianSwitch")
 +    val toggle =
 +        if (onCheckedChange != null) {
@@ -2550,36 +2466,6 @@ index 000000000000..5a582075a73e
 +        }
 +    }
 +}
-+
-+/** True while Etesian mode is on; follows the setting while shown. */
-+@Composable
-+private fun etesianSwitchMode(): Boolean {
-+    val context = LocalContext.current
-+    val state = remember(context) { mutableStateOf(readEtesianMode(context)) }
-+    DisposableEffect(context) {
-+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-+            override fun onChange(selfChange: Boolean) {
-+                state.value = readEtesianMode(context)
-+            }
-+        }
-+        val registered = try {
-+            context.contentResolver.registerContentObserver(
-+                Settings.Secure.getUriFor("etesian_gestures"), false, observer)
-+            true
-+        } catch (e: RuntimeException) {
-+            false
-+        }
-+        onDispose { if (registered) context.contentResolver.unregisterContentObserver(observer) }
-+    }
-+    return state.value
-+}
-+
-+private fun readEtesianMode(context: Context): Boolean =
-+    try {
-+        Settings.Secure.getInt(context.contentResolver, "etesian_gestures", 0) == 1
-+    } catch (e: RuntimeException) {
-+        false
-+    }
 +
 +/** A superellipse (n = 2.8) in the box; when wider than tall, its halves at the ends and straight between. */
 +private fun etesianSquircle(l: Float, t: Float, r: Float, b: Float): Path {
@@ -2642,32 +2528,28 @@ index c89930aeca80..a345d05e7dc5 100644
  
      <!-- Default line spacing multiplier between hours and minutes of the keyguard clock -->
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/DefaultClockProvider.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/DefaultClockProvider.kt
-index 379a414206da..3177b1d9c246 100644
+index 379a414206da..5874cd6ab5d7 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/DefaultClockProvider.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/DefaultClockProvider.kt
-@@ -17,6 +17,8 @@ import android.content.Context
+@@ -17,6 +17,7 @@ import android.content.Context
  import android.content.res.Resources
  import android.graphics.Typeface
  import android.os.Vibrator
-+import android.provider.Settings
 +import com.android.systemui.animation.GSFAxes
  import android.view.LayoutInflater
  import com.android.systemui.customization.R
  import com.android.systemui.customization.clocks.ClockContextImpl
-@@ -70,10 +72,18 @@ constructor(
+@@ -70,10 +71,15 @@ constructor(
  
          val buffers = messageBuffers ?: ClockMessageBuffers(ClockLogger.DEFAULT_MESSAGE_BUFFER)
          val fontAxes = getDefaultAxes(settings).merge(settings.axes)
 -        val clockSettings = settings.copy(axes = ClockAxisStyle(fontAxes))
-+        val etesian = isEtesian(ctx)
 +        val axisStyle = ClockAxisStyle(fontAxes)
-+        if (etesian) {
-+            // N9 lock screen: thin (light) clock digits
-+            axisStyle.put(GSFAxes.WEIGHT.tag, 200f)
-+            axisStyle.put(GSFAxes.ROUND.tag, 0f)
-+        }
++        // N9 lock screen: thin (light) clock digits
++        axisStyle.put(GSFAxes.WEIGHT.tag, 200f)
++        axisStyle.put(GSFAxes.ROUND.tag, 0f)
 +        val clockSettings = settings.copy(axes = axisStyle)
-+        val clockTypeface = if (etesian) ETESIAN_TYPEFACE ?: FLEX_TYPEFACE else FLEX_TYPEFACE
++        val clockTypeface = ETESIAN_TYPEFACE ?: FLEX_TYPEFACE
          val typefaceCache =
              TypefaceCache<Unit>(buffers.infraMessageBuffer, NUM_CLOCK_FONT_ANIMATION_STEPS) {
 -                FLEX_TYPEFACE
@@ -2675,7 +2557,7 @@ index 379a414206da..3177b1d9c246 100644
              }
          return FlexClockController(
              FlexClockContext(
-@@ -125,5 +135,18 @@ constructor(
+@@ -125,5 +131,11 @@ constructor(
              // TODO(b/364680873): Move constant to config_clockFontFamily when shipping
              Typeface.create("google-sans-flex-clock", Typeface.NORMAL)
          }
@@ -2685,58 +2567,37 @@ index 379a414206da..3177b1d9c246 100644
 +            val tf = Typeface.create("etesian-text", Typeface.NORMAL)
 +            if (tf == null || tf == Typeface.DEFAULT) null else Typeface.create(tf, 200, false)
 +        }
-+
-+        fun isEtesian(ctx: Context): Boolean =
-+            try {
-+                Settings.Secure.getInt(ctx.contentResolver, "etesian_gestures", 0) != 0
-+            } catch (e: Exception) {
-+                false
-+            }
      }
  }
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockFaceController.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockFaceController.kt
-index 4e33b90a724c..d040567bee5e 100644
+index 4e33b90a724c..981594d24602 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockFaceController.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockFaceController.kt
-@@ -58,6 +58,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockViewIds
- import com.android.systemui.plugins.keyguard.ui.clocks.ThemeConfig
- import com.android.systemui.plugins.keyguard.ui.clocks.TimeFormatKind
- import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Clock
-+import com.android.systemui.shared.clocks.DefaultClockProvider
- import com.android.systemui.shared.clocks.FlexClockContext
- import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.getDefaultAxes
- import com.android.systemui.shared.clocks.view.FlexClockViewGroup
-@@ -98,7 +99,16 @@ class FlexClockFaceController(
+@@ -98,7 +98,12 @@ class FlexClockFaceController(
          if (isLargeClock) {
              FlexClockViewGroupController(clockCtx)
          } else {
 -            val cfg = SMALL_LAYER_CONFIG.copy(timeFormatter = timeFormatter)
-+            val etesian = DefaultClockProvider.isEtesian(clockCtx.context)
 +            val cfg =
 +                SMALL_LAYER_CONFIG.copy(
 +                    timeFormatter = timeFormatter,
 +                    // N9: time right-aligned in the top-right corner
-+                    alignment =
-+                        if (etesian)
-+                            DigitalAlignment(HorizontalAlignment.END, VerticalAlignment.CENTER)
-+                        else SMALL_LAYER_CONFIG.alignment,
++                    alignment = DigitalAlignment(HorizontalAlignment.END, VerticalAlignment.CENTER),
 +                )
              FlexClockTextViewController(clockCtx, cfg, isLargeClock)
          }
  
-@@ -272,6 +282,11 @@ class FlexClockFaceController(
+@@ -272,6 +277,9 @@ class FlexClockFaceController(
                  if (!isLargeClock && axes[GSFAxes.WIDTH] > SMALL_CLOCK_MAX_WDTH) {
                      axes[GSFAxes.WIDTH] = SMALL_CLOCK_MAX_WDTH
                  }
-+                if (DefaultClockProvider.isEtesian(clockCtx.context)) {
-+                    // N9: thin digits regardless of the user's picker axes
-+                    axes[GSFAxes.WEIGHT] = ETESIAN_WEIGHT
-+                    axes[GSFAxes.ROUND] = 0f
-+                }
++                // N9: thin digits regardless of the user's picker axes
++                axes[GSFAxes.WEIGHT] = ETESIAN_WEIGHT
++                axes[GSFAxes.ROUND] = 0f
  
                  layerController.animations.onFontAxesChanged(axes)
              }
-@@ -279,6 +294,7 @@ class FlexClockFaceController(
+@@ -279,6 +287,7 @@ class FlexClockFaceController(
  
      companion object {
          const val SMALL_CLOCK_MAX_WDTH = 120f
@@ -2745,72 +2606,53 @@ index 4e33b90a724c..d040567bee5e 100644
          val SMALL_LAYER_CONFIG =
              LayerConfig(
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockTextViewController.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockTextViewController.kt
-index 1542fa76f342..21dda50d70cc 100644
+index 1542fa76f342..ea25f643315f 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockTextViewController.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockTextViewController.kt
-@@ -192,12 +192,20 @@ class FlexClockTextViewController(
+@@ -192,12 +192,14 @@ class FlexClockTextViewController(
              }
  
              override fun onFontSettingChanged(fontSizePx: Float) {
 -                view.applyTextSize(fontSizePx, constrainedByHeight = false)
 +                // Etesian (mock 18): the N9 lock clock is ~22% larger than the stock small one.
-+                val etesian = com.android.systemui.shared.clocks.DefaultClockProvider
-+                    .isEtesian(clockCtx.context) && !isLargeClock
-+                view.applyTextSize(if (etesian) fontSizePx * 1.22f else fontSizePx,
++                view.applyTextSize(if (!isLargeClock) fontSizePx * 1.22f else fontSizePx,
 +                    constrainedByHeight = false)
              }
  
              override fun onThemeChanged(theme: ThemeConfig) {
                  view.updateColor(
 -                    lockscreenColor = theme.getDefaultColor(clockCtx.context),
-+                    lockscreenColor =
-+                        if (com.android.systemui.shared.clocks.DefaultClockProvider
-+                                .isEtesian(clockCtx.context))
-+                            android.graphics.Color.WHITE
-+                        else theme.getDefaultColor(clockCtx.context),
++                    lockscreenColor = android.graphics.Color.WHITE,
                      aodColor = theme.getAodColor(clockCtx.context),
                  )
                  refreshTime()
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockViewGroupController.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockViewGroupController.kt
-index d3c3079b7b32..9984c56c8381 100644
+index d3c3079b7b32..021052c67a88 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockViewGroupController.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockViewGroupController.kt
-@@ -185,7 +185,11 @@ class FlexClockViewGroupController(private val clockCtx: FlexClockContext) :
+@@ -185,7 +185,7 @@ class FlexClockViewGroupController(private val clockCtx: FlexClockContext) :
  
              override fun onThemeChanged(theme: ThemeConfig) {
                  view.updateColor(
 -                    lockscreenColor = theme.getDefaultColor(clockCtx.context),
-+                    lockscreenColor =
-+                        if (com.android.systemui.shared.clocks.DefaultClockProvider
-+                                .isEtesian(clockCtx.context))
-+                            android.graphics.Color.WHITE
-+                        else theme.getDefaultColor(clockCtx.context),
++                    lockscreenColor = android.graphics.Color.WHITE,
                      aodColor = theme.getAodColor(clockCtx.context),
                  )
              }
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
-index be79342799e9..be266cc6b985 100644
+index be79342799e9..96cc5c627ede 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
-@@ -22,6 +22,7 @@ import com.android.systemui.animation.GSFAxes
- import com.android.systemui.customization.clocks.view.DigitalClockTextView
- import com.android.systemui.plugins.keyguard.ui.clocks.ClockAxisStyle
- import com.android.systemui.shared.clocks.FLEX_CLOCK_ID
-+import com.android.systemui.shared.clocks.DefaultClockProvider
- import com.android.systemui.shared.clocks.FlexClockContext
- 
- @SuppressLint("ViewConstructor")
-@@ -43,7 +44,9 @@ class FlexClockTextView(clockCtx: FlexClockContext, private val isLargeClock: Bo
+@@ -43,8 +43,7 @@ class FlexClockTextView(clockCtx: FlexClockContext, private val isLargeClock: Bo
      init {
          val roundAxis = if (!isLegacyFlex) ROUND_AXIS else FLEX_ROUND_AXIS
          val lsFontAxes =
 -            if (!isLegacyFlex) fromAxes(LS_WEIGHT_AXIS, WIDTH_AXIS, ROUND_AXIS, SLANT_AXIS)
-+            if (DefaultClockProvider.isEtesian(clockCtx.context))
-+                fromAxes(GSFAxes.WEIGHT to 200f, WIDTH_AXIS, ROUND_AXIS, SLANT_AXIS)
-+            else if (!isLegacyFlex) fromAxes(LS_WEIGHT_AXIS, WIDTH_AXIS, ROUND_AXIS, SLANT_AXIS)
-             else fromAxes(FLEX_LS_WEIGHT_AXIS, FLEX_LS_WIDTH_AXIS, FLEX_ROUND_AXIS, SLANT_AXIS)
+-            else fromAxes(FLEX_LS_WEIGHT_AXIS, FLEX_LS_WIDTH_AXIS, FLEX_ROUND_AXIS, SLANT_AXIS)
++            fromAxes(GSFAxes.WEIGHT to 200f, WIDTH_AXIS, ROUND_AXIS, SLANT_AXIS)
          val aodAxes = fixedAodAxes.copyWith(fromAxes(roundAxis, SLANT_AXIS))
          fontVariations = buildFontVariations(lsFontAxes, aodAxes)
+     }
 diff --git a/packages/SystemUI/res-keyguard/values/strings.xml b/packages/SystemUI/res-keyguard/values/strings.xml
 index 9e747c7b712b..159817ea121e 100644
 --- a/packages/SystemUI/res-keyguard/values/strings.xml
@@ -3085,13 +2927,12 @@ index 000000000000..0e3808a43786
 +</resources>
 diff --git a/packages/SystemUI/src/com/android/keyguard/EtesianBouncer.java b/packages/SystemUI/src/com/android/keyguard/EtesianBouncer.java
 new file mode 100644
-index 000000000000..8dfe3bbddc53
+index 000000000000..c35e72eb25c5
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/keyguard/EtesianBouncer.java
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,102 @@
 +/*
-+ * Etesian (Nokia N9) security screen styling. Only applied while Settings.Secure
-+ * "etesian_gestures" is 1; otherwise the stock bouncer is untouched.
++ * Etesian (Nokia N9) security screen styling.
 + */
 +package com.android.keyguard;
 +
@@ -3100,8 +2941,6 @@ index 000000000000..8dfe3bbddc53
 +import android.graphics.Color;
 +import android.graphics.Typeface;
 +import android.graphics.drawable.GradientDrawable;
-+import android.os.UserHandle;
-+import android.provider.Settings;
 +import android.util.TypedValue;
 +import android.view.Gravity;
 +import android.view.View;
@@ -3113,8 +2952,6 @@ index 000000000000..8dfe3bbddc53
 +
 +/** N9 look for the PIN, password and pattern bouncers. */
 +public final class EtesianBouncer {
-+
-+    public static final String SETTING = "etesian_gestures";
 +
 +    public static final int BACKGROUND = Color.BLACK;
 +    public static final int KEY = 0xFF2A2A2A;
@@ -3130,11 +2967,6 @@ index 000000000000..8dfe3bbddc53
 +    private static final String TITLE_TAG = "etesian_bouncer_title";
 +
 +    private EtesianBouncer() {}
-+
-+    public static boolean isEnabled(Context context) {
-+        return Settings.Secure.getIntForUser(context.getContentResolver(), SETTING, 0,
-+                UserHandle.USER_CURRENT) == 1;
-+    }
 +
 +    /** A squircle key background; its radius is set from the size in {@link #layoutKey}. */
 +    public static GradientDrawable keyBackground(int color, int pressed) {
@@ -3202,109 +3034,211 @@ index 000000000000..8dfe3bbddc53
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardPINView.java b/packages/SystemUI/src/com/android/keyguard/KeyguardPINView.java
-index 4bfb3b30fe76..ddedc60a5ce6 100644
+index 4bfb3b30fe76..b4381232425e 100644
 --- a/packages/SystemUI/src/com/android/keyguard/KeyguardPINView.java
 +++ b/packages/SystemUI/src/com/android/keyguard/KeyguardPINView.java
-@@ -253,6 +253,12 @@ public class KeyguardPINView extends KeyguardPinBasedInputView {
+@@ -253,6 +253,10 @@ public class KeyguardPINView extends KeyguardPinBasedInputView {
      protected void onFinishInflate() {
          super.onFinishInflate();
  
-+        if (EtesianBouncer.isEnabled(getContext())) {
-+            EtesianBouncer.styleSecurityView(this);
-+            View entry = findViewById(R.id.pinEntry);
-+            if (entry != null) EtesianBouncer.styleEntry(entry);
-+        }
++        EtesianBouncer.styleSecurityView(this);
++        View entry = findViewById(R.id.pinEntry);
++        if (entry != null) EtesianBouncer.styleEntry(entry);
 +
          mBouncerMessageArea = findViewById(R.id.bouncer_message_area);
          mViews = new View[][]{
                  new View[]{
 diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardPasswordView.java b/packages/SystemUI/src/com/android/keyguard/KeyguardPasswordView.java
-index 413e525977f3..b2e28edc35e5 100644
+index 413e525977f3..7379e13ae045 100644
 --- a/packages/SystemUI/src/com/android/keyguard/KeyguardPasswordView.java
 +++ b/packages/SystemUI/src/com/android/keyguard/KeyguardPasswordView.java
-@@ -172,6 +172,14 @@ public class KeyguardPasswordView extends KeyguardAbsKeyInputView {
+@@ -172,6 +172,12 @@ public class KeyguardPasswordView extends KeyguardAbsKeyInputView {
          mPasswordEntry = findViewById(getPasswordTextViewId());
          mPasswordEntryDisabler = new TextViewInputDisabler(mPasswordEntry);
  
-+        if (EtesianBouncer.isEnabled(getContext())) {
-+            EtesianBouncer.styleSecurityView(this);
-+            EtesianBouncer.styleEntry(mPasswordEntry);
-+            mPasswordEntry.setTextColor(android.graphics.Color.WHITE);
-+            int pad = EtesianBouncer.dp(getContext(), 12);
-+            mPasswordEntry.setPadding(pad, pad, pad, pad);
-+        }
++        EtesianBouncer.styleSecurityView(this);
++        EtesianBouncer.styleEntry(mPasswordEntry);
++        mPasswordEntry.setTextColor(android.graphics.Color.WHITE);
++        int pad = EtesianBouncer.dp(getContext(), 12);
++        mPasswordEntry.setPadding(pad, pad, pad, pad);
 +
          // EditText cursor can fail screenshot tests, so disable it when testing
          if (ActivityManager.isRunningInTestHarness()) {
              mPasswordEntry.setCursorVisible(false);
 diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardPatternView.java b/packages/SystemUI/src/com/android/keyguard/KeyguardPatternView.java
-index 8f8bcf273af1..ccdace59ba15 100644
+index 8f8bcf273af1..d93275c97b3d 100644
 --- a/packages/SystemUI/src/com/android/keyguard/KeyguardPatternView.java
 +++ b/packages/SystemUI/src/com/android/keyguard/KeyguardPatternView.java
-@@ -241,6 +241,14 @@ public class KeyguardPatternView extends KeyguardInputView
+@@ -241,6 +241,12 @@ public class KeyguardPatternView extends KeyguardInputView
                      getResources().getDimensionPixelSize(R.dimen.keyguard_pattern_stroke_width));
          }
  
-+        if (EtesianBouncer.isEnabled(getContext())) {
-+            // N9: white dots and white lines on black, nothing else.
-+            EtesianBouncer.styleSecurityView(this);
-+            int white = android.graphics.Color.WHITE;
-+            mLockPatternView.setDotColors(white, white);
-+            mLockPatternView.setColors(white, white, 0xFFD42D2A);
-+        }
++        // N9: white dots and white lines on black, nothing else.
++        EtesianBouncer.styleSecurityView(this);
++        int white = android.graphics.Color.WHITE;
++        mLockPatternView.setDotColors(white, white);
++        mLockPatternView.setColors(white, white, 0xFFD42D2A);
 +
          mEcaView = findViewById(R.id.keyguard_selector_fade_container);
      }
  
 diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardSecurityContainer.java b/packages/SystemUI/src/com/android/keyguard/KeyguardSecurityContainer.java
-index 35569d72a88f..5e0f48baa1c6 100644
+index 35569d72a88f..cd82bf3b84a3 100644
 --- a/packages/SystemUI/src/com/android/keyguard/KeyguardSecurityContainer.java
 +++ b/packages/SystemUI/src/com/android/keyguard/KeyguardSecurityContainer.java
-@@ -686,6 +686,10 @@ public class KeyguardSecurityContainer extends ConstraintLayout {
+@@ -686,6 +686,8 @@ public class KeyguardSecurityContainer extends ConstraintLayout {
      @Override
      public void onFinishInflate() {
          super.onFinishInflate();
-+        if (EtesianBouncer.isEnabled(getContext())) {
-+            // N9 security screen: pure black, nothing of the lock screen shows through.
-+            setBackgroundColor(EtesianBouncer.BACKGROUND);
-+        }
++        // N9 security screen: pure black, nothing of the lock screen shows through.
++        setBackgroundColor(EtesianBouncer.BACKGROUND);
          updateSecurityViewFlipper();
      }
  
 diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardSliceView.java b/packages/SystemUI/src/com/android/keyguard/KeyguardSliceView.java
-index 062ff3828a60..d1d687a5fc13 100644
+index 062ff3828a60..98b31bfaf8f7 100644
 --- a/packages/SystemUI/src/com/android/keyguard/KeyguardSliceView.java
 +++ b/packages/SystemUI/src/com/android/keyguard/KeyguardSliceView.java
-@@ -134,6 +134,13 @@ public class KeyguardSliceView extends LinearLayout {
+@@ -133,93 +133,9 @@ public class KeyguardSliceView extends LinearLayout {
+     }
  
      Map<View, PendingIntent> showSlice(RowContent header, List<SliceContent> subItems) {
-         Trace.beginSection("KeyguardSliceView#showSlice");
-+        if (android.provider.Settings.Secure.getInt(getContext().getContentResolver(),
-+                "etesian_gestures", 0) != 0) {
-+            // N9: the full date is drawn by KeyguardSliceViewSection; no stock slice.
-+            hideSlice();
-+            Trace.endSection();
-+            return new HashMap<>();
-+        }
-         mHasHeader = header != null;
-         Map<View, PendingIntent> clickActions = new HashMap<>();
+-        Trace.beginSection("KeyguardSliceView#showSlice");
+-        mHasHeader = header != null;
+-        Map<View, PendingIntent> clickActions = new HashMap<>();
+-
+-        if (!mHasHeader) {
+-            mTitle.setVisibility(GONE);
+-        } else {
+-            mTitle.setVisibility(VISIBLE);
+-
+-            SliceItem mainTitle = header.getTitleItem();
+-            CharSequence title = mainTitle != null ? mainTitle.getText() : null;
+-            mTitle.setText(title);
+-            if (header.getPrimaryAction() != null
+-                    && header.getPrimaryAction().getAction() != null) {
+-                clickActions.put(mTitle, header.getPrimaryAction().getAction());
+-            }
+-        }
+-
+-        final int subItemsCount = subItems.size();
+-        final int blendedColor = getTextColor();
+-        final int startIndex = mHasHeader ? 1 : 0; // First item is header; skip it
+-        mRow.setVisibility(subItemsCount > 0 ? VISIBLE : GONE);
+-        LinearLayout.LayoutParams layoutParams = (LayoutParams) mRow.getLayoutParams();
+-        layoutParams.gravity = Gravity.START;
+-        mRow.setLayoutParams(layoutParams);
+-
+-        for (int i = startIndex; i < subItemsCount; i++) {
+-            RowContent rc = (RowContent) subItems.get(i);
+-            SliceItem item = rc.getSliceItem();
+-            final Uri itemTag = item.getSlice().getUri();
+-            // Try to reuse the view if already exists in the layout
+-            KeyguardSliceTextView button = mRow.findViewWithTag(itemTag);
+-            if (button == null) {
+-                button = new KeyguardSliceTextView(mContext);
+-                button.setTextColor(blendedColor);
+-                button.setTag(itemTag);
+-                final int viewIndex = i - (mHasHeader ? 1 : 0);
+-                mRow.addView(button, viewIndex);
+-            }
+-
+-            PendingIntent pendingIntent = null;
+-            if (rc.getPrimaryAction() != null) {
+-                pendingIntent = rc.getPrimaryAction().getAction();
+-            }
+-            clickActions.put(button, pendingIntent);
+-
+-            final SliceItem titleItem = rc.getTitleItem();
+-            button.setText(titleItem == null ? null : titleItem.getText());
+-            button.setContentDescription(rc.getContentDescription());
+-
+-            Drawable iconDrawable = null;
+-            SliceItem icon = SliceQuery.find(item.getSlice(),
+-                    android.app.slice.SliceItem.FORMAT_IMAGE);
+-            if (icon != null) {
+-                final int iconSize = mHasHeader ? mIconSizeWithHeader : mIconSize;
+-                iconDrawable = icon.getIcon().loadDrawable(mContext);
+-                if (iconDrawable != null) {
+-                    if (iconDrawable instanceof InsetDrawable) {
+-                        // System icons (DnD) use insets which are fine for centered slice content
+-                        // but will cause a slight indent for left/right-aligned slice views
+-                        iconDrawable = ((InsetDrawable) iconDrawable).getDrawable();
+-                    }
+-                    final int width = (int) (iconDrawable.getIntrinsicWidth()
+-                            / (float) iconDrawable.getIntrinsicHeight() * iconSize);
+-                    iconDrawable.setBounds(0, 0, Math.max(width, 1), iconSize);
+-                }
+-            }
+-            button.setCompoundDrawablesRelative(iconDrawable, null, null, null);
+-            button.setOnClickListener(mOnClickListener);
+-            button.setClickable(pendingIntent != null);
+-        }
+-
+-        // Removing old views
+-        for (int i = 0; i < mRow.getChildCount(); i++) {
+-            View child = mRow.getChildAt(i);
+-            if (!clickActions.containsKey(child)) {
+-                mRow.removeView(child);
+-                i--;
+-            }
+-        }
+-
+-        if (mContentChangeListener != null) {
+-            mContentChangeListener.run();
+-        }
+-        Trace.endSection();
+-
+-        return clickActions;
++        // N9: the full date is drawn by KeyguardSliceViewSection; no stock slice.
++        hideSlice();
++        return new HashMap<>();
+     }
  
+     public void setDarkAmount(float darkAmount) {
 diff --git a/packages/SystemUI/src/com/android/keyguard/NumPadButton.java b/packages/SystemUI/src/com/android/keyguard/NumPadButton.java
-index b22b03942ebf..44ab875b7431 100644
+index b22b03942ebf..4cc4c3d45751 100644
 --- a/packages/SystemUI/src/com/android/keyguard/NumPadButton.java
 +++ b/packages/SystemUI/src/com/android/keyguard/NumPadButton.java
-@@ -55,10 +55,29 @@ public class NumPadButton extends AlphaOptimizedImageButton
-     @DrawableRes
-     private int mDefaultDrawable = 0;
+@@ -18,14 +18,9 @@ package com.android.keyguard;
+ import static android.security.Flags.lockscreenTimeoutDeactivatePinPad;
  
-+    /** N9: green Done pill / grey backspace (Settings.Secure etesian_gestures). */
-+    private boolean mEtesian;
-+
+ import static com.android.keyguard.NumPadAnimatableKt.DISABLED_BACKGROUND_ALPHA;
+-import static com.android.keyguard.NumPadAnimatableKt.DISABLED_FOREGROUND_ALPHA;
+ 
+ import android.content.Context;
+-import android.content.res.ColorStateList;
+ import android.content.res.Configuration;
+-import android.graphics.drawable.Drawable;
+-import android.graphics.drawable.GradientDrawable;
+-import android.graphics.drawable.VectorDrawable;
+ import android.util.AttributeSet;
+ import android.view.MotionEvent;
+ import android.view.accessibility.AccessibilityNodeInfo;
+@@ -33,9 +28,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
+ import androidx.annotation.DrawableRes;
+ import androidx.annotation.Nullable;
+ 
+-import com.android.systemui.Flags;
+-import com.android.systemui.bouncer.shared.constants.PinBouncerConstants.Color;
+-import com.android.systemui.bouncer.ui.BouncerColors;
+ import com.android.systemui.res.R;
+ import com.android.systemui.util.ColorUtilKt;
+ 
+@@ -46,7 +38,6 @@ public class NumPadButton extends AlphaOptimizedImageButton
+     @Nullable
+     private NumPadAnimator mAnimator;
+     private int mOrientation;
+-    private int mStyleAttr;
+     private boolean mIsTransparentMode;
+ 
+     @DrawableRes
+@@ -57,8 +48,21 @@ public class NumPadButton extends AlphaOptimizedImageButton
+ 
      public NumPadButton(Context context, AttributeSet attrs) {
          super(context, attrs);
-         mStyleAttr = attrs.getStyleAttribute();
-+        mEtesian = EtesianBouncer.isEnabled(context);
-         setupAnimator();
+-        mStyleAttr = attrs.getStyleAttribute();
+-        setupAnimator();
 +        applyEtesianBackground();
 +    }
 +
@@ -3312,8 +3246,8 @@ index b22b03942ebf..44ab875b7431 100644
 +        return getId() == R.id.key_enter;
 +    }
 +
++    /** N9: green Done pill / grey backspace. */
 +    private void applyEtesianBackground() {
-+        if (!mEtesian) return;
 +        mAnimator = null;
 +        setBackground(isDoneKey()
 +                ? EtesianBouncer.keyBackground(EtesianBouncer.DONE,
@@ -3323,136 +3257,176 @@ index b22b03942ebf..44ab875b7431 100644
      }
  
      @Override
-@@ -95,7 +114,7 @@ public class NumPadButton extends AlphaOptimizedImageButton
+@@ -95,8 +99,7 @@ public class NumPadButton extends AlphaOptimizedImageButton
          // force our width/height to conform to the ratio in the layout.
          int width = getMeasuredWidth();
  
 -        boolean shortenHeight = mAnimator == null
-+        boolean shortenHeight = (mAnimator == null && !mEtesian)
-                 || mOrientation == Configuration.ORIENTATION_LANDSCAPE;
+-                || mOrientation == Configuration.ORIENTATION_LANDSCAPE;
++        boolean shortenHeight = mOrientation == Configuration.ORIENTATION_LANDSCAPE;
          int height = shortenHeight ? (int) (width * .66f) : width;
  
-@@ -108,6 +127,7 @@ public class NumPadButton extends AlphaOptimizedImageButton
+         setMeasuredDimension(getMeasuredWidth(), height);
+@@ -108,6 +111,7 @@ public class NumPadButton extends AlphaOptimizedImageButton
          int width = r - l;
          int height = b - t;
          if (mAnimator != null) mAnimator.onLayout(width, height);
-+        if (mEtesian) EtesianBouncer.layoutKey(this, isDoneKey());
++        EtesianBouncer.layoutKey(this, isDoneKey());
      }
  
      @Override
-@@ -131,6 +151,10 @@ public class NumPadButton extends AlphaOptimizedImageButton
+@@ -131,21 +135,14 @@ public class NumPadButton extends AlphaOptimizedImageButton
       * Reload colors from resources.
       **/
      public void reloadColors() {
-+        if (mEtesian) {
-+            if (getDrawable() != null) getDrawable().mutate().setTint(android.graphics.Color.WHITE);
-+            return;
-+        }
-         if (mAnimator != null) mAnimator.reloadColors(getContext());
- 
-         if (lockscreenTimeoutDeactivatePinPad()) {
-@@ -143,6 +167,13 @@ public class NumPadButton extends AlphaOptimizedImageButton
+-        if (mAnimator != null) mAnimator.reloadColors(getContext());
+-
+-        if (lockscreenTimeoutDeactivatePinPad()) {
+-            reloadIconTintWithAlpha(isEnabled() ? 1f : DISABLED_FOREGROUND_ALPHA);
+-            return;
+-        }
+-        int textColorResId = mIsTransparentMode ? Color.actionWithAutoConfirm : Color.action;
+-        int imageColor = getContext().getColor(textColorResId);
+-        ((VectorDrawable) getDrawable()).setTintList(ColorStateList.valueOf(imageColor));
++        if (getDrawable() != null) getDrawable().mutate().setTint(android.graphics.Color.WHITE);
      }
  
      private void reloadIconTintWithAlpha(float alpha) {
-+        if (mEtesian) {
-+            if (getDrawable() != null) {
-+                getDrawable().mutate().setTint(ColorUtilKt.getColorWithAlpha(
-+                        android.graphics.Color.WHITE, alpha));
-+            }
-+            return;
+-        int textColorResId = mIsTransparentMode ? Color.actionWithAutoConfirm : Color.action;
+-        int iconColor = ColorUtilKt.getColorWithAlpha(getContext().getColor(textColorResId), alpha);
+-        getDrawable().mutate().setTint(iconColor);
++        if (getDrawable() != null) {
++            getDrawable().mutate().setTint(ColorUtilKt.getColorWithAlpha(
++                    android.graphics.Color.WHITE, alpha));
 +        }
-         int textColorResId = mIsTransparentMode ? Color.actionWithAutoConfirm : Color.action;
-         int iconColor = ColorUtilKt.getColorWithAlpha(getContext().getColor(textColorResId), alpha);
-         getDrawable().mutate().setTint(iconColor);
-@@ -167,6 +198,18 @@ public class NumPadButton extends AlphaOptimizedImageButton
+     }
+ 
+     @Override
+@@ -167,40 +164,16 @@ public class NumPadButton extends AlphaOptimizedImageButton
  
          mIsTransparentMode = isTransparentMode;
  
-+        if (mEtesian) {
-+            if (isTransparentMode && mDrawableForTransparentMode != 0) {
-+                setImageResource(mDrawableForTransparentMode);
-+            } else if (!isTransparentMode && mDefaultDrawable != 0) {
-+                setImageResource(mDefaultDrawable);
-+            }
-+            applyEtesianBackground();
-+            reloadColors();
-+            requestLayout();
-+            return;
-+        }
-+
-         if (isTransparentMode) {
-             if (mDrawableForTransparentMode != 0) {
-                 setImageResource(mDrawableForTransparentMode);
+-        if (isTransparentMode) {
+-            if (mDrawableForTransparentMode != 0) {
+-                setImageResource(mDrawableForTransparentMode);
+-            }
+-            setBackgroundColor(getResources().getColor(android.R.color.transparent));
+-        } else {
+-            if (mDefaultDrawable != 0) {
+-                setImageResource(mDefaultDrawable);
+-            }
+-            Drawable bgDrawable = getContext().getDrawable(R.drawable.num_pad_key_background);
+-            if (Flags.bouncerUiRevamp2() && bgDrawable != null) {
+-                int bgColor = BouncerColors.pinActionBg(getContext());
+-                bgDrawable.setTint(bgColor);
+-            }
+-            setBackground(bgDrawable);
++        if (isTransparentMode && mDrawableForTransparentMode != 0) {
++            setImageResource(mDrawableForTransparentMode);
++        } else if (!isTransparentMode && mDefaultDrawable != 0) {
++            setImageResource(mDefaultDrawable);
+         }
+-        setupAnimator();
++        applyEtesianBackground();
+         reloadColors();
+         requestLayout();
+     }
+ 
+-    /**
+-     * Set up the animator for the NumPadButton.
+-     */
+-    private void setupAnimator() {
+-        Drawable background = getBackground();
+-        if (background instanceof GradientDrawable) {
+-            mAnimator = new NumPadAnimator(getContext(), background.mutate(),
+-                    mStyleAttr, getDrawable(), this);
+-        } else {
+-            mAnimator = null;
+-        }
+-    }
+-
+     @Override
+     public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+         super.onInitializeAccessibilityNodeInfo(info);
 diff --git a/packages/SystemUI/src/com/android/keyguard/NumPadKey.java b/packages/SystemUI/src/com/android/keyguard/NumPadKey.java
-index 68589d3ee3f6..7fa4579eebc0 100644
+index 68589d3ee3f6..f53633356a1c 100644
 --- a/packages/SystemUI/src/com/android/keyguard/NumPadKey.java
 +++ b/packages/SystemUI/src/com/android/keyguard/NumPadKey.java
-@@ -64,6 +64,8 @@ public class NumPadKey extends ViewGroup implements NumPadAnimationListener, Num
-     private int mOrientation;
-     @Nullable
-     private BouncerHapticPlayer mBouncerHapticPlayer;
-+    /** N9 squircle keys (Settings.Secure etesian_gestures). */
-+    private boolean mEtesian;
+@@ -37,9 +37,7 @@ import android.widget.TextView;
  
-     private View.OnClickListener mListener = new View.OnClickListener() {
-         @Override
-@@ -136,6 +138,14 @@ public class NumPadKey extends ViewGroup implements NumPadAnimationListener, Num
+ import androidx.annotation.Nullable;
+ 
+-import com.android.settingslib.Utils;
+ import com.android.systemui.FontStyles;
+-import com.android.systemui.bouncer.shared.constants.PinBouncerConstants.Color;
+ import com.android.systemui.bouncer.ui.helper.BouncerHapticPlayer;
+ import com.android.systemui.res.R;
+ 
+@@ -136,6 +134,12 @@ public class NumPadKey extends ViewGroup implements NumPadAnimationListener, Num
              mDigitText.setTypeface(
                      Typeface.create(FontStyles.GSF_LABEL_SMALL_EMPHASIZED, Typeface.NORMAL));
          }
 +
-+        if (EtesianBouncer.isEnabled(context)) {
-+            mEtesian = true;
-+            mAnimator = null;
-+            setBackground(EtesianBouncer.keyBackground(
-+                    EtesianBouncer.KEY, EtesianBouncer.KEY_PRESSED));
-+            EtesianBouncer.styleDigit(mDigitText, mKlondikeText);
-+        }
++        // N9 squircle keys
++        mAnimator = null;
++        setBackground(EtesianBouncer.keyBackground(
++                EtesianBouncer.KEY, EtesianBouncer.KEY_PRESSED));
++        EtesianBouncer.styleDigit(mDigitText, mKlondikeText);
      }
  
      public void setDigit(int digit) {
-@@ -184,6 +194,10 @@ public class NumPadKey extends ViewGroup implements NumPadAnimationListener, Num
+@@ -184,13 +188,7 @@ public class NumPadKey extends ViewGroup implements NumPadAnimationListener, Num
       * Reload colors from resources.
       **/
      public void reloadColors() {
-+        if (mEtesian) {
-+            EtesianBouncer.styleDigit(mDigitText, mKlondikeText);
-+            return;
-+        }
-         int textColor = getContext().getColor(Color.digit);
-         int klondikeColor = Utils.getColorAttr(getContext(), android.R.attr.textColorSecondary)
-                 .getDefaultColor();
-@@ -228,7 +242,7 @@ public class NumPadKey extends ViewGroup implements NumPadAnimationListener, Num
+-        int textColor = getContext().getColor(Color.digit);
+-        int klondikeColor = Utils.getColorAttr(getContext(), android.R.attr.textColorSecondary)
+-                .getDefaultColor();
+-        mDigitText.setTextColor(textColor);
+-        mKlondikeText.setTextColor(klondikeColor);
+-
+-        if (mAnimator != null) mAnimator.reloadColors(getContext());
++        EtesianBouncer.styleDigit(mDigitText, mKlondikeText);
+     }
+ 
+     @Override
+@@ -228,8 +226,7 @@ public class NumPadKey extends ViewGroup implements NumPadAnimationListener, Num
          // force our width/height to conform to the ratio in the layout.
          int width = getMeasuredWidth();
  
 -        boolean shortenHeight = mAnimator == null
-+        boolean shortenHeight = (mAnimator == null && !mEtesian)
-                 || mOrientation == Configuration.ORIENTATION_LANDSCAPE;
+-                || mOrientation == Configuration.ORIENTATION_LANDSCAPE;
++        boolean shortenHeight = mOrientation == Configuration.ORIENTATION_LANDSCAPE;
          int height = shortenHeight ? (int) (width * .66f) : width;
  
-@@ -254,6 +268,7 @@ public class NumPadKey extends ViewGroup implements NumPadAnimationListener, Num
+         setMeasuredDimension(getMeasuredWidth(), height);
+@@ -254,6 +251,7 @@ public class NumPadKey extends ViewGroup implements NumPadAnimationListener, Num
          int width = r - l;
          int height = b - t;
          if (mAnimator != null) mAnimator.onLayout(width, height);
-+        if (mEtesian) EtesianBouncer.layoutKey(this, false);
++        EtesianBouncer.layoutKey(this, false);
      }
  
      @Override
 diff --git a/packages/SystemUI/src/com/android/keyguard/PasswordTextView.java b/packages/SystemUI/src/com/android/keyguard/PasswordTextView.java
-index 394773df28c5..d6bc0e1ff700 100644
+index 394773df28c5..c806655c2041 100644
 --- a/packages/SystemUI/src/com/android/keyguard/PasswordTextView.java
 +++ b/packages/SystemUI/src/com/android/keyguard/PasswordTextView.java
-@@ -265,8 +265,9 @@ public class PasswordTextView extends BasePasswordTextView {
+@@ -36,7 +36,6 @@ import android.view.LayoutInflater;
+ import android.view.animation.AnimationUtils;
+ import android.view.animation.Interpolator;
+ 
+-import com.android.settingslib.Utils;
+ import com.android.systemui.res.R;
+ 
+ import java.util.ArrayList;
+@@ -265,8 +264,7 @@ public class PasswordTextView extends BasePasswordTextView {
       * Reload colors from resources.
       **/
      public void reloadColors() {
 -        mDrawColor = Utils.getColorAttr(getContext(),
 -                android.R.attr.textColorPrimary).getDefaultColor();
-+        mDrawColor = EtesianBouncer.isEnabled(getContext()) ? Color.WHITE
-+                : Utils.getColorAttr(getContext(),
-+                        android.R.attr.textColorPrimary).getDefaultColor();
++        mDrawColor = Color.WHITE;
          mDrawPaint.setColor(mDrawColor);
          if (mPinShapeInput != null) {
              mPinShapeInput.setDrawColor(mDrawColor);
@@ -3887,157 +3861,152 @@ index 2e1ae2ffbe3e..696fba4decf3 100644
      fun isAnimatingBetweenKeyguardAndSurfaceBehind(): Boolean {
          return keyguardViewMediator.get().isAnimatingBetweenKeyguardAndSurfaceBehind
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardClockInteractor.kt b/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardClockInteractor.kt
-index 689b330a5948..4bb37ce863c4 100644
+index 689b330a5948..87bcb1e07ec8 100644
 --- a/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardClockInteractor.kt
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardClockInteractor.kt
-@@ -126,7 +126,7 @@ constructor(
+@@ -37,7 +37,6 @@ import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotif
+ import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
+ import com.android.systemui.statusbar.notification.promoted.domain.interactor.AODPromotedNotificationInteractor
+ import com.android.systemui.util.kotlin.combine
+-import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
+ import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
+ import javax.inject.Inject
+ import kotlinx.coroutines.CoroutineScope
+@@ -102,36 +101,9 @@ constructor(
+             areAnyNotificationsPresent || isAodPromotedNotificationPresent
+         }
+ 
+-    private val dynamicClockSize: Flow<ClockSize> =
+-        if (SceneContainerFlag.isEnabled) {
+-            combine(
+-                keyguardClockRepository.forcedClockSize,
+-                shadeModeInteractor.isFullWidthShade,
+-                areAnyNotificationsPresent,
+-                mediaCarouselInteractor.hasActiveMedia,
+-                keyguardInteractor.isDozing,
+-            ) { forcedClockSize, isFullWidthShade, hasNotifs, hasMedia, isDozing ->
+-                when {
+-                    forcedClockSize != null -> forcedClockSize
+-                    isFullWidthShade && (hasNotifs || hasMedia) -> ClockSize.SMALL
+-                    isFullWidthShade -> ClockSize.LARGE
+-                    hasMedia && !isDozing -> ClockSize.SMALL
+-                    else -> ClockSize.LARGE
+-                }
+-            }
+-        } else {
+-            keyguardClockRepository.clockSize
+-        }
+-
++    /** N9 (Etesian) lock screen always uses the single-line small clock. */
      val clockSize: StateFlow<ClockSize> =
-         selectedClockSize
-             .flatMapLatestConflated { selectedSize ->
+-        selectedClockSize
+-            .flatMapLatestConflated { selectedSize ->
 -                if (selectedSize == ClockSizeSetting.SMALL) {
-+                if (selectedSize == ClockSizeSetting.SMALL || isEtesian()) {
-                     flowOf(ClockSize.SMALL)
-                 } else {
-                     dynamicClockSize
-@@ -226,3 +226,14 @@ constructor(
-         wallpaperFocalAreaInteractor.setNotificationDefaultTop(top)
-     }
- }
-+
-+/** N9 (Etesian) lock screen always uses the single-line small clock. */
-+private fun isEtesian(): Boolean =
-+    try {
-+        val ctx = android.app.ActivityThread.currentApplication()
-+        ctx != null &&
-+            android.provider.Settings.Secure.getInt(ctx.contentResolver, "etesian_gestures", 0) !=
-+                0
-+    } catch (e: Exception) {
-+        false
-+    }
+-                    flowOf(ClockSize.SMALL)
+-                } else {
+-                    dynamicClockSize
+-                }
+-            }
++        flowOf(ClockSize.SMALL)
+             .stateIn(
+                 scope = applicationScope,
+                 started = SharingStarted.Eagerly,
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/DeviceEntryIconViewBinder.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/DeviceEntryIconViewBinder.kt
-index 42fddd2d897b..eac3dd1f6f47 100644
+index 42fddd2d897b..4e7836de409e 100644
 --- a/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/DeviceEntryIconViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/DeviceEntryIconViewBinder.kt
-@@ -148,7 +148,16 @@ object DeviceEntryIconViewBinder {
+@@ -148,7 +148,10 @@ object DeviceEntryIconViewBinder {
                      }
  
                      launch("$TAG#viewModel.deviceEntryViewAlpha") {
 -                        viewModel.deviceEntryViewAlpha.collect { alpha -> view.alpha = alpha }
-+                        viewModel.deviceEntryViewAlpha.collect { alpha ->
++                        viewModel.deviceEntryViewAlpha.collect {
 +                            // Etesian (N9) lock screen shows no lock icon at the bottom.
-+                            val etesian =
-+                                android.provider.Settings.Secure.getInt(
-+                                    view.context.contentResolver,
-+                                    "etesian_gestures",
-+                                    0,
-+                                ) != 0
-+                            view.alpha = if (etesian) 0f else alpha
++                            view.alpha = 0f
 +                        }
                      }
                  }
              }
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardIndicationAreaBinder.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardIndicationAreaBinder.kt
-index 1a8bf001e0c1..2e0723a75bce 100644
+index 1a8bf001e0c1..90f7dce2cf9b 100644
 --- a/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardIndicationAreaBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardIndicationAreaBinder.kt
-@@ -125,7 +125,15 @@ object KeyguardIndicationAreaBinder {
+@@ -124,8 +124,10 @@ object KeyguardIndicationAreaBinder {
+                     }
  
                      launch("$TAG#viewModel.visible") {
-                         viewModel.visible.collect { visible ->
+-                        viewModel.visible.collect { visible ->
 -                            indicationController.setVisible(visible)
++                        viewModel.visible.collect {
 +                            // Etesian (N9) lock screen: no "swipe up to open" or other bottom
 +                            // indications; unlocking is done by swiping from any edge.
-+                            val etesian =
-+                                android.provider.Settings.Secure.getInt(
-+                                    view.context.contentResolver,
-+                                    "etesian_gestures",
-+                                    0,
-+                                ) != 0
-+                            indicationController.setVisible(visible && !etesian)
++                            indicationController.setVisible(false)
                          }
                      }
                  }
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardQuickAffordanceViewBinder.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardQuickAffordanceViewBinder.kt
-index 3aa2b3e38950..112b3738c8b4 100644
+index 3aa2b3e38950..2e8a74696880 100644
 --- a/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardQuickAffordanceViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardQuickAffordanceViewBinder.kt
-@@ -191,7 +191,14 @@ constructor(
+@@ -191,10 +191,9 @@ constructor(
      ) {
          hapticsViewModel.updateActivatedHistory(viewModel.isActivated)
          logger.logUpdate(viewModel)
 -        if (!viewModel.isVisible) {
+-            view.isInvisible = true
+-            return
+-        }
 +        // Etesian (N9): no lock screen shortcuts; the notifications sit at the very bottom.
-+        val etesian =
-+            android.provider.Settings.Secure.getInt(
-+                view.context.contentResolver,
-+                "etesian_gestures",
-+                0,
-+            ) != 0
-+        if (!viewModel.isVisible || etesian) {
-             view.isInvisible = true
-             return
-         }
++        view.isInvisible = true
++        return
+ 
+         if (!view.isVisible) {
+             view.isVisible = true
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/ClockSection.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/ClockSection.kt
-index e40bd7a49dc1..109fdf85ecd0 100644
+index e40bd7a49dc1..31e6b3dd9078 100644
 --- a/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/ClockSection.kt
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/ClockSection.kt
-@@ -111,6 +111,20 @@ constructor(
+@@ -111,6 +111,18 @@ constructor(
          applyDefaultConstraints(constraintSet)
          getNonTargetClockFace(clock).applyConstraints(constraintSet)
          getTargetClockFace(clock).applyConstraints(constraintSet)
-+        if (isEtesianLockscreen(context)) {
-+            // N9: small clock pinned to the top-right corner
-+            constraintSet.clear(ClockViewIds.LOCKSCREEN_CLOCK_VIEW_SMALL, START)
-+            constraintSet.connect(
-+                ClockViewIds.LOCKSCREEN_CLOCK_VIEW_SMALL,
-+                END,
-+                PARENT_ID,
-+                END,
-+                context.resources.getDimensionPixelSize(clocksR.dimen.clock_padding_start) +
-+                    context.resources.getDimensionPixelSize(
-+                        clocksR.dimen.status_view_margin_horizontal
-+                    ),
-+            )
-+        }
++        // N9: small clock pinned to the top-right corner
++        constraintSet.clear(ClockViewIds.LOCKSCREEN_CLOCK_VIEW_SMALL, START)
++        constraintSet.connect(
++            ClockViewIds.LOCKSCREEN_CLOCK_VIEW_SMALL,
++            END,
++            PARENT_ID,
++            END,
++            context.resources.getDimensionPixelSize(clocksR.dimen.clock_padding_start) +
++                context.resources.getDimensionPixelSize(
++                    clocksR.dimen.status_view_margin_horizontal
++                ),
++        )
  
          // Add constraint between elements in clock and clock container
          return constraintSet.apply {
-@@ -282,3 +296,11 @@ constructor(
-         constrainWeatherClockDateIconsBarrier(constraints)
-     }
- }
-+
-+internal fun isEtesianLockscreen(context: android.content.Context): Boolean =
-+    try {
-+        android.provider.Settings.Secure.getInt(context.contentResolver, "etesian_gestures", 0) !=
-+            0
-+    } catch (e: Exception) {
-+        false
-+    }
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/DefaultNotificationStackScrollLayoutSection.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/DefaultNotificationStackScrollLayoutSection.kt
-index 4bfe5f0458c5..bd9c961c9897 100644
+index 4bfe5f0458c5..12b09b81ea75 100644
 --- a/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/DefaultNotificationStackScrollLayoutSection.kt
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/DefaultNotificationStackScrollLayoutSection.kt
-@@ -76,6 +76,43 @@ constructor(
+@@ -76,6 +76,41 @@ constructor(
              connect(R.id.nssl_placeholder, END, PARENT_ID, END)
  
              addNotificationPlaceholderBarrier(this)
-+            if (isEtesianLockscreen(context)) {
-+                // N9: the notification area runs from below the date to the very bottom of the
-+                // screen (above the navigation area, small margin); the lock icon and indication
-+                // area are hidden in this mode. The stack is bottom-aligned inside it by
-+                // StackScrollAlgorithm (alignToBottomForEtesian), and the max count on the lock
-+                // screen is computed from this whole height.
-+                clear(R.id.nssl_placeholder, BOTTOM)
-+                connect(
-+                    R.id.nssl_placeholder,
-+                    BOTTOM,
-+                    PARENT_ID,
-+                    BOTTOM,
-+                    etesianNavigationInset(context) +
-+                        (16 * context.resources.displayMetrics.density).toInt(),
-+                )
-+            }
++            // N9: the notification area runs from below the date to the very bottom of the
++            // screen (above the navigation area, small margin); the lock icon and indication
++            // area are hidden. The stack is bottom-aligned inside it by
++            // StackScrollAlgorithm (alignToBottomForEtesian), and the max count on the lock
++            // screen is computed from this whole height.
++            clear(R.id.nssl_placeholder, BOTTOM)
++            connect(
++                R.id.nssl_placeholder,
++                BOTTOM,
++                PARENT_ID,
++                BOTTOM,
++                etesianNavigationInset(context) +
++                    (16 * context.resources.displayMetrics.density).toInt(),
++            )
          }
      }
  }
@@ -4064,7 +4033,7 @@ index 4bfe5f0458c5..bd9c961c9897 100644
 +        ?: 0
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/EtesianEmergencyBlock.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/EtesianEmergencyBlock.kt
 new file mode 100644
-index 000000000000..10f61148665f
+index 000000000000..dddcd3baf4b8
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/EtesianEmergencyBlock.kt
 @@ -0,0 +1,119 @@
@@ -4128,7 +4097,7 @@ index 000000000000..10f61148665f
 +
 +    override fun onAttachedToWindow() {
 +        super.onAttachedToWindow()
-+        (KEYS + listOf(EXTRA, SHOW, "etesian_gestures")).forEach {
++        (KEYS + listOf(EXTRA, SHOW)).forEach {
 +            context.contentResolver.registerContentObserver(Settings.Secure.getUriFor(it), false, observer)
 +        }
 +        refresh()
@@ -4159,7 +4128,7 @@ index 000000000000..10f61148665f
 +
 +    fun refresh() {
 +        val cr = context.contentResolver
-+        val on = Settings.Secure.getInt(cr, EXTRA, 0) == 1 && Settings.Secure.getInt(cr, "etesian_gestures", 0) == 1
++        val on = Settings.Secure.getInt(cr, EXTRA, 0) == 1
 +        visibility = if (on) VISIBLE else GONE
 +        if (!on) return
 +        val show = (Settings.Secure.getString(cr, SHOW) ?: "name,blood,allergies").split(',').map { it.trim() }.toSet()
@@ -4188,10 +4157,10 @@ index 000000000000..10f61148665f
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/KeyguardSliceViewSection.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/KeyguardSliceViewSection.kt
-index 4affcb8efc82..bae8e5f6ede2 100644
+index 4affcb8efc82..882ed1a8c47e 100644
 --- a/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/KeyguardSliceViewSection.kt
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/KeyguardSliceViewSection.kt
-@@ -63,16 +63,161 @@ constructor(
+@@ -63,16 +63,159 @@ constructor(
  ) : KeyguardSection() {
      private lateinit var sliceView: KeyguardSliceView
      private var disposableHandle: DisposableHandle? = null
@@ -4272,73 +4241,71 @@ index 4affcb8efc82..bae8e5f6ede2 100644
          sliceView =
              layoutInflater.inflate(R.layout.keyguard_slice_view, null, false) as KeyguardSliceView
          constraintLayout.addView(sliceView)
-+        if (isEtesianLockscreen(context)) {
-+            etesianDateView =
-+                android.widget.TextClock(context).also {
-+                    it.id = etesianDateId
-+                    it.tag = "etesian_lock_date"
-+                    val fmt = "EEEE, d MMMM yyyy"
-+                    it.format12Hour = fmt
-+                    it.format24Hour = fmt
-+                    it.setTextColor(android.graphics.Color.WHITE)
-+                    it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
-+                    it.typeface =
-+                        android.graphics.Typeface.create(
-+                            "etesian-text",
-+                            android.graphics.Typeface.NORMAL,
-+                        )
-+                    it.gravity = android.view.Gravity.END
-+                    it.setSingleLine(true)
-+                    constraintLayout.addView(it)
-+                }
-+            etesianWeatherView =
-+                android.widget.TextView(context).also {
-+                    it.id = etesianWeatherId
-+                    it.tag = "etesian_lock_weather"
-+                    it.contentDescription = "Lock screen weather"
-+                    it.setTextColor(android.graphics.Color.WHITE)
-+                    it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 19f)
-+                    it.typeface = android.graphics.Typeface.create("etesian-text", android.graphics.Typeface.NORMAL)
-+                    it.gravity = android.view.Gravity.END
-+                    it.setSingleLine(true)
-+                    constraintLayout.addView(it)
-+                }
-+            etesianGlanceView =
-+                android.widget.TextView(context).also {
-+                    it.id = etesianGlanceId
-+                    it.tag = "etesian_lock_glance"
-+                    it.contentDescription = "Lock screen glance"
-+                    it.setTextColor(0xFFC8C8C8.toInt())
-+                    it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
-+                    it.typeface = android.graphics.Typeface.create("etesian-text", android.graphics.Typeface.NORMAL)
-+                    it.gravity = android.view.Gravity.END
-+                    it.setSingleLine(true)
-+                    it.visibility = android.view.View.GONE
-+                    constraintLayout.addView(it)
-+                }
-+            val glanceObserver =
-+                object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
-+                    override fun onChange(selfChange: Boolean) = updateEtesianGlance()
-+                }
-+            etesianGlanceObserver = glanceObserver
-+            for (k in listOf("etesian_extra_glance", "etesian_glance_event")) {
-+                context.contentResolver.registerContentObserver(
-+                    android.provider.Settings.Secure.getUriFor(k), false, glanceObserver)
-+            }
-+            context.registerReceiver(etesianAlarmReceiver, android.content.IntentFilter().apply {
-+                addAction(android.app.AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
-+                addAction(android.content.Intent.ACTION_SCREEN_ON)
-+            }, android.content.Context.RECEIVER_EXPORTED)
-+            updateEtesianGlance()
-+            for (k in listOf("etesian_lock_weather", "etesian_weather_now")) {
-+                context.contentResolver.registerContentObserver(
-+                    android.provider.Settings.Secure.getUriFor(k), false, etesianWeatherObserver)
-+            }
-+            updateEtesianWeather()
-+            etesianEmergency = EtesianEmergencyBlock(context).also {
-+                it.id = etesianEmergencyId
++        etesianDateView =
++            android.widget.TextClock(context).also {
++                it.id = etesianDateId
++                it.tag = "etesian_lock_date"
++                val fmt = "EEEE, d MMMM yyyy"
++                it.format12Hour = fmt
++                it.format24Hour = fmt
++                it.setTextColor(android.graphics.Color.WHITE)
++                it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
++                it.typeface =
++                    android.graphics.Typeface.create(
++                        "etesian-text",
++                        android.graphics.Typeface.NORMAL,
++                    )
++                it.gravity = android.view.Gravity.END
++                it.setSingleLine(true)
 +                constraintLayout.addView(it)
 +            }
++        etesianWeatherView =
++            android.widget.TextView(context).also {
++                it.id = etesianWeatherId
++                it.tag = "etesian_lock_weather"
++                it.contentDescription = "Lock screen weather"
++                it.setTextColor(android.graphics.Color.WHITE)
++                it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 19f)
++                it.typeface = android.graphics.Typeface.create("etesian-text", android.graphics.Typeface.NORMAL)
++                it.gravity = android.view.Gravity.END
++                it.setSingleLine(true)
++                constraintLayout.addView(it)
++            }
++        etesianGlanceView =
++            android.widget.TextView(context).also {
++                it.id = etesianGlanceId
++                it.tag = "etesian_lock_glance"
++                it.contentDescription = "Lock screen glance"
++                it.setTextColor(0xFFC8C8C8.toInt())
++                it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
++                it.typeface = android.graphics.Typeface.create("etesian-text", android.graphics.Typeface.NORMAL)
++                it.gravity = android.view.Gravity.END
++                it.setSingleLine(true)
++                it.visibility = android.view.View.GONE
++                constraintLayout.addView(it)
++            }
++        val glanceObserver =
++            object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
++                override fun onChange(selfChange: Boolean) = updateEtesianGlance()
++            }
++        etesianGlanceObserver = glanceObserver
++        for (k in listOf("etesian_extra_glance", "etesian_glance_event")) {
++            context.contentResolver.registerContentObserver(
++                android.provider.Settings.Secure.getUriFor(k), false, glanceObserver)
++        }
++        context.registerReceiver(etesianAlarmReceiver, android.content.IntentFilter().apply {
++            addAction(android.app.AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
++            addAction(android.content.Intent.ACTION_SCREEN_ON)
++        }, android.content.Context.RECEIVER_EXPORTED)
++        updateEtesianGlance()
++        for (k in listOf("etesian_lock_weather", "etesian_weather_now")) {
++            context.contentResolver.registerContentObserver(
++                android.provider.Settings.Secure.getUriFor(k), false, etesianWeatherObserver)
++        }
++        updateEtesianWeather()
++        etesianEmergency = EtesianEmergencyBlock(context).also {
++            it.id = etesianEmergencyId
++            constraintLayout.addView(it)
 +        }
      }
  
@@ -4353,7 +4320,7 @@ index 4affcb8efc82..bae8e5f6ede2 100644
          val controller =
              KeyguardSliceViewController(
                  handler,
-@@ -134,8 +279,100 @@ constructor(
+@@ -134,8 +277,100 @@ constructor(
                  0,
                  *intArrayOf(R.id.keyguard_slice_view),
              )
@@ -4456,7 +4423,7 @@ index 4affcb8efc82..bae8e5f6ede2 100644
 +    }
  }
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/SmartspaceSection.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/SmartspaceSection.kt
-index 8d4f2719ae27..8425da026d42 100644
+index 8d4f2719ae27..304b7d8f963c 100644
 --- a/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/SmartspaceSection.kt
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/SmartspaceSection.kt
 @@ -58,6 +58,9 @@ constructor(
@@ -4469,31 +4436,29 @@ index 8d4f2719ae27..8425da026d42 100644
  
      private val smartspaceVisibilityListener = OnGlobalLayoutListener {
          smartspaceView?.let {
-@@ -94,6 +97,23 @@ constructor(
+@@ -94,6 +97,21 @@ constructor(
  
          dateViewLargeClock = setupDateWeather(constraintLayout, isLargeClock = true)
          dateView = setupDateWeather(constraintLayout, isLargeClock = false) as LinearLayout
 +
-+        if (isEtesianLockscreen(context)) {
-+            etesianDateView =
-+                android.widget.TextClock(context).also {
-+                    it.id = etesianDateId
-+                    val fmt = "EEEE, d MMMM yyyy"
-+                    it.format12Hour = fmt
-+                    it.format24Hour = fmt
-+                    it.setTextColor(android.graphics.Color.WHITE)
-+                    it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
-+                    it.typeface =
-+                        android.graphics.Typeface.create("etesian-text", android.graphics.Typeface.NORMAL)
-+                    it.gravity = android.view.Gravity.END
-+                    it.setSingleLine(true)
-+                    constraintLayout.addView(it)
-+                }
-+        }
++        etesianDateView =
++            android.widget.TextClock(context).also {
++                it.id = etesianDateId
++                val fmt = "EEEE, d MMMM yyyy"
++                it.format12Hour = fmt
++                it.format24Hour = fmt
++                it.setTextColor(android.graphics.Color.WHITE)
++                it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
++                it.typeface =
++                    android.graphics.Typeface.create("etesian-text", android.graphics.Typeface.NORMAL)
++                it.gravity = android.view.Gravity.END
++                it.setSingleLine(true)
++                constraintLayout.addView(it)
++            }
      }
  
      private fun setupDateWeather(
-@@ -311,6 +331,51 @@ constructor(
+@@ -311,6 +329,51 @@ constructor(
              }
          }
          updateVisibility(constraintSet, isLargeClockVisible)
@@ -4545,7 +4510,7 @@ index 8d4f2719ae27..8425da026d42 100644
      }
  
      override fun removeViews(constraintLayout: ConstraintLayout) {
-@@ -320,7 +385,7 @@ constructor(
+@@ -320,7 +383,7 @@ constructor(
          // viewTreeObserver is reset when the view is detached. See [View::getViewTreeObserver].
          smartspaceView?.viewTreeObserver?.removeOnGlobalLayoutListener(smartspaceVisibilityListener)
  
@@ -4554,7 +4519,7 @@ index 8d4f2719ae27..8425da026d42 100644
          list.forEach {
              it?.let {
                  if (it.parent == constraintLayout) {
-@@ -329,6 +394,7 @@ constructor(
+@@ -329,6 +392,7 @@ constructor(
              }
          }
          keyguardUnlockAnimationController.lockscreenSmartspace = null
@@ -4621,10 +4586,10 @@ index d27d6efddac0..a049f2335540 100644
          transitionAnimation.sharedFlowWithShade(
              duration = 600.milliseconds,
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBarControllerImpl.java b/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBarControllerImpl.java
-index 3cb8771cfd45..a43066c436bf 100644
+index 3cb8771cfd45..5896d0549943 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBarControllerImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBarControllerImpl.java
-@@ -164,8 +164,31 @@ public class NavigationBarControllerImpl implements
+@@ -164,8 +164,30 @@ public class NavigationBarControllerImpl implements
          mIsLargeScreen = isLargeScreen(mContext);
          mIsPhone = determineIfPhone(mContext, deviceStateManager);
          dumpManager.registerDumpable(this);
@@ -4642,8 +4607,7 @@ index 3cb8771cfd45..a43066c436bf 100644
 +                updateNavbarForTaskbar();
 +            }
 +        };
-+        for (String key : new String[] {"etesian_bottom_bar", "etesian_gestures",
-+                "etesian_toolbar_mode"}) {
++        for (String key : new String[] {"etesian_bottom_bar", "etesian_toolbar_mode"}) {
 +            mContext.getContentResolver().registerContentObserver(
 +                    android.provider.Settings.Secure.getUriFor(key), false, etesianObserver,
 +                    android.os.UserHandle.USER_ALL);
@@ -4656,7 +4620,7 @@ index 3cb8771cfd45..a43066c436bf 100644
      private boolean determineIfPhone(Context context, DeviceStateManager deviceStateManager) {
          if (android.hardware.devicestate.feature.flags.Flags.deviceStatePropertyMigration()) {
              return !Utils.isDeviceFoldable(context.getResources(), deviceStateManager);
-@@ -291,6 +314,9 @@ public class NavigationBarControllerImpl implements
+@@ -291,6 +313,9 @@ public class NavigationBarControllerImpl implements
      boolean supportsTaskbar() {
          // Enable for tablets, unfolded state on a foldable device, (non handheld AND flag is set),
          // or handheld when enableTaskbarOnPhones() returns true.
@@ -4684,96 +4648,56 @@ index 1e40dd9945d2..91e4761d7458 100644
      }
  
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
-index 8a083c19ad3a..d242f40f93a0 100644
+index 8a083c19ad3a..b5ebfb7693bb 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java
-@@ -53,11 +53,13 @@ import android.hardware.display.DisplayManager;
- import android.hardware.input.InputManager;
- import android.icu.text.SimpleDateFormat;
- import android.os.Handler;
-+import android.os.UserHandle;
- import android.os.RemoteException;
- import android.os.SystemClock;
- import android.os.SystemProperties;
- import android.os.Trace;
- import android.provider.DeviceConfig;
-+import android.provider.Settings;
- import android.util.ArraySet;
- import android.util.DisplayMetrics;
- import android.util.Log;
-@@ -660,6 +662,9 @@ public class EdgeBackGestureHandler {
-      */
-     public void onNavBarAttached() {
-         mIsAttached = true;
-+        mContext.getContentResolver().registerContentObserver(
-+                Settings.Secure.getUriFor(ETESIAN_GESTURES), false, mEtesianGesturesObserver,
-+                UserHandle.USER_ALL);
-         mLauncherProxyService.addCallback(mQuickSwitchListener);
-         mSysUiState.addCallback(mSysUiStateCallback);
-         mInputManager.registerInputDeviceListener(mInputDeviceListener, mBgHandler);
-@@ -676,6 +681,7 @@ public class EdgeBackGestureHandler {
-      */
-     public void onNavBarDetached() {
-         mIsAttached = false;
-+        mContext.getContentResolver().unregisterContentObserver(mEtesianGesturesObserver);
-         mLauncherProxyService.removeCallback(mQuickSwitchListener);
-         mSysUiState.removeCallback(mSysUiStateCallback);
-         mInputManager.unregisterInputDeviceListener(mInputDeviceListener);
-@@ -783,6 +789,20 @@ public class EdgeBackGestureHandler {
-         }
-     }
- 
-+    /** Etesian: with N9 gestures on, the launcher owns every edge and Back moves elsewhere. */
-+    private static final String ETESIAN_GESTURES = "etesian_gestures";
-+    private final ContentObserver mEtesianGesturesObserver = new ContentObserver(null) {
-+        @Override
-+        public void onChange(boolean selfChange) {
-+            updateIsEnabled();
-+        }
-+    };
-+
-+    private boolean isEtesianGestures() {
-+        return Settings.Secure.getIntForUser(mContext.getContentResolver(), ETESIAN_GESTURES, 1,
-+                mUserTracker.getUserId()) == 1;
-+    }
-+
-     private void updateIsEnabled() {
-         mUiThreadContext.runWithScissors(this::updateIsEnabledInner);
-     }
-@@ -791,8 +811,8 @@ public class EdgeBackGestureHandler {
+@@ -791,8 +791,8 @@ public class EdgeBackGestureHandler {
          try {
              Trace.beginSection("EdgeBackGestureHandler#updateIsEnabled");
  
 -            mIsGestureHandlingEnabled = mInGestureNavMode || (mUsingThreeButtonNav
 -                    && !mTrackpadsConnected.isEmpty());
-+            mIsGestureHandlingEnabled = (mInGestureNavMode || (mUsingThreeButtonNav
-+                    && !mTrackpadsConnected.isEmpty())) && !isEtesianGestures();
++            // Etesian: the launcher owns every edge and Back moves elsewhere; never Android's back swipe.
++            mIsGestureHandlingEnabled = false;
              boolean isEnabled = mIsAttached && mIsGestureHandlingEnabled;
              if (isEnabled == mIsEnabled) {
                  return;
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/NavigationHandle.java b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/NavigationHandle.java
-index 1b985d20cf78..3f12a6ca5ae6 100644
+index 1b985d20cf78..df88a8a4b86b 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/NavigationHandle.java
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/NavigationHandle.java
-@@ -103,6 +103,12 @@ public class NavigationHandle extends View implements ButtonInterface {
+@@ -103,24 +103,7 @@ public class NavigationHandle extends View implements ButtonInterface {
      protected void onDraw(Canvas canvas) {
          super.onDraw(canvas);
  
+-        // Draw that bar
+-        int navHeight = getHeight();
+-        float additionalHeight;
+-        float additionalWidth;
+-        if (mShrink) {
+-            additionalHeight = 0;
+-            additionalWidth = -mShrinkWidthForAnimation * mPulseAnimationProgress;
+-        } else {
+-            additionalHeight = mAdditionalHeightForAnimation * mPulseAnimationProgress;
+-            additionalWidth = mAdditionalWidthForAnimation * mPulseAnimationProgress;
+-        }
+-
+-        float height = mRadius * 2 + additionalHeight;
+-        float width = getWidth() + additionalWidth;
+-        float x = -additionalWidth;
+-        float y = navHeight - mBottom - height + (additionalHeight / 2);
+-        float adjustedRadius = height / 2;
+-        canvas.drawRoundRect(x, y, width, y + height, adjustedRadius, adjustedRadius, mPaint);
 +        // Etesian: N9 gestures have no on-screen handle.
-+        if (android.provider.Settings.Secure.getInt(getContext().getContentResolver(),
-+                "etesian_gestures", 1) == 1) {
-+            return;
-+        }
-+
-         // Draw that bar
-         int navHeight = getHeight();
-         float additionalHeight;
+     }
+ 
+     @Override
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/views/EtesianBottomBar.java b/packages/SystemUI/src/com/android/systemui/navigationbar/views/EtesianBottomBar.java
 new file mode 100644
-index 000000000000..60d2d6ac1e10
+index 000000000000..e9175c4cd2f6
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/views/EtesianBottomBar.java
-@@ -0,0 +1,982 @@
+@@ -0,0 +1,979 @@
 +/*
 + * Etesian: the N9 toolbar shown in the navigation bar window.
 + */
@@ -4840,7 +4764,6 @@ index 000000000000..60d2d6ac1e10
 +    private static final String TAG = "EtesianBottomBar";
 +    public static final String SETTING_ENABLED = "etesian_bottom_bar";
 +    public static final String SETTING_BUTTONS = "etesian_bottom_bar_buttons";
-+    public static final String SETTING_GESTURES = "etesian_gestures";
 +    /** 0: N9 light grey, as the N9 Store's toolbar (default); 1: Symbian Belle dark. */
 +    public static final String SETTING_STYLE = "etesian_toolbar_style";
 +    /** 0: Back on the left (default); 1: on the right. */
@@ -5028,11 +4951,9 @@ index 000000000000..60d2d6ac1e10
 +        if (mOnUsed != null) mOnUsed.run();
 +    }
 +
-+    /** Whether the toolbar is on at all (bar or side strip; on by default in N9 mode). */
++    /** Whether the toolbar is on at all (bar or side strip; on by default). */
 +    public static boolean isOn(Context context) {
-+        return Settings.Secure.getIntForUser(context.getContentResolver(), SETTING_GESTURES, 1,
-+                UserHandle.USER_CURRENT) == 1
-+                && Settings.Secure.getIntForUser(context.getContentResolver(), SETTING_ENABLED, 1,
++        return Settings.Secure.getIntForUser(context.getContentResolver(), SETTING_ENABLED, 1,
 +                UserHandle.USER_CURRENT) == 1;
 +    }
 +
@@ -5757,7 +5678,7 @@ index 000000000000..60d2d6ac1e10
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
-index 75a441c0de2d..ac85ee3377ad 100644
+index 75a441c0de2d..db141d39e2bc 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
 @@ -76,6 +76,9 @@ import android.os.Handler;
@@ -5801,7 +5722,7 @@ index 75a441c0de2d..ac85ee3377ad 100644
 +            }
 +        };
 +        for (String key : new String[] {EtesianBottomBar.SETTING_ENABLED,
-+                EtesianBottomBar.SETTING_BUTTONS, EtesianBottomBar.SETTING_GESTURES,
++                EtesianBottomBar.SETTING_BUTTONS,
 +                EtesianBottomBar.SETTING_STYLE, EtesianBottomBar.SETTING_BACK_SIDE,
 +                EtesianBottomBar.SETTING_CONFIG, EtesianBottomBar.SETTING_MODE}) {
 +            mContext.getContentResolver().registerContentObserver(
@@ -6162,13 +6083,12 @@ index c039d9ba0cf9..a00407f28165 100644
      /** Expand the shade showing only quick settings. */
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/EtesianKeyguardSwipe.kt b/packages/SystemUI/src/com/android/systemui/shade/EtesianKeyguardSwipe.kt
 new file mode 100644
-index 000000000000..f6d079a6f7d8
+index 000000000000..e1cd9e6f9e18
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/shade/EtesianKeyguardSwipe.kt
-@@ -0,0 +1,577 @@
+@@ -0,0 +1,570 @@
 +/*
 + * Etesian (Nokia N9) unlock: the lock screen is swiped away sideways.
-+ * Only active while Settings.Secure "etesian_gestures" is 1.
 + */
 +package com.android.systemui.shade
 +
@@ -6177,8 +6097,6 @@ index 000000000000..f6d079a6f7d8
 +import android.animation.ValueAnimator
 +import android.graphics.Color
 +import android.graphics.drawable.Drawable
-+import android.os.UserHandle
-+import android.provider.Settings
 +import android.util.Log
 +import android.view.MotionEvent
 +import android.view.VelocityTracker
@@ -6305,7 +6223,7 @@ index 000000000000..f6d079a6f7d8
 +                EtesianLockList.reset()
 +                if (newState == StatusBarState.KEYGUARD) {
 +                    resetNow()
-+                    if (n9Mode()) EtesianLockWallpaper.preload(root)
++                    EtesianLockWallpaper.preload(root)
 +                } else if (committed || offset() != 0f || veilInstalled) {
 +                    // Unlocked: leave things as they are until the window is gone, then tidy up.
 +                    root.postDelayed({
@@ -6323,9 +6241,6 @@ index 000000000000..f6d079a6f7d8
 +            }
 +        })
 +    }
-+
-+    private fun n9Mode() = Settings.Secure.getIntForUser(ctx.contentResolver,
-+        "etesian_gestures", 0, UserHandle.USER_CURRENT) == 1
 +
 +    private fun keyguardRoot(): View? = root.findViewById(R.id.keyguard_root_view)
 +
@@ -6356,7 +6271,7 @@ index 000000000000..f6d079a6f7d8
 +        when (ev.actionMasked) {
 +            MotionEvent.ACTION_DOWN -> {
 +                endTracking()
-+                if (!n9Mode() || committed || statusBarState.state != StatusBarState.KEYGUARD ||
++                if (committed || statusBarState.state != StatusBarState.KEYGUARD ||
 +                    bouncerShowing()) {
 +                    return null
 +                }
@@ -6493,8 +6408,7 @@ index 000000000000..f6d079a6f7d8
 +
 +    /** Checked when the drag is recognised (not at the down, which can race screen-on). */
 +    private fun canStart(): Boolean =
-+        n9Mode() &&
-+            !committed &&
++        !committed &&
 +            statusBarState.state == StatusBarState.KEYGUARD &&
 +            !statusBarState.isDozing &&
 +            !bouncerShowing()
@@ -6745,13 +6659,12 @@ index 000000000000..f6d079a6f7d8
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/EtesianLockWallpaper.kt b/packages/SystemUI/src/com/android/systemui/shade/EtesianLockWallpaper.kt
 new file mode 100644
-index 000000000000..79c9410280ed
+index 000000000000..63d151b7df92
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/shade/EtesianLockWallpaper.kt
-@@ -0,0 +1,169 @@
+@@ -0,0 +1,168 @@
 +/*
 + * Etesian (Nokia N9) lock screen: the wallpaper is part of the lock screen layer.
-+ * Only used while Settings.Secure "etesian_gestures" is 1.
 + */
 +package com.android.systemui.shade
 +
@@ -6955,14 +6868,14 @@ index 000000000000..13625714c166
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowViewController.java b/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowViewController.java
-index 0bdb74495ac6..d1ef69a9abda 100644
+index 0bdb74495ac6..ec473a25e075 100644
 --- a/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowViewController.java
 +++ b/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowViewController.java
 @@ -183,6 +183,8 @@ public class NotificationShadeWindowViewController implements Dumpable {
  
      private GestureDetector mQQSGestureHandler;
      private final QQSGestureListener mQQSGestureListener;
-+    /** N9 sideways swipe to unlock (Settings.Secure etesian_gestures). */
++    /** N9 sideways swipe to unlock. */
 +    private final EtesianKeyguardSwipe mEtesianSwipe;
  
      @Inject
@@ -6990,7 +6903,7 @@ index 0bdb74495ac6..d1ef69a9abda 100644
                  mQQSGestureHandler.onTouchEvent(ev);
                  // Pass touch events to the pulsing gesture listener only if it's dozing,
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/NotificationShelf.java b/packages/SystemUI/src/com/android/systemui/statusbar/NotificationShelf.java
-index 8eae99b3a89f..18af2cfc2f9c 100644
+index 8eae99b3a89f..c5197d6a569c 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/NotificationShelf.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/NotificationShelf.java
 @@ -570,6 +570,7 @@ public class NotificationShelf extends ActivatableNotificationView {
@@ -7001,7 +6914,7 @@ index 8eae99b3a89f..18af2cfc2f9c 100644
  
          // TODO(b/172289889) transition last icon in shelf to notification icon and vice versa.
          setVisibility(isHidden ? View.INVISIBLE : View.VISIBLE);
-@@ -1065,6 +1066,108 @@ public class NotificationShelf extends ActivatableNotificationView {
+@@ -1065,6 +1066,106 @@ public class NotificationShelf extends ActivatableNotificationView {
          }
      }
  
@@ -7019,9 +6932,7 @@ index 8eae99b3a89f..18af2cfc2f9c 100644
 +
 +    private void updateEtesianStack() {
 +        boolean stack = mAmbientState != null && mAmbientState.isOnKeyguard()
-+                && !SceneContainerFlag.isEnabled()
-+                && android.provider.Settings.Secure.getInt(getContext().getContentResolver(),
-+                        "etesian_gestures", 0) != 0;
++                && !SceneContainerFlag.isEnabled();
 +        if (stack != mEtesianStack) {
 +            mEtesianStack = stack;
 +            invalidate();
@@ -7148,10 +7059,10 @@ index 23822f13e113..9879cac43a7d 100644
      private fun PrunedNotificationChipModel.toActivityChipModel(
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/chips/screenrecord/ui/viewmodel/EtesianRecording.kt b/packages/SystemUI/src/com/android/systemui/statusbar/chips/screenrecord/ui/viewmodel/EtesianRecording.kt
 new file mode 100644
-index 000000000000..d6a3cf06900f
+index 000000000000..7c5f3f413ebb
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/chips/screenrecord/ui/viewmodel/EtesianRecording.kt
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,53 @@
 +package com.android.systemui.statusbar.chips.screenrecord.ui.viewmodel
 +
 +import android.content.Context
@@ -7167,9 +7078,6 @@ index 000000000000..d6a3cf06900f
 + */
 +object EtesianRecording {
 +    private const val STATE = "etesian_screen_recording"
-+
-+    fun on(ctx: Context) =
-+        Settings.Secure.getInt(ctx.contentResolver, "etesian_gestures", 0) == 1
 +
 +    fun since(ctx: Context): Flow<Long> = callbackFlow {
 +        val cr = ctx.contentResolver
@@ -7187,8 +7095,6 @@ index 000000000000..d6a3cf06900f
 +    fun dot(m: com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel):
 +        com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel {
 +        if (m !is com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Active) return m
-+        val app = android.app.ActivityThread.currentApplication() ?: return m
-+        if (!on(app)) return m
 +        val desc = ((m.icon as? com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ChipIcon.SingleColorIcon)
 +            ?.impl as? com.android.systemui.common.shared.model.Icon.Resource)?.contentDescription
 +        return m.copy(
@@ -7211,10 +7117,20 @@ index 000000000000..d6a3cf06900f
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/chips/screenrecord/ui/viewmodel/ScreenRecordChipViewModel.kt b/packages/SystemUI/src/com/android/systemui/statusbar/chips/screenrecord/ui/viewmodel/ScreenRecordChipViewModel.kt
-index 47e6fbb35232..86b36301116f 100644
+index 47e6fbb35232..c050f227f1e1 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/chips/screenrecord/ui/viewmodel/ScreenRecordChipViewModel.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/chips/screenrecord/ui/viewmodel/ScreenRecordChipViewModel.kt
-@@ -74,17 +74,24 @@ constructor(
+@@ -41,9 +41,7 @@ import com.android.systemui.statusbar.chips.screenrecord.domain.interactor.Scree
+ import com.android.systemui.statusbar.chips.screenrecord.domain.model.ScreenRecordChipModel
+ import com.android.systemui.statusbar.chips.screenrecord.ui.view.EndScreenRecordingDialogDelegate
+ import com.android.systemui.statusbar.chips.sharetoapp.ui.viewmodel.ShareToAppChipViewModel
+-import com.android.systemui.statusbar.chips.ui.model.Chronometer
+ import com.android.systemui.statusbar.chips.ui.model.ColorsModel
+-import com.android.systemui.statusbar.chips.ui.model.EventTime
+ import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
+ import com.android.systemui.statusbar.chips.ui.viewmodel.ChipTransitionHelper
+ import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipViewModel
+@@ -74,17 +72,23 @@ constructor(
      private val screenCaptureUiInteractor: ScreenCaptureUiInteractor,
      private val activityStarter: ActivityStarter,
      private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
@@ -7232,8 +7148,7 @@ index 47e6fbb35232..86b36301116f 100644
 +            .map { (state, since) ->
 +                when {
 +                    // Etesian: a recording started from the status menu's strip.
-+                    since > 0L && state !is ScreenRecordChipModel.Recording &&
-+                        EtesianRecording.on(appContext) -> etesianDot()
++                    since > 0L && state !is ScreenRecordChipModel.Recording -> etesianDot()
 +                    else -> when (state) {
                      is ScreenRecordChipModel.DoingNothing -> OngoingActivityChipModel.Inactive()
                      is ScreenRecordChipModel.Starting -> state.toOngoingActivityChipModel()
@@ -7242,7 +7157,7 @@ index 47e6fbb35232..86b36301116f 100644
                  }
              }
              // See b/347726238 for [SharingStarted.Lazily] reasoning.
-@@ -153,6 +160,23 @@ constructor(
+@@ -153,6 +157,23 @@ constructor(
          )
      }
  
@@ -7266,38 +7181,35 @@ index 47e6fbb35232..86b36301116f 100644
      private fun ScreenRecordChipModel.Starting.toOngoingActivityChipModel():
          OngoingActivityChipModel.Active {
          return OngoingActivityChipModel.Active(
-@@ -172,6 +196,10 @@ constructor(
+@@ -172,6 +193,8 @@ constructor(
  
      private fun ScreenRecordChipModel.Recording.toOngoingActivityChipModel():
          OngoingActivityChipModel.Active {
 +        // Etesian (approved "Recording dot"): just a red dot in the status bar, no timer;
 +        // tapping it asks "Stop recording?" as before.
-+        val etesian = android.provider.Settings.Secure.getInt(appContext.contentResolver,
-+            "etesian_gestures", 0) == 1
          return OngoingActivityChipModel.Active(
              key = KEY,
              notificationKey = null, // Not tied to a notification
-@@ -179,19 +207,20 @@ constructor(
+@@ -179,19 +202,12 @@ constructor(
              icon =
                  OngoingActivityChipModel.ChipIcon.SingleColorIcon(
                      Icon.Resource(
 -                        ICON,
-+                        if (etesian) R.drawable.etesian_rec_dot else ICON,
++                        R.drawable.etesian_rec_dot,
                          ContentDescription.Resource(R.string.screenrecord_ongoing_screen_only),
                      )
                  ),
-             content =
+-            content =
 -                OngoingActivityChipModel.Content.Timer(
-+                if (etesian) OngoingActivityChipModel.Content.IconOnly
-+                else OngoingActivityChipModel.Content.Timer(
-                     value =
-                         Chronometer.Running(
-                             EventTime.ElapsedRealtime(systemClock.elapsedRealtime())
-                         ),
-                     timeSource = systemClock,
-                 ),
+-                    value =
+-                        Chronometer.Running(
+-                            EventTime.ElapsedRealtime(systemClock.elapsedRealtime())
+-                        ),
+-                    timeSource = systemClock,
+-                ),
 -            colors = ColorsModel.Red,
-+            colors = if (etesian) ColorsModel.Custom(0x00000000, 0xFFE5322B.toInt()) else ColorsModel.Red,
++            content = OngoingActivityChipModel.Content.IconOnly,
++            colors = ColorsModel.Custom(0x00000000, 0xFFE5322B.toInt()),
              clickBehavior =
                  OngoingActivityChipModel.ClickBehavior.ExpandAction(
                      if (screenCaptureRecordFeaturesInteractor.shouldShowNewRecordingToolbar) {
@@ -7418,19 +7330,16 @@ index 523f545537f8..0c1f5cd1fcd3 100644
              if (posted.shouldHeadsUpEver) {
                  bindForAsyncHeadsUp(posted)
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ActivatableNotificationView.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ActivatableNotificationView.java
-index 513611c04871..e419c0571d72 100644
+index 513611c04871..7c4475703a94 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ActivatableNotificationView.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ActivatableNotificationView.java
-@@ -161,6 +161,12 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView
+@@ -161,6 +161,9 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView
              mNormalColor = mContext.getColor(
                      com.android.internal.R.color.materialColorSurfaceContainerHigh);
          }
-+        if (android.provider.Settings.Secure.getInt(mContext.getContentResolver(),
-+                "etesian_gestures", 0) != 0) {
-+            // N9: dark translucent notification cards
-+            mNormalColor = 0xCC111111;
-+            mOpaqueColor = 0xCC111111;
-+        }
++        // N9: dark translucent notification cards
++        mNormalColor = 0xCC111111;
++        mOpaqueColor = 0xCC111111;
          mTintedRippleColor = mContext.getColor(
                  R.color.notification_ripple_tinted_color);
          mNormalRippleColor = mContext.getColor(
@@ -8284,7 +8193,7 @@ index 000000000000..e7b413a453f9
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java
-index 05c6bffd289f..504b1ba89e07 100644
+index 05c6bffd289f..0f22a52bc2dd 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java
 @@ -402,6 +402,15 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
@@ -8331,20 +8240,18 @@ index 05c6bffd289f..504b1ba89e07 100644
          if (isUserSwipingToExpandRow()) {
              return getActualHeight();
          }
-@@ -3349,6 +3365,12 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -3349,6 +3365,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
              return canPromotedNotificationShowExpanded(allowOnKeyguard);
          }
  
 +        // Etesian: what the user opens on the lock screen stays open there.
-+        if (mOnKeyguard && isUserExpanded()
-+                && com.android.systemui.statusbar.notification.stack.EtesianLockList
-+                        .getEnabled()) {
++        if (mOnKeyguard && isUserExpanded()) {
 +            allowOnKeyguard = true;
 +        }
          return (!shouldShowPublic()) && (!mOnKeyguard || allowOnKeyguard)
                  && (!hasUserChangedExpansion()
                  && (isSystemExpanded() || isSystemChildExpanded())
-@@ -3866,6 +3888,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -3866,6 +3886,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
  
      @Override
      public int getMinHeight(boolean ignoreTemporaryStates) {
@@ -8355,7 +8262,7 @@ index 05c6bffd289f..504b1ba89e07 100644
          if (!ignoreTemporaryStates && mGuts != null && mGuts.isExposed()) {
              return mGuts.getIntrinsicHeight();
          } else if (!ignoreTemporaryStates && canShowHeadsUp() && mIsHeadsUp
-@@ -3882,6 +3908,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -3882,6 +3906,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
  
      @Override
      public int getCollapsedHeight() {
@@ -8366,7 +8273,7 @@ index 05c6bffd289f..504b1ba89e07 100644
          if (mIsSummaryWithChildren && !shouldShowPublic()) {
              return mChildrenContainer.getCollapsedHeight();
          }
-@@ -4007,7 +4037,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -4007,7 +4035,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
              mShowNoBackground = true;
              mChildrenContainer.updateHeaderForExpansion(mShowNoBackground);
          } else if (mIsSummaryWithChildren) {
@@ -8377,7 +8284,7 @@ index 05c6bffd289f..504b1ba89e07 100644
                      && !isGroupExpansionChanging() && !isUserSwipingToExpandRow();
              mChildrenContainer.updateHeaderForExpansion(mShowNoBackground);
              List<ExpandableNotificationRow> children = mChildrenContainer.getAttachedChildren();
-@@ -4039,6 +4071,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -4039,6 +4069,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
      @Override
      protected boolean hideBackground() {
          return mShowNoBackground
@@ -8387,7 +8294,7 @@ index 05c6bffd289f..504b1ba89e07 100644
                  || (enableAutomationNotificationUi() && mAutomationNotificationBackground != null)
                  || super.hideBackground();
      }
-@@ -4707,12 +4742,91 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -4707,12 +4740,90 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
          return mLaunchAnimationRunning;
      }
  
@@ -8465,8 +8372,7 @@ index 05c6bffd289f..504b1ba89e07 100644
 +
 +    /** Etesian: shown as a card of its own on the lock screen (lock screen cards are solid). */
 +    private boolean isEtesianLockCard() {
-+        return mOnKeyguard && com.android.systemui.statusbar.notification.stack.EtesianLockList
-+                .getEnabled();
++        return mOnKeyguard;
 +    }
 +
      @Override
@@ -8505,10 +8411,10 @@ index 17d29d2728b1..1135687c6dc4 100644
      }
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/EtesianLockList.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/EtesianLockList.kt
 new file mode 100644
-index 000000000000..77ef6f9f04dd
+index 000000000000..99900289d35b
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/EtesianLockList.kt
-@@ -0,0 +1,286 @@
+@@ -0,0 +1,279 @@
 +/*
 + * Copyright (C) 2026 The LineageOS Project
 + *
@@ -8573,11 +8479,6 @@ index 000000000000..77ef6f9f04dd
 +    private var stack: NotificationStackScrollLayout? = null
 +    private var keyguardRoot: View? = null
 +
-+    /** N9 mode is on (Settings.Secure etesian_gestures). */
-+    @JvmStatic
-+    var enabled = false
-+        private set
-+
 +    /** The rest are shown as the N9's "More" label instead of stacked cards. */
 +    @JvmStatic
 +    var moreLabel = false
@@ -8598,14 +8499,13 @@ index 000000000000..77ef6f9f04dd
 +        val o = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
 +            override fun onChange(selfChange: Boolean) {
 +                val user = android.os.UserHandle.USER_CURRENT
-+                enabled = android.provider.Settings.Secure.getIntForUser(cr, "etesian_gestures", 0, user) == 1
 +                moreLabel = android.provider.Settings.Secure.getStringForUser(cr, "etesian_lock_style", user) == "more"
 +                maxShown = android.provider.Settings.Secure.getIntForUser(cr, "etesian_lock_max", DEFAULT_MAX, user)
 +                    .coerceIn(1, 10)
 +                update()
 +            }
 +        }
-+        for (key in listOf("etesian_gestures", "etesian_lock_style", "etesian_lock_max")) {
++        for (key in listOf("etesian_lock_style", "etesian_lock_max")) {
 +            cr.registerContentObserver(android.provider.Settings.Secure.getUriFor(key), false, o,
 +                android.os.UserHandle.USER_ALL)
 +        }
@@ -8676,7 +8576,6 @@ index 000000000000..77ef6f9f04dd
 +
 +    /** Screen off: groups and cards opened on the lock screen close again. */
 +    fun collapseOpened() {
-+        if (!enabled) return
 +        val nssl = stack ?: return
 +        for (i in 0 until nssl.childCount) {
 +            (nssl.getChildAt(i) as? com.android.systemui.statusbar.notification.row.ExpandableNotificationRow)
@@ -8796,7 +8695,7 @@ index 000000000000..77ef6f9f04dd
 +    @JvmField val CLOCK_TAGS = listOf("etesian_lock_date", "etesian_lock_weather", "etesian_lock_glance")
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationChildrenContainer.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationChildrenContainer.java
-index fb5bb26abd33..2c9fe5c53bed 100644
+index fb5bb26abd33..ea2116766a63 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationChildrenContainer.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationChildrenContainer.java
 @@ -109,6 +109,38 @@ public class NotificationChildrenContainer extends ViewGroup
@@ -8832,7 +8731,7 @@ index fb5bb26abd33..2c9fe5c53bed 100644
 +    }
 +
 +    private boolean etesianCards() {
-+        return EtesianLockList.getEnabled() && mContainingNotification != null
++        return mContainingNotification != null
 +                && mContainingNotification.isOnKeyguard();
 +    }
      private TextView mOverflowNumber;
@@ -9007,7 +8906,7 @@ index fb5bb26abd33..2c9fe5c53bed 100644
                      /* animate = */ false);
              last = false;
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
-index 8ebc4fae5a0f..42ecb6310d7c 100644
+index 8ebc4fae5a0f..d9361f91c5d0 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
 @@ -482,6 +482,12 @@ public class NotificationStackScrollLayout
@@ -9041,7 +8940,7 @@ index 8ebc4fae5a0f..42ecb6310d7c 100644
  
 +    /**
 +     * Etesian: bottom of the keyguard notification placeholder; the lock-screen stack is
-+     * bottom-aligned to it (N9 style) when etesian_gestures is on.
++     * bottom-aligned to it (N9 style).
 +     */
 +    public void setEtesianKeyguardStackBottom(float bottom) {
 +        if (mAmbientState.getEtesianKeyguardStackBottom() != bottom) {
@@ -9054,7 +8953,7 @@ index 8ebc4fae5a0f..42ecb6310d7c 100644
          mShouldShowShelfOnly = shouldShowShelfOnly;
          updateAlgorithmLayoutMinHeight();
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayoutController.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayoutController.java
-index f65c4fdebb24..f742102849a6 100644
+index f65c4fdebb24..7cefab719498 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayoutController.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayoutController.java
 @@ -489,6 +489,11 @@ public class NotificationStackScrollLayoutController implements Dumpable {
@@ -9069,17 +8968,13 @@ index f65c4fdebb24..f742102849a6 100644
      @VisibleForTesting
      final NotificationSwipeHelper.NotificationCallback mNotificationCallback =
              new NotificationSwipeHelper.NotificationCallback() {
-@@ -690,9 +695,55 @@ public class NotificationStackScrollLayoutController implements Dumpable {
+@@ -690,9 +695,51 @@ public class NotificationStackScrollLayoutController implements Dumpable {
  
                  @Override
                  public void onBeginDrag(View v) {
 +                    // Etesian: decide once per drag whether this is an N9 swipe-to-open.
 +                    mEtesianSwipeToOpen = mView.onKeyguard()
-+                            && v instanceof ExpandableNotificationRow
-+                            && android.provider.Settings.Secure.getIntForUser(
-+                                    mView.getContext().getContentResolver(),
-+                                    "etesian_gestures", 0,
-+                                    android.os.UserHandle.USER_CURRENT) == 1;
++                            && v instanceof ExpandableNotificationRow;
                      mView.onSwipeBegin(v);
                  }
  
@@ -9125,7 +9020,7 @@ index f65c4fdebb24..f742102849a6 100644
                  @Override
                  public void onSwipeOutAnimStart(View v) {
                      logOnSwipeOutAnimationStart(v);
-@@ -740,6 +791,15 @@ public class NotificationStackScrollLayoutController implements Dumpable {
+@@ -740,6 +787,15 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                  @Override
                  public void onChildSnappedBack(View animView, float targetLeft) {
                      mView.onSwipeEnd();
@@ -9141,7 +9036,7 @@ index f65c4fdebb24..f742102849a6 100644
                      if (animView instanceof ExpandableNotificationRow row) {
                          if (canHeadsUpBeCancelled(row)) {
                              mHeadsUpManager.removeNotification(
-@@ -789,6 +849,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
+@@ -789,6 +845,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
  
                  @Override
                  public boolean canChildBeDismissedInDirection(View v, boolean isRightOrDown) {
@@ -9151,7 +9046,7 @@ index f65c4fdebb24..f742102849a6 100644
                      return canChildBeDismissed(v);
                  }
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackSizeCalculator.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackSizeCalculator.kt
-index 93dfc5196a38..16957426392a 100644
+index 93dfc5196a38..d59d161fd374 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackSizeCalculator.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackSizeCalculator.kt
 @@ -270,6 +270,14 @@ constructor(
@@ -9160,7 +9055,7 @@ index 93dfc5196a38..16957426392a 100644
  
 +        // Etesian: the lock screen shows the user's number of notifications in full (N9: 3); the
 +        // rest stack or go behind "More". debug.etesian.lock_max overrides it, for testing.
-+        if (onLockscreen() && EtesianLockList.enabled) {
++        if (onLockscreen()) {
 +            val debugMax = android.os.SystemProperties.getInt("debug.etesian.lock_max", -1)
 +            maxNotifications = min(if (debugMax >= 0) debugMax else EtesianLockList.maxShown,
 +                maxNotifications)
@@ -9230,7 +9125,7 @@ index 14d611181e45..19343541bfac 100644
  
      static class Builder {
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/StackScrollAlgorithm.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/StackScrollAlgorithm.java
-index ed3a7fda1970..7f6926eb6944 100644
+index ed3a7fda1970..870dc47f5c48 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/StackScrollAlgorithm.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/StackScrollAlgorithm.java
 @@ -97,6 +97,7 @@ public class StackScrollAlgorithm {
@@ -9241,7 +9136,7 @@ index ed3a7fda1970..7f6926eb6944 100644
      }
  
      private void updateResources(Context context) {
-@@ -155,9 +156,263 @@ public class StackScrollAlgorithm {
+@@ -155,9 +156,245 @@ public class StackScrollAlgorithm {
          updateSpeedBumpState(algorithmState, speedBumpIndex);
          updateShelfState(algorithmState, ambientState);
          updateAlphaState(algorithmState, ambientState);
@@ -9250,10 +9145,6 @@ index ed3a7fda1970..7f6926eb6944 100644
          getNotificationChildrenStates(algorithmState);
      }
  
-+    /** Cached Settings.Secure "etesian_gestures"; refreshed by a ContentObserver. */
-+    private boolean mEtesian;
-+    private android.database.ContentObserver mEtesianObserver;
-+
 +    private static final int ETESIAN_PEEKS = 3;
 +    private float mEtesianPeekStrip;
 +    private int mStatusBarHeight;
@@ -9261,20 +9152,6 @@ index ed3a7fda1970..7f6926eb6944 100644
 +    private void initEtesian(Context context) {
 +        mEtesianPeekStrip = 40 * context.getResources().getDisplayMetrics().density;
 +        mStatusBarHeight = SystemBarUtils.getStatusBarHeight(context);
-+        if (mEtesianObserver != null) return;
-+        final android.content.ContentResolver cr = context.getContentResolver();
-+        mEtesianObserver = new android.database.ContentObserver(
-+                new android.os.Handler(android.os.Looper.getMainLooper())) {
-+            @Override
-+            public void onChange(boolean selfChange) {
-+                mEtesian = android.provider.Settings.Secure.getInt(cr,
-+                        "etesian_gestures", 0) != 0;
-+            }
-+        };
-+        cr.registerContentObserver(
-+                android.provider.Settings.Secure.getUriFor("etesian_gestures"),
-+                false, mEtesianObserver, android.os.UserHandle.USER_ALL);
-+        mEtesianObserver.onChange(false);
 +    }
 +
 +    /**
@@ -9284,7 +9161,7 @@ index ed3a7fda1970..7f6926eb6944 100644
 +     */
 +    private void alignToBottomForEtesian(StackScrollAlgorithmState algorithmState,
 +            AmbientState ambientState) {
-+        if (!mEtesian || SceneContainerFlag.isEnabled() || !ambientState.isOnKeyguard()) {
++        if (SceneContainerFlag.isEnabled() || !ambientState.isOnKeyguard()) {
 +            EtesianLockList.setHasMore(false);
 +            return;
 +        }
@@ -9535,10 +9412,10 @@ index 315fe3420083..b2f61532b79d 100644
          // into fragments, but the rest here, it leaves some awkward lifecycle and whatnot.
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/EtesianScreenFrame.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/EtesianScreenFrame.java
 new file mode 100644
-index 000000000000..1baf7c215be6
+index 000000000000..c9b4f4dd2b9e
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/EtesianScreenFrame.java
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,171 @@
 +/*
 + * Copyright (C) 2026 The LineageOS Project
 + *
@@ -9559,16 +9436,11 @@ index 000000000000..1baf7c215be6
 +
 +import android.content.Context;
 +import android.content.res.Configuration;
-+import android.database.ContentObserver;
 +import android.graphics.Canvas;
 +import android.graphics.Color;
 +import android.graphics.Paint;
 +import android.graphics.Path;
 +import android.graphics.PixelFormat;
-+import android.os.Handler;
-+import android.os.Looper;
-+import android.os.UserHandle;
-+import android.provider.Settings;
 +import android.util.TypedValue;
 +import android.view.Display;
 +import android.view.Gravity;
@@ -9589,7 +9461,6 @@ index 000000000000..1baf7c215be6
 + */
 +public final class EtesianScreenFrame implements CommandQueue.Callbacks {
 +
-+    private static final String SETTING = "etesian_gestures";
 +    private static final int RADIUS_DP = 9;
 +
 +    /** Read by LightBarControllerImpl: on the black strip the status bar icons stay white. */
@@ -9603,7 +9474,6 @@ index 000000000000..1baf7c215be6
 +    private final WindowManager mWindowManager;
 +    private final Edge mTop;
 +    private final Edge mBottom;
-+    private boolean mAdded;
 +    private boolean mStatusBarVisible = true;
 +
 +    public EtesianScreenFrame(Context context, CommandQueue commandQueue) {
@@ -9612,33 +9482,9 @@ index 000000000000..1baf7c215be6
 +        mTop = new Edge(context, true);
 +        mBottom = new Edge(context, false);
 +        commandQueue.addCallback(this);
-+        context.getContentResolver().registerContentObserver(Settings.Secure.getUriFor(SETTING),
-+                false, new ContentObserver(new Handler(Looper.getMainLooper())) {
-+                    @Override
-+                    public void onChange(boolean selfChange) {
-+                        update();
-+                    }
-+                }, UserHandle.USER_ALL);
-+        update();
-+    }
-+
-+    private boolean enabled() {
-+        return Settings.Secure.getIntForUser(mContext.getContentResolver(), SETTING, 0,
-+                UserHandle.USER_CURRENT) == 1;
-+    }
-+
-+    private void update() {
-+        final boolean enabled = enabled();
-+        sActive = enabled;
-+        if (enabled && !mAdded) {
-+            mWindowManager.addView(mTop, mTop.layoutParams());
-+            mWindowManager.addView(mBottom, mBottom.layoutParams());
-+            mAdded = true;
-+        } else if (!enabled && mAdded) {
-+            mWindowManager.removeView(mTop);
-+            mWindowManager.removeView(mBottom);
-+            mAdded = false;
-+        }
++        sActive = true;
++        mWindowManager.addView(mTop, mTop.layoutParams());
++        mWindowManager.addView(mBottom, mBottom.layoutParams());
 +        applyVisibility();
 +    }
 +
@@ -9743,10 +9589,10 @@ index 000000000000..1baf7c215be6
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/EtesianSideStrip.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/EtesianSideStrip.java
 new file mode 100644
-index 000000000000..c8f1d6ee8331
+index 000000000000..9f60d37d5f3b
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/EtesianSideStrip.java
-@@ -0,0 +1,206 @@
+@@ -0,0 +1,205 @@
 +/*
 + * Copyright (C) 2026 The LineageOS Project
 + *
@@ -9838,9 +9684,8 @@ index 000000000000..c8f1d6ee8331
 +                update();
 +            }
 +        };
-+        for (String key : new String[] {EtesianBottomBar.SETTING_GESTURES,
-+                EtesianBottomBar.SETTING_ENABLED, EtesianBottomBar.SETTING_MODE,
-+                EtesianBottomBar.SETTING_BACK_SIDE}) {
++        for (String key : new String[] {EtesianBottomBar.SETTING_ENABLED,
++                EtesianBottomBar.SETTING_MODE, EtesianBottomBar.SETTING_BACK_SIDE}) {
 +            context.getContentResolver().registerContentObserver(Settings.Secure.getUriFor(key),
 +                    false, observer, UserHandle.USER_ALL);
 +        }
@@ -10035,10 +9880,10 @@ index 79e1c25ead1d..94f574664e2f 100644
      }
  
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarView.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarView.java
-index 311d0bfe6dd3..69f0507bc46d 100644
+index 311d0bfe6dd3..9bb0937290a3 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarView.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarView.java
-@@ -119,6 +119,35 @@ public class PhoneStatusBarView extends FrameLayout {
+@@ -119,6 +119,33 @@ public class PhoneStatusBarView extends FrameLayout {
          getViewRootImpl().setTouchableRegion(touchableRegion);
      }
  
@@ -10059,10 +9904,8 @@ index 311d0bfe6dd3..69f0507bc46d 100644
 +
 +    private void applyEtesianLayout() {
 +        final android.content.ContentResolver cr = mContext.getContentResolver();
-+        final int etesian = android.provider.Settings.Secure.getIntForUser(cr,
-+                "etesian_gestures", 0, android.os.UserHandle.USER_CURRENT);
 +        final boolean n9 = android.provider.Settings.Secure.getIntForUser(cr, ETESIAN_LAYOUT,
-+                etesian, android.os.UserHandle.USER_CURRENT) == 1;
++                1, android.os.UserHandle.USER_CURRENT) == 1;
 +        final View contents = findViewById(R.id.status_bar_contents);
 +        if (contents == null) return;
 +        // Mirroring the row swaps the two sides and reverses each side's icon order, which is
@@ -10074,20 +9917,18 @@ index 311d0bfe6dd3..69f0507bc46d 100644
      @Override
      public void onFinishInflate() {
          super.onFinishInflate();
-@@ -130,6 +159,12 @@ public class PhoneStatusBarView extends FrameLayout {
+@@ -130,6 +157,10 @@ public class PhoneStatusBarView extends FrameLayout {
      @Override
      protected void onAttachedToWindow() {
          super.onAttachedToWindow();
-+        for (String key : new String[] {ETESIAN_LAYOUT, "etesian_gestures"}) {
-+            mContext.getContentResolver().registerContentObserver(
-+                    android.provider.Settings.Secure.getUriFor(key), false, mEtesianLayoutObserver,
-+                    android.os.UserHandle.USER_ALL);
-+        }
++        mContext.getContentResolver().registerContentObserver(
++                android.provider.Settings.Secure.getUriFor(ETESIAN_LAYOUT), false,
++                mEtesianLayoutObserver, android.os.UserHandle.USER_ALL);
 +        applyEtesianLayout();
          if (updateDisplayParameters()) {
              updateLayoutForCutout();
          }
-@@ -145,6 +180,7 @@ public class PhoneStatusBarView extends FrameLayout {
+@@ -145,6 +176,7 @@ public class PhoneStatusBarView extends FrameLayout {
      @Override
      protected void onDetachedFromWindow() {
          super.onDetachedFromWindow();
@@ -10096,7 +9937,7 @@ index 311d0bfe6dd3..69f0507bc46d 100644
      }
  
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/ScrimController.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/ScrimController.java
-index 433bccf4c010..b4b02c4bc172 100644
+index 433bccf4c010..77c1a6de7ed1 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/ScrimController.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/ScrimController.java
 @@ -250,6 +250,8 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
@@ -10108,21 +9949,18 @@ index 433bccf4c010..b4b02c4bc172 100644
  
      private float mRawPanelExpansionFraction;
      private float mPanelScrimMinFraction;
-@@ -466,6 +468,13 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
+@@ -466,6 +468,10 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
          behindScrim.enableBottomEdgeConcave(mClipsQsScrim);
          mNotificationsScrim.enableRoundedCorners(true);
  
 +        // Etesian (N9) lock screen: wallpaper slightly dimmed behind a black scrim.
-+        if (android.provider.Settings.Secure.getInt(mContext.getContentResolver(),
-+                "etesian_gestures", 0) != 0) {
-+            mScrimBehindAlphaKeyguard = 0.35f;
-+            mKeyguardScrimBaseAlpha = 0.35f;
-+        }
++        mScrimBehindAlphaKeyguard = 0.35f;
++        mKeyguardScrimBaseAlpha = 0.35f;
 +
          final ScrimState[] states = ScrimState.values();
          for (ScrimState scrimState : states) {
              scrimState.init(mScrimInFront, mScrimBehind, mDozeParameters, mDockManager);
-@@ -750,7 +759,7 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
+@@ -750,7 +756,7 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
      protected void applyCompositeAlphaOnScrimBehindKeyguard() {
          int compositeAlpha = ColorUtils.compositeAlpha(
                  (int) (255 * mAdditionalScrimBehindAlphaKeyguard),
@@ -10132,17 +9970,13 @@ index 433bccf4c010..b4b02c4bc172 100644
          setScrimBehindValues(keyguardScrimAlpha);
      }
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarNotificationPresenter.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarNotificationPresenter.java
-index 5e03bc5f5f23..ad1946bd77d8 100644
+index 5e03bc5f5f23..d5f115b6b183 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarNotificationPresenter.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarNotificationPresenter.java
-@@ -246,7 +246,13 @@ class StatusBarNotificationPresenter implements NotificationPresenter, CommandQu
-         mHeadsUpManager.setExpanded(clickedEntry.getKey(), row, nowExpanded);
+@@ -247,6 +247,10 @@ class StatusBarNotificationPresenter implements NotificationPresenter, CommandQu
          mPowerInteractor.wakeUpIfDozing("NOTIFICATION_CLICK", PowerManager.WAKE_REASON_GESTURE);
          if (nowExpanded) {
--            if (mStatusBarStateController.getState() == StatusBarState.KEYGUARD) {
-+            if (mStatusBarStateController.getState() == StatusBarState.KEYGUARD
-+                    && com.android.systemui.statusbar.notification.stack.EtesianLockList
-+                            .getEnabled()) {
+             if (mStatusBarStateController.getState() == StatusBarState.KEYGUARD) {
 +                // Etesian: the card opens right there on the lock screen, not in the shade,
 +                // downwards from where it is.
 +                com.android.systemui.statusbar.notification.stack.EtesianLockList.anchor(row);
@@ -10545,10 +10379,10 @@ index afc71ab220a0..ea6bc32cc47b 100644
                          mainSliderContainer?.updateMargin(
                              left = getSliderHorizontalMargin() - view.paddingLeft,
 diff --git a/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java b/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java
-index c7ba6657a93d..48bf6b5a27a7 100644
+index c7ba6657a93d..16fb54327a34 100644
 --- a/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java
 +++ b/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java
-@@ -2943,6 +2943,17 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
+@@ -2943,6 +2943,16 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
          }
      }
  
@@ -10558,15 +10392,14 @@ index c7ba6657a93d..48bf6b5a27a7 100644
 +     */
 +    private boolean isEtesianToolbarOn(int userId) {
 +        final android.content.ContentResolver cr = mContext.getContentResolver();
-+        return Settings.Secure.getIntForUser(cr, "etesian_gestures", 1, userId) == 1
-+                && Settings.Secure.getIntForUser(cr, "etesian_bottom_bar", 1, userId) == 1
++        return Settings.Secure.getIntForUser(cr, "etesian_bottom_bar", 1, userId) == 1
 +                && Settings.Secure.getIntForUser(cr, "etesian_toolbar_mode", 0, userId) != 1;
 +    }
 +
      @GuardedBy("ImfLock.class")
      @InputMethodNavButtonFlags
      private int getInputMethodNavButtonFlagsLocked(@NonNull UserData userData) {
-@@ -2952,7 +2963,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
+@@ -2952,7 +2962,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
          final int curDisplayId = userData.mBindingController.getCurDisplayId();
          final boolean hasNavigationBar = mWindowManagerInternal
                  .hasNavigationBar(curDisplayId != INVALID_DISPLAY ? curDisplayId : DEFAULT_DISPLAY);
@@ -10593,7 +10426,7 @@ index d7408281ac8f..43ab4d26b66a 100644
              if (needSensorRunning()) {
                  disable = false;
 diff --git a/services/core/java/com/android/server/wm/Transition.java b/services/core/java/com/android/server/wm/Transition.java
-index 3bd9b9cd7fc7..3288d71b93ad 100644
+index 3bd9b9cd7fc7..683c33177850 100644
 --- a/services/core/java/com/android/server/wm/Transition.java
 +++ b/services/core/java/com/android/server/wm/Transition.java
 @@ -2197,6 +2197,11 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
@@ -10708,7 +10541,7 @@ index 3bd9b9cd7fc7..3288d71b93ad 100644
              final NavBarFadeAnimationController controller =
                      new NavBarFadeAnimationController(dc);
              controller.fadeWindowToken(true);
-@@ -2933,6 +2962,76 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
+@@ -2933,6 +2962,74 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
          dc.mWmService.scheduleAnimationLocked();
      }
  
@@ -10717,9 +10550,7 @@ index 3bd9b9cd7fc7..3288d71b93ad 100644
 +        final android.content.ContentResolver cr =
 +                mController.mAtm.mContext.getContentResolver();
 +        final int user = mController.mAtm.getCurrentUserId();
-+        return android.provider.Settings.Secure.getIntForUser(cr, "etesian_gestures", 1, user)
-+                == 1
-+                && android.provider.Settings.Secure.getIntForUser(cr, "etesian_bottom_bar", 1,
++        return android.provider.Settings.Secure.getIntForUser(cr, "etesian_bottom_bar", 1,
 +                        user) == 1
 +                && android.provider.Settings.Secure.getIntForUser(cr, "etesian_toolbar_mode",
 +                        0, user) == 0;
