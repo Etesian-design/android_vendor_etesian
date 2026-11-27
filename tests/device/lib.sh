@@ -413,3 +413,9 @@ irc_heard() { grep -qxF "$1" $CC_DIR/alice.heard; }
 cc_chat_unread() { cc_node send '{"t":"chat","op":"list"}' -reply chatres -sync chat | python3 -c "import json,sys; c=[x for x in json.load(sys.stdin).get('convs',[]) if x['peer']=='alice']; print(c[0]['unread'] if c else 'none')"; }
 # Waits up to [2] seconds for the shell condition [1].
 until_ok() { local i; for i in $(seq ${2:-20}); do eval "$1" && return 0; sleep 1; done; return 1; }
+# The ringer as apps set it (the launcher's test receiver: AudioManager.setRingerMode). `cmd audio set-ringer-mode` sets
+# only the internal mode, and Etesian's Silent toggles the one apps see, so the two could disagree (2026-11-27).
+# set_ringer NORMAL|SILENT|VIBRATE; waits until the system has it.
+set_ringer() { sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind ringer --es mode $1 >/dev/null
+  local v; case $1 in SILENT) v=0;; VIBRATE) v=1;; *) v=2;; esac
+  until_ok "[ \"\$(sh_ settings get global mode_ringer)\" = $v ]" 5; }
