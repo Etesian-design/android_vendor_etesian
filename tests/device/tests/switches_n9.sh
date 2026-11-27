@@ -5,7 +5,6 @@
 # a white squircle knob 18-19dp, inset 3dp. For each app: find a switch, read its pixels along the middle row.
 unlock
 D=$(sh_ wm density | grep -o '[0-9]*' | tail -1); dp() { echo $(( $1 * D / 160 )); }
-sh_ settings put secure etesian_gestures 1
 # switches <shot>: one line per switch on screen: "<checked> <l> <t> <r> <b>"
 switches() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | tr '>' '\n' | grep 'class="android.widget.Switch"' \
   | sed -E 's/.*checked="([a-z]*)".*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4 \5/'; }

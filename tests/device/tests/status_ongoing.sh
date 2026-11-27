@@ -16,7 +16,6 @@ print(max(xs)-min(xs)+1 if len(xs)>20 else 0)"; }
 P=/data/data/$LAUNCHER/shared_prefs/${LAUNCHER}_preferences.xml
 unlock; home
 sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind unproject >/dev/null; sleep 1
-check "Etesian mode (dots replace the chips)" '[ "$(sh_ settings get secure etesian_gestures)" = 1 ]'
 check "no screen capture before" '[ "$(red_w)" = 0 ]'
 sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind project >/dev/null; sleep 3
 check "a real screen capture is active" 'projecting'

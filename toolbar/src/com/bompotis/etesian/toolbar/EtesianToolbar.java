@@ -167,13 +167,11 @@ public final class EtesianToolbar {
     }
 
     /**
-     * Whether the system toolbar is showing (Etesian mode with the bottom bar on). When it
-     * isn't, the app should draw its own bar.
+     * Whether the system toolbar is showing (Etesian's bottom bar on; unset on any other ROM).
+     * When it isn't, the app should draw its own bar.
      */
     public static boolean isAvailable(Context context) {
-        return Settings.Secure.getInt(context.getContentResolver(), "etesian_gestures", 0) == 1
-                && Settings.Secure.getInt(context.getContentResolver(), "etesian_bottom_bar", 1)
-                        == 1;
+        return Settings.Secure.getInt(context.getContentResolver(), "etesian_bottom_bar", 0) == 1;
     }
 
     /** The bottom bar, not the side strip (which stays SystemUI's, over every app). */

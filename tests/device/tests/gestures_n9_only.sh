@@ -26,10 +26,11 @@ check "the task list on the home screen: no carousel to open as" '! screen_has "
 shot gestures_tasks_view_choices
 sh_ input keyevent BACK; sleep 1
 
-# the system's N9 mode is on, and comes back on if anything turns it off
-check "the N9 mode is on" '[ "$(sh_ settings get secure etesian_gestures)" = 1 ]'
+# the old "Etesian mode" switch (etesian_gestures) is read by nothing (2026-11-27): the launcher deletes it, and the system
+# toolbar is known by etesian_bottom_bar alone
 sh_ settings put secure etesian_gestures 0; sh_ am force-stop $LAUNCHER; sleep 1; home; sleep 4
-check "turned off: the launcher puts it back on" 'until_ok "[ \"\$(sh_ settings get secure etesian_gestures)\" = 1 ]" 15'
+check "the old mode setting is deleted" 'until_ok "[ \"\$(sh_ settings get secure etesian_gestures)\" = null ]" 15'
+check "the bottom bar's setting is set" '[ "$(sh_ settings get secure etesian_bottom_bar)" != null ]'
 
 # Back alone on the right: a swipe in from the right is a back gesture; the app's page closes, nothing minimises
 deck_put "events,apps,tasks;|close;|;|back;|"

@@ -5,7 +5,6 @@
 unlock
 L=com.bompotis.etesian.launcher
 set -- $(A shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' '); SW=$1; SH=$2
-sh_ settings put secure etesian_gestures 1
 on0=$(sh_ settings get secure etesian_standby_on); aod0=$(sh_ settings get secure doze_always_on); cfg0=$(sh_ settings get secure etesian_standby)
 # The user's Billboard lines (the settings page's "Billboard" preset).
 sh_ "settings put secure etesian_standby '{\"color\":-1,\"size\":15,\"align\":\"RIGHT\",\"clock\":true,\"battery\":true,\"icons\":false,\"lines\":[{\"empty\":\"\",\"parts\":[{\"i\":\"date_full\"}]},{\"empty\":\"\",\"parts\":[{\"i\":\"ip\"}]},{\"empty\":\"\",\"parts\":[{\"t\":\"Battery: \"},{\"i\":\"battery\"},{\"t\":\"%\"}]},{\"empty\":\"\",\"parts\":[{\"i\":\"battery_bar\"}]},{\"empty\":\"No media\",\"parts\":[{\"i\":\"song\"}]}]}'"
