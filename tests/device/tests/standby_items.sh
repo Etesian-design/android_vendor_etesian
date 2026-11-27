@@ -29,7 +29,9 @@ check "an item's words go round it ($(echo "$out" | grep '^line 0='))" 'echo "$o
 check "an empty item takes its words with it ($(echo "$out" | grep '^line 1='))" 'echo "$out" | grep -qE "^line 1=[0-9]+( · alarm .+)?$"'
 check "the weather reads as its temperature in text ($(echo "$out" | grep '^line 2='))" 'echo "$out" | grep -q "^line 2=Now 12°C$"'
 for m in SILENT:Silent VIBRATE:Beep NORMAL:Ringing; do
-  sh_ cmd audio set-ringer-mode ${m%%:*} >/dev/null 2>&1; sleep 1
+  sh_ cmd audio set-ringer-mode ${m%%:*} >/dev/null 2>&1
+  # the standby screen follows the ringer's change when it hears of it: wait for it, then read
+  until_ok '[ "$(dump | grep "^item profile=" | cut -d= -f2-)" = "${m#*:}" ]' 10
   p=$(dump | grep "^item profile=" | cut -d= -f2-)
   check "profile with the ringer ${m%%:*} says ${m#*:} ($p)" '[ "$p" = "${m#*:}" ]'
 done

@@ -58,7 +58,8 @@ sh_ input swipe 540 150 540 0 150; sleep 1; post cancel
 put etesian_notif_over colour; put etesian_notif_colour "#3FA34D"
 post; sleep 1.5
 read fl ft fr fb <<< "$(frame)"; echo "    frame: $fl $ft $fr $fb"; shot over_colour
-mid=$(( (ft + fb) / 2 ))
+# the frame is the phone's own pixels; taps and screenshots are in the tests' 1080x2160 space (the top band: x W/1080)
+mid=$(( (ft + fb) / 2 * 1080 / _W ))
 check "Colour: inset under the status bar" '[ "$ft" -ge "$sb" ]'
 check "Colour: the bubble is the chosen green" 'read r g b <<< "$(rgb 980 $mid)"; [ $g -gt $r ] && [ $g -gt $b ] && [ $g -gt 100 ]'
 sh_ input tap 540 $mid; sleep 2
