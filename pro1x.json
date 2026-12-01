@@ -1,0 +1,18 @@
+[
+ {
+  "datetime": 1796142272,
+  "type": "release",
+  "version": "0.7.0",
+  "files": [
+   {
+    "filename": "etesian-0.7.0-pro1x.zip",
+    "sha256": "4dda3e3dc209663792f838b90a459f00b3670ff6bd4ca97b05c05b7c0261d538",
+    "size": 1232625415,
+    "url": "https://github.com/Etesian-design/android_vendor_etesian/releases/download/v0.7.0/etesian-0.7.0-pro1x.zip",
+    "ota_property_files": "payload_metadata.bin:4296:124679,payload.bin:4296:1232618129,payload_properties.txt:1232622483:156,apex_info.pb:1934:1414,care_map.pb:3395:854,metadata:69:692,metadata.pb:829:1057",
+    "os_sdk_level": 37,
+    "os_patch_level": "2026-11-01"
+   }
+  ]
+ }
+]
