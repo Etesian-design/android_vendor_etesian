@@ -39,6 +39,12 @@ else
 TARGET_BOOTANIMATION := vendor/etesian/bootanimation/bootanimation-1440x3120.zip
 endif
 
+# Over-the-air updates: the Updater (Settings > System > Updater) reads Etesian's feed, not LineageOS's. Each release writes
+# <device>.json to the ota branch (ci/ota-json.sh, .github/workflows/release.yml); the zips stay on the GitHub release.
+# Served from raw.githubusercontent.com because the Updater follows no redirects when it asks for the feed.
+PRODUCT_SYSTEM_EXT_PROPERTIES += \
+    lineage.updater.uri=https://raw.githubusercontent.com/Etesian-design/android_vendor_etesian/ota/{device}.json
+
 # Etesian Store: F-Droid client in the Nokia Store style.
 PRODUCT_PACKAGES += \
     EtesianStore

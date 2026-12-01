@@ -76,3 +76,22 @@ jobs:
         run: |
           [ "$VERSION" = "${{ steps.next.outputs.version }}" ] || { echo "released $VERSION, built ${{ steps.next.outputs.version }}" >&2; exit 1; }
           gh release upload "v$VERSION" release/*
+      - name: Over-the-air feed
+        if: steps.semrel.outputs.version != ''
+        env:
+          VERSION: ${{ steps.semrel.outputs.version }}
+        run: |
+          # each phone's <device>.json on the ota branch (the Updater's feed, etesian.mk); a phone whose build failed keeps its last
+          rm -rf "$RUNNER_TEMP/ota"
+          # the checkout fetches main only: name the ota branch's ref outright (the first release starts it empty)
+          if git fetch -q origin +ota:refs/remotes/origin/ota; then git worktree add -B ota-feed "$RUNNER_TEMP/ota" origin/ota
+          else git worktree add --orphan -b ota-feed "$RUNNER_TEMP/ota"; fi
+          for z in release/etesian-"$VERSION"-*.zip; do
+            d=${z#release/etesian-"$VERSION"-}; ci/ota-json.sh "$z" "$VERSION" "${d%.zip}" "v$VERSION" "$RUNNER_TEMP/ota"
+          done
+          cd "$RUNNER_TEMP/ota"
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore(ota): v$VERSION"
+          git push origin HEAD:ota
+          cd - && git worktree remove --force "$RUNNER_TEMP/ota" && git branch -D ota-feed
