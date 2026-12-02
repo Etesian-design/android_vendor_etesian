@@ -1,3 +1,222 @@
+diff --git a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
+index 9c3e5ef..0251c24 100644
+--- a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
++++ b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
+@@ -13,7 +13,14 @@ import android.os.Bundle
+ import android.text.TextUtils
+ import android.util.Log
+ import android.view.View
++import android.view.WindowInsets
+ import android.widget.Button
++import android.view.Gravity
++import android.view.MotionEvent
++import android.view.ViewGroup.LayoutParams.MATCH_PARENT
++import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
++import android.widget.FrameLayout
++import android.widget.TextView
+ import androidx.activity.OnBackPressedCallback
+ import androidx.activity.result.ActivityResult
+ import androidx.activity.result.ActivityResultLauncher
+@@ -54,6 +61,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+         if (installFooterBar && template.hasFooterBar) {
+             setupFooterBar()
+         }
++        etesianCarousel()
+         onBackPressedDispatcher.addCallback(
+             this,
+             object : OnBackPressedCallback(true) {
+@@ -80,6 +88,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+     }
+ 
+     override fun onResume() {
++        findViewById<View>(R.id.setup_wizard_layout)?.apply { translationX = 0f; alpha = 1f }
+         if (LOGV) logActivityState("onResume")
+         super.onResume()
+     }
+@@ -160,8 +169,59 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+         }
+     }
+ 
++    private var pager: EtesianSwipePager? = null
++    private var swipeHint: TextView? = null
++
++    /**
++     * Etesian: pages move like the home screen's carousel. Swipe left for the next page, right for the one before, so a
++     * plain Next button is gone and a line at the bottom says so. Pages with a real choice (Skip, or a named action such
++     * as Restore) keep their buttons; there a swipe left skips.
++     */
++    private fun etesianCarousel() {
++        val page = findViewById<View>(R.id.setup_wizard_layout) ?: return
++        if (SetupWizardUtils.hasLeanback(this)) return
++        pager = EtesianSwipePager(
++            page,
++            canGoNext = { nextFooterButton?.isEnabled ?: true },
++            onNext = {
++                if (showSkipButton) onSkipPressed() else onNextPressed()
++                overridePendingTransition(R.anim.etesian_in_from_right, R.anim.etesian_stay)
++            },
++            onBack = {
++                onBackPressedDispatcher.onBackPressed()
++                overridePendingTransition(R.anim.etesian_in_from_left, R.anim.etesian_stay)
++            },
++        )
++        if (!showSkipButton) nextFooterButton?.visibility = View.GONE
++        swipeHint = TextView(this).apply {
++            setText(if (isLastStep()) R.string.etesian_swipe_to_finish else R.string.etesian_swipe_to_continue)
++            setTextAppearance(android.R.style.TextAppearance_Material_Body1)
++            alpha = 0.7f
++            gravity = Gravity.CENTER
++            val pad = (24 * resources.displayMetrics.density).toInt()
++            setPadding(pad, pad, pad, pad)
++            // above the navigation area and Etesian's toolbar, which the page is drawn under
++            setOnApplyWindowInsetsListener { v, insets ->
++                val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.tappableElement()).bottom
++                v.setPadding(pad, pad, pad, pad + b)
++                insets
++            }
++        }
++        addContentView(swipeHint, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
++        updateSwipeHint()
++    }
++
++    private fun updateSwipeHint() {
++        swipeHint?.visibility =
++            if (!showSkipButton && (nextFooterButton?.isEnabled ?: true)) View.VISIBLE else View.GONE
++    }
++
++    override fun dispatchTouchEvent(ev: MotionEvent): Boolean =
++        pager?.onTouch(ev) == true || super.dispatchTouchEvent(ev)
++
+     fun setNextAllowed(allowed: Boolean) {
+         nextFooterButton?.isEnabled = allowed
++        updateSwipeHint()
+     }
+ 
+     protected open fun onNextPressed() {
+@@ -248,9 +308,8 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+         if (findViewById<View>(R.id.setup_wizard_layout) == null) {
+             return
+         }
+-        if (SetupWizardUtils.hasLeanback(this)) {
+-            template.setBackButtonVisible(false)
+-        }
++        // Etesian: no back button on the page; back is a swipe to the right, the toolbar's Back or the phone's back gesture
++        template.setBackButtonVisible(false)
+         if (itemEntriesResId != -1) {
+             template.setItems(itemEntriesResId)
+         }
+diff --git a/app/src/main/java/org/lineageos/setupwizard/base/EtesianSwipePager.kt b/app/src/main/java/org/lineageos/setupwizard/base/EtesianSwipePager.kt
+new file mode 100644
+index 0000000..a74bef4
+--- /dev/null
++++ b/app/src/main/java/org/lineageos/setupwizard/base/EtesianSwipePager.kt
+@@ -0,0 +1,106 @@
++/*
++ * SPDX-FileCopyrightText: Etesian
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.setupwizard.base
++
++import android.animation.ValueAnimator
++import android.view.MotionEvent
++import android.view.VelocityTracker
++import android.view.View
++import android.view.ViewConfiguration
++import android.view.animation.DecelerateInterpolator
++import kotlin.math.abs
++
++/**
++ * Etesian: the setup wizard is a carousel, as on the home screen and in SailfishOS. A page follows the finger sideways;
++ * let go past a quarter of the width (or flick) and it moves on: left to the next page, right back to the one before.
++ * Short of that it springs back. Swipes that start on the screen's edges are left to the phone's edge gestures.
++ */
++class EtesianSwipePager(
++    private val page: View,
++    private val canGoNext: () -> Boolean,
++    private val onNext: () -> Unit,
++    private val onBack: () -> Unit,
++) {
++    private val slop = ViewConfiguration.get(page.context).scaledTouchSlop
++    private val edge = 48 * page.resources.displayMetrics.density
++    private var downX = 0f
++    private var downY = 0f
++    private var tracking = false
++    private var dragging = false
++    private var velocity: VelocityTracker? = null
++
++    /** Called from the activity's dispatchTouchEvent; true when the pager took the event. */
++    fun onTouch(ev: MotionEvent): Boolean {
++        when (ev.actionMasked) {
++            MotionEvent.ACTION_DOWN -> {
++                val w = page.rootView.width
++                tracking = ev.rawX > edge && ev.rawX < w - edge
++                dragging = false
++                downX = ev.rawX; downY = ev.rawY
++                velocity?.recycle(); velocity = VelocityTracker.obtain().also { it.addMovement(ev) }
++                return false
++            }
++            MotionEvent.ACTION_MOVE -> {
++                if (!tracking) return false
++                velocity?.addMovement(ev)
++                val dx = ev.rawX - downX
++                val dy = ev.rawY - downY
++                if (!dragging) {
++                    if (abs(dy) > slop && abs(dy) > abs(dx)) { tracking = false; return false }
++                    if (abs(dx) > slop && abs(dx) > abs(dy) * 1.5f) {
++                        dragging = true
++                        downX = ev.rawX
++                        // the page's buttons and lists let go of the finger
++                        val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
++                        page.dispatchTouchEvent(cancel); cancel.recycle()
++                    } else return false
++                }
++                var x = ev.rawX - downX
++                if (x < 0 && !canGoNext()) x /= 4      // no next page yet: it gives, but only a little
++                page.translationX = x
++                page.alpha = 1f - abs(x) / page.width * 0.6f
++                return true
++            }
++            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
++                if (!dragging) { tracking = false; return false }
++                dragging = false; tracking = false
++                velocity?.computeCurrentVelocity(1000)
++                val vx = velocity?.xVelocity ?: 0f
++                val x = page.translationX
++                val flick = ViewConfiguration.get(page.context).scaledMinimumFlingVelocity * 4
++                val far = abs(x) > page.width / 4f
++                when {
++                    ev.actionMasked == MotionEvent.ACTION_UP && x < 0 && canGoNext() && (far || vx < -flick) ->
++                        settle(-page.width.toFloat()) { onNext() }
++                    ev.actionMasked == MotionEvent.ACTION_UP && x > 0 && (far || vx > flick) ->
++                        settle(page.width.toFloat()) { onBack() }
++                    else -> settle(0f) {}
++                }
++                return true
++            }
++        }
++        return false
++    }
++
++    private fun settle(to: Float, then: () -> Unit) {
++        val from = page.translationX
++        ValueAnimator.ofFloat(from, to).apply {
++            duration = 220
++            interpolator = DecelerateInterpolator()
++            addUpdateListener {
++                val x = it.animatedValue as Float
++                page.translationX = x
++                page.alpha = 1f - abs(x) / page.width * 0.6f
++            }
++            doOnEnd { then(); if (to != 0f) page.postDelayed({ page.translationX = 0f; page.alpha = 1f }, 600) }
++            start()
++        }
++    }
++
++    private fun ValueAnimator.doOnEnd(f: () -> Unit) = addListener(object : android.animation.AnimatorListenerAdapter() {
++        override fun onAnimationEnd(animation: android.animation.Animator) = f()
++    })
++}
 diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
 index 7e68e96..3cc8404 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
@@ -137,6 +356,36 @@ index d106643..3fdb839 100644
  
      override val iconResId = R.drawable.ic_navigation
  }
+diff --git a/app/src/main/res/anim/etesian_in_from_left.xml b/app/src/main/res/anim/etesian_in_from_left.xml
+new file mode 100644
+index 0000000..92a01d9
+--- /dev/null
++++ b/app/src/main/res/anim/etesian_in_from_left.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Etesian: the page before comes back in from the left, after this one left with the finger -->
++<translate xmlns:android="http://schemas.android.com/apk/res/android" android:duration="220"
++    android:fromXDelta="-100%" android:toXDelta="0" android:interpolator="@android:interpolator/decelerate_cubic" />
+diff --git a/app/src/main/res/anim/etesian_in_from_right.xml b/app/src/main/res/anim/etesian_in_from_right.xml
+new file mode 100644
+index 0000000..84b8389
+--- /dev/null
++++ b/app/src/main/res/anim/etesian_in_from_right.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Etesian: the next page comes in from the right, after the old one left with the finger -->
++<translate xmlns:android="http://schemas.android.com/apk/res/android" android:duration="220"
++    android:fromXDelta="100%" android:toXDelta="0" android:interpolator="@android:interpolator/decelerate_cubic" />
+diff --git a/app/src/main/res/anim/etesian_stay.xml b/app/src/main/res/anim/etesian_stay.xml
+new file mode 100644
+index 0000000..8a7fe84
+--- /dev/null
++++ b/app/src/main/res/anim/etesian_stay.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Etesian: the page that was swiped away has already left with the finger -->
++<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:duration="220"
++    android:fromAlpha="0" android:toAlpha="0" />
 diff --git a/app/src/main/res/drawable-night-nodpi/etesian_logo.png b/app/src/main/res/drawable-night-nodpi/etesian_logo.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..45b5b04740b3f8060cb30b730d3b6042cd16e87c
@@ -6035,7 +6284,7 @@ index a264d61..3a8db69 100644
 +    <dimen name="etesian_welcome_logo">160dp</dimen>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index ed0a970..1ff1650 100644
+index ed0a970..b18f0b3 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -6,7 +6,7 @@
@@ -6056,7 +6305,7 @@ index ed0a970..1ff1650 100644
      <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
      <string name="services_find_privacy_policy">You can read the privacy policy on another device by visiting:</string>
      <string name="services_privacy_policy_uri" translatable="false"><b>https://lineageos.org/legal</b></string>
-@@ -112,7 +112,13 @@
+@@ -112,7 +112,15 @@
      <string name="theme_preview">Theme preview</string>
  
      <!-- Finish Screen -->
@@ -6068,6 +6317,8 @@ index ed0a970..1ff1650 100644
 +    <string name="etesian_gestures">Gestures</string>
 +    <string name="etesian_gestures_summary">Etesian is used with swipes, as on the Nokia N9. Swipe in from the left, right or bottom edge to leave an app for the home screen, where it keeps running. Swipe down from the top to close it. Change what each edge does in Settings, Home screen and gestures.</string>
 +    <string name="etesian_no_metrics">Etesian collects no usage data.</string>
++    <string name="etesian_swipe_to_continue">Swipe left to continue</string>
++    <string name="etesian_swipe_to_finish">Swipe left to start using your phone</string>
 +    <string name="etesian_toolbar">Show the toolbar</string>
 +    <string name="etesian_welcome_built_on">Built on LineageOS</string>
  </resources>

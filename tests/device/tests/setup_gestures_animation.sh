@@ -1,7 +1,7 @@
 # Owner 2026-12-02: the setup wizard's Gestures page showed Android's swipe-up animation. It now plays the N9's swipes
 # (brand/setupwizard/gestures_lottie.py): its app is Etesian blue and it moves.
 W=org.lineageos.setupwizard
-sh_ input keyevent WAKEUP; sh_ wm dismiss-keyguard
+sh_ input keyevent WAKEUP; sleep 1; sh_ wm dismiss-keyguard; sleep 1
 sh_ am start -W -n $W/.settings.NavigationSettingsActivity >/dev/null 2>&1; sleep 1
 sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1
 B=$(sh_ cat /sdcard/u.xml | grep -o 'navigation_illustration"[^>]*bounds="[^"]*"' | grep -o '[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*' | tr '][,' '   ')
