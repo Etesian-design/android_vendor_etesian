@@ -1,3 +1,42 @@
+diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
+index 7e68e96..3cc8404 100644
+--- a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
++++ b/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
+@@ -6,6 +6,7 @@
+ 
+ package org.lineageos.setupwizard.settings
+ 
++import com.google.android.setupcompat.util.ResultCodes.RESULT_SKIP
+ import android.content.Context
+ import android.os.Bundle
+ import android.os.UserHandle
+@@ -29,7 +30,15 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+         super.onCreate(savedInstanceState)
+ 
+         val osName = getString(R.string.os_name)
+-        setDescriptionText(buildDescription(osName))
++        // Etesian: no usage data goes anywhere, so the LineageOS stats switch is gone and stats stay off. The page is left
++        // with the hardware keys switch; phones without one skip it.
++        setDescriptionText(getString(R.string.etesian_no_metrics))
++        metricsItem.isVisible = false
++        if (!isKeyDisablerSupported(this)) {
++            SetupWizardApp.settingsBundle.putBoolean(KEY_SEND_METRICS, false)
++            finishAction(RESULT_SKIP)
++            return
++        }
+ 
+         val metricsHelpImproveLineage = getString(R.string.services_help_improve_cm, osName)
+         metricsItem.summary =
+@@ -72,8 +81,7 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+ 
+     private fun updateMetricsOption() {
+         val myPageBundle = SetupWizardApp.settingsBundle
+-        val metricsChecked =
+-            !myPageBundle.containsKey(KEY_SEND_METRICS) || myPageBundle.getBoolean(KEY_SEND_METRICS)
++        val metricsChecked = false
+         metricsItem.isChecked = metricsChecked
+         myPageBundle.putBoolean(KEY_SEND_METRICS, metricsChecked)
+     }
 diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt
 index d106643..bf21258 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt
@@ -5058,6 +5097,907 @@ index f5f1c11..6c8730f 100644
  
          <Space
              android:layout_width="match_parent"
+diff --git a/app/src/main/res/values-af/strings.xml b/app/src/main/res/values-af/strings.xml
+index e108856..7a899a7 100644
+--- a/app/src/main/res/values-af/strings.xml
++++ b/app/src/main/res/values-af/strings.xml
+@@ -24,6 +24,5 @@
+     <string name="setup_current_time">Huidige tyd</string>
+     <string name="setup_location">Ligging dienste</string>
+     <string name="location_access_summary"><b>Laat programme toe wat jou toestemming gevra het</b> om jou ligging inligting te gebruik. Dit kan jou huidige ligging en plekke asook liggings en plekke uit die verlede insluit.</string>
+-    <string name="setup_services">LineageOS kenmerke</string>
+     <string name="services_os_nav_keys_label"><b>Gebruik skerm navigasie sleutels</b> in plaas van hardeware sleutels.</string>
+ </resources>
+diff --git a/app/src/main/res/values-ar/strings.xml b/app/src/main/res/values-ar/strings.xml
+index acf8248..d265c88 100644
+--- a/app/src/main/res/values-ar/strings.xml
++++ b/app/src/main/res/values-ar/strings.xml
+@@ -34,7 +34,6 @@
+     <string name="update_recovery_warning">سيُحدث وضع الاسترداد بمجرد الانتهاء من الإعداد. إذا كنت ترغب في الحفاظ على وضع الاسترداد الحالي، قم بتعطيل هذه الميزة.</string>
+     <string name="update_recovery_setting">تحديث Lineage Recovery إلى جانب نظام التشغيل</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">ميزات LineageOS</string>
+     <string name="services_help_improve_cm">ساهم في تحسين <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_os_nav_keys_label"><b>استخدام مفاتيح التنقل على الشاشة</b> بدلاً من مفاتيح الأجهزة.</string>
+     <string name="services_full_description"><xliff:g id="pp_explanation">%1$s</xliff:g>\n<xliff:g id="pp_find">%2$s</xliff:g></string>
+diff --git a/app/src/main/res/values-ast-rES/strings.xml b/app/src/main/res/values-ast-rES/strings.xml
+index 86c0dbd..d9d34c2 100644
+--- a/app/src/main/res/values-ast-rES/strings.xml
++++ b/app/src/main/res/values-ast-rES/strings.xml
+@@ -34,7 +34,6 @@
+     <string name="update_recovery_warning">El recovery anuévase namás que fine la configuración. Si nun lu quies tocar, desactiva esta función.</string>
+     <string name="update_recovery_setting">Anovar el recovery xunto con LineageOS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Funciones de LineageOS</string>
+     <string name="services_pp_explanation">Estos servicios funcionen p\'aumentar les funciones del preséu. Los datos van usase d\'acuerdu cola política de privacidá de <xliff:g id="name" example="LineageOS">%1$s</xliff:g></string>
+     <string name="services_help_improve_cm">Ayudar a ameyorar <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> pente l\'unviu los datos de diagnósticu y d\'usu a <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Esta información nun se pue usar pa identificate mas val p\'agabitar a los desendolcadores pa que trabayen en coses como la duración de la batería, el rindimientu de les aplicaciones y les funciones nueves de <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
+diff --git a/app/src/main/res/values-az/strings.xml b/app/src/main/res/values-az/strings.xml
+index 220ddda..5814c6d 100644
+--- a/app/src/main/res/values-az/strings.xml
++++ b/app/src/main/res/values-az/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">Quraşdırma bitən kimi Geri qaytarma rejimi güncəllənəcək. Sağlam qalmasını istəyirsinizsə, bu özəlliyi sıradan çıxardın.</string>
+     <string name="update_recovery_setting">ƏS ilə birgə Lineage Geri qaytarma rejimini də güncəllə</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS özəllikləri</string>
+     <string name="services_pp_explanation">Bu xidmətlər cihazınızın imkanlarını artırır. Verilər, <xliff:g id="name" example="LineageOS">%1$s</xliff:g>un məxfilik siyasətinə uyğun olaraq istifadə ediləcək.</string>
+     <string name="services_find_privacy_policy">Məxfilik siyasətini başqa bir cihazda oxumaq üçün ziyarət edin:</string>
+     <string name="services_help_improve_cm"><xliff:g id="name" example="LineageOS">%s</xliff:g>u təkmilləşdirməyə kömək edin</string>
+@@ -77,7 +76,6 @@
+     <string name="light">İşıqlı</string>
+     <string name="pure_black_theme">Tamamilə qara arxaplan istifadə et</string>
+     <string name="theme_preview">Tema önizləməsi</string>
+-    <string name="swipe_up_to_go_home">Ana ekran üçün yuxarı sürüşdür</string>
+     <string name="tap_home_to_go_home">Ana ekrana getmək üçün mərkəzdəki nav simgəsinə toxun</string>
+     <string name="press_center_to_go_home">Ana ekran üçün mərkəzdəki düyməyə bas</string>
+ </resources>
+diff --git a/app/src/main/res/values-bg/strings.xml b/app/src/main/res/values-bg/strings.xml
+index 056698d..d54ba87 100644
+--- a/app/src/main/res/values-bg/strings.xml
++++ b/app/src/main/res/values-bg/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Recovery ще се актуализира веднага щом завършите настройката. Ако искате да го запазите непокътнат, деактивирайте тази функция.</string>
+     <string name="update_recovery_setting">Актуализирайте Lineage Recovery заедно с операционната система</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS функции</string>
+     <string name="services_pp_explanation">Тези услуги работят за вас, за да разширите възможностите на вашето устройство. Данните ще бъдат използвани в съответствие с<xliff:g id="name" example="LineageOS">%1$s</xliff:g> политика за поверителност.</string>
+     <string name="services_help_improve_cm">Помогне за подобряване на <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> чрез автоматично изпращане на диагностични данни и данни за употреба до <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Тази информация не може да се използва, за да ви идентифицира и помага на екипи, работещи по неща като живот на батерията, производителност на приложенията и нови <xliff:g id="name" example="LineageOS">%3$s</xliff:g> функции.</string>
+diff --git a/app/src/main/res/values-bn/strings.xml b/app/src/main/res/values-bn/strings.xml
+index b36d5fe..f2e4115 100644
+--- a/app/src/main/res/values-bn/strings.xml
++++ b/app/src/main/res/values-bn/strings.xml
+@@ -28,7 +28,6 @@
+     <string name="update_recovery_warning">সেটআপটি সম্পন্ন করার সাথে সাথে রিকভারি আপডেট হয়ে যাবে। আপনি যদি রিকভারি আপডেট করতে না চান, এই ফিচারটি অক্ষম করুন।</string>
+     <string name="update_recovery_setting">OS এর সাথে সাথে লিনিয়েজ রিকভারি আপডেট করুন</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS এর বৈশিষ্ট্যসমূহ</string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> কে সাহায্য করুন সয়ংক্রিয়ভাবে ইউজেজ ও ডায়াগনস্টিক ডাটা
+ <xliff:g id="name" example="LineageOS">%2$s</xliff:g> কে পাঠানোর মাধ্যমে। এই তথ্য দ্বারা আপনাকে চিহ্নিত করা যাবে না এবং আপনি এর মাধ্যমে প্রজেক্ট এর দলকে বিভিন্ন <xliff:g id="name" example="LineageOS">%3$s</xliff:g> ফিচার তৈরিতে সাহায্য করতে পারবেন।</string>
+     <string name="services_full_description"><xliff:g id="pp_explanation">%1$s</xliff:g>\n<xliff:g id="pp_find">%2$s</xliff:g></string>
+diff --git a/app/src/main/res/values-ca/strings.xml b/app/src/main/res/values-ca/strings.xml
+index 4f80c1c..31fd6ea 100644
+--- a/app/src/main/res/values-ca/strings.xml
++++ b/app/src/main/res/values-ca/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">La recuperació s\'actualitzarà tan bon punt hàgiu acabat la configuració. Si voleu mantenir-lo intacte, desactiveu aquesta funció.</string>
+     <string name="update_recovery_setting">Actualitza el recuperador del Lineage juntament amb el sistema operatiu</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Característiques de LineageOS</string>
+     <string name="services_pp_explanation">Aquests serveis funcionen per ampliar les capacitats del vostre dispositiu. Les dades s\'utilitzaran d\'acord amb la política de privadesa de &lt;xliff:g id=\"name\" example=\"LineageOS\"&gt;.</string>
+     <string name="services_find_privacy_policy">Podeu llegir la política de privadesa en un altre dispositiu visitant:</string>
+     <string name="services_help_improve_cm">Ajuda a millorar <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">Clar</string>
+     <string name="pure_black_theme">Utilitza un fons negre pur</string>
+     <string name="theme_preview">Vista prèvia del tema</string>
+-    <string name="swipe_up_to_go_home">Llisqueu cap amunt per anar a l\'inici</string>
+     <string name="tap_home_to_go_home">Toqueu la icona central de navegació per anar a l\'inici</string>
+     <string name="press_center_to_go_home">Premeu el botó central per tornar a la pantalla d\'inici</string>
+ </resources>
+diff --git a/app/src/main/res/values-ckb/strings.xml b/app/src/main/res/values-ckb/strings.xml
+index 7b3c484..a9efe96 100644
+--- a/app/src/main/res/values-ckb/strings.xml
++++ b/app/src/main/res/values-ckb/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">دوای تەواوبوونی ڕێکخستنەکان، Recovery نوێ دەکرێتەوە. ئەگەر دەتەوێت وەک خۆی بمێنێتەوە، ئەم تایبەتمەندییە ناچالاک بکە.</string>
+     <string name="update_recovery_setting">نوێکردنەوەی Recovery هاوشانی سیستم</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">تایبەتمەندییەکانی LineageOS</string>
+     <string name="services_pp_explanation">ئەم خزمەتگوزارییانە بۆ فراوانکردنی تواناکانی ئامێرەکەت کار دەکەن. داتاکان بەپێی سیاسەتی پاراستنی نهێنیی <xliff:g id="name" example="LineageOS">%1$s</xliff:g> بەکاردەهێنرێن.</string>
+     <string name="services_find_privacy_policy">دەتوانیت یاسای پاراستنی نهێنی لەسەر ئامێرێکی تر بخوێنیتەوە بە سەردانیکردنی:</string>
+     <string name="services_help_improve_cm">یارمەتیدان لە بەرەوپێشبردنی <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">ڕووناک</string>
+     <string name="pure_black_theme">بەکارهێنانی پاشبنەمای تەواو ڕەش</string>
+     <string name="theme_preview">پێشبینینی ڕووکار</string>
+-    <string name="swipe_up_to_go_home">بۆ سەرەوە بخلیسکێنە بۆ چوونە سەرەتا</string>
+     <string name="tap_home_to_go_home">دەست لە وێنۆچکەی ناوەڕاستی ڕێدۆزی بدە بۆ چوونە سەرەتا</string>
+     <string name="press_center_to_go_home">دوگمەی ناوەڕاست دابگرە بۆ چوونە سەرەتا</string>
+ </resources>
+diff --git a/app/src/main/res/values-cs/strings.xml b/app/src/main/res/values-cs/strings.xml
+index 0fa2cef..d8b5911 100644
+--- a/app/src/main/res/values-cs/strings.xml
++++ b/app/src/main/res/values-cs/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Oddíl recovery bude aktualizován ihned poté, co dokončíte nastavení. Vypněte tuto funkci, jestliže si přejete ponechat oddíl nezměněný.</string>
+     <string name="update_recovery_setting">Aktualizovat Lineage recovery společně s OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS funkce</string>
+     <string name="services_pp_explanation">Tyto služby rozšiřují funkce vašeho zařízení. Data budou použita v souladu se zásadami ochrany osobních údajů <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_help_improve_cm">Pomozte vylepšit <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Pomozte vylepšit LineageOS">%1$s</xliff:g> automatickým odesíláním diagnostických dat a dat o používání <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Tato data nelze použít pro Vaší identifikaci, ale pomohou vývojářskému týmu s informacemi o výdrži baterie, výkonu aplikací a vývoji nových funkcí pro <xliff:g id="name" example="LineageOS">%2$s</xliff:g>.</string>
+diff --git a/app/src/main/res/values-cy/strings.xml b/app/src/main/res/values-cy/strings.xml
+index 8012a47..479956e 100644
+--- a/app/src/main/res/values-cy/strings.xml
++++ b/app/src/main/res/values-cy/strings.xml
+@@ -34,7 +34,6 @@
+     <string name="update_recovery_warning">Caiff Recovery ei ddiweddaru yn syth ar ôl cwblhau\'r gosod. Os hoffet ti ei gadw\'n gyfan, analluoga\'r nodwedd hon.</string>
+     <string name="update_recovery_setting">Diweddaru Lineage Recovery ochr yn ochr â\'r OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Nodweddion LineageOS</string>
+     <string name="services_pp_explanation">Mae\'r gwasanaethau hyn yn gweithio i ti fedru ymestyn gallu dy ddyfais. Caiff data ei ddefnyddio yn ôl polisi preifatrwydd <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_help_improve_cm">Helpu i wella <xliff:g id="name" example="CyanogenMod">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> wrth anfon gwybodaeth ddiagnostig a defnydd data at <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Ni fydd yn bosib defnyddio\'r wybodaeth i dy adnabod di ac mi fydd o help mawr i\'r timau sy\'n gweithio ar bethau fel gwella perfformiad apiau a bywyd batri a chreu nodweddion newydd yn <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
+diff --git a/app/src/main/res/values-da/strings.xml b/app/src/main/res/values-da/strings.xml
+index 72a706e..efceffe 100644
+--- a/app/src/main/res/values-da/strings.xml
++++ b/app/src/main/res/values-da/strings.xml
+@@ -34,7 +34,6 @@
+     <string name="update_recovery_warning">Gendannelse vil blive opdateret, så snart du er færdig med opsætningen. Hvis du ønsker at holde det intakt, skal du deaktivere denne funktion.</string>
+     <string name="update_recovery_setting">Opdater Lineage Recovery sammen med OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS-funktioner</string>
+     <string name="services_pp_explanation">&lt;xliff:g id=\"name\" example=\"LineageOS\"&gt;Disse tjenester virker for at udvide funktionerne på din enhed. Data vil blive brugt i overensstemmelse med  &lt;xliff:g id=\"name\" example=\"LineageOS\"&gt;%1$s&lt;/xliff:g&gt;\'s privatlivspolitik.</string>
+     <string name="services_help_improve_cm">Hjælp med at forbedre <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> ved automatisk at sende diagnose og forbrugsdata til <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Denne information kan ikke bruge til at identificere dig men giver en hjælpende hånd til de hold der arbejder med batteri levetid, app præstation og nye<xliff:g id="name" example="LineageOS">%3$s</xliff:g> funktioner.</string>
+diff --git a/app/src/main/res/values-de/strings.xml b/app/src/main/res/values-de/strings.xml
+index 5f00e8c..1293913 100644
+--- a/app/src/main/res/values-de/strings.xml
++++ b/app/src/main/res/values-de/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Das Recovery-Image wird aktualisiert, sobald du die Einrichtung abgeschlossen hast. Wenn es unverändert bleiben soll, deaktiviere diese Funktion.</string>
+     <string name="update_recovery_setting">Lineage-Recovery zusammen mit dem Betriebssystem aktualisieren</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS-Funktionen</string>
+     <string name="services_pp_explanation">Diese Dienste werden verwendet, um die Funktionen deines Gerätes zu erweitern. Deine Daten werden in Übereinstimmung mit der <xliff:g id="name" example="LineageOS">%1$s</xliff:g> Datenschutzerklärung verwendet.</string>
+     <string name="services_help_improve_cm">Hilf <xliff:g id="name" example="LineageOS">%s</xliff:g> zu verbessern</string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Hilf LineageOS zu verbessern">%1$s</xliff:g>, indem du automatisch Diagnose- und Nutzungsdaten an <xliff:g id="name" example="LineageOS">%2$s</xliff:g> sendest. Diese Informationen können nicht verwendet werden, um dich zu identifizieren und helfen den Teams, die an Dingen wie Akkulaufzeit, App-Leistung und neuen <xliff:g id="name" example="LineageOS">%3$s</xliff:g>-Funktionen arbeiten.</string>
+diff --git a/app/src/main/res/values-el/strings.xml b/app/src/main/res/values-el/strings.xml
+index 33b59c4..494ead1 100644
+--- a/app/src/main/res/values-el/strings.xml
++++ b/app/src/main/res/values-el/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">Η Recovery θα ενημερωθεί μόλις ολοκληρώσετε τη ρύθμιση. Αν θέλετε να κρατήσετε την τρέχουσα recovery, απενεργοποιήστε αυτή την επιλογή.</string>
+     <string name="update_recovery_setting">Ενημέρωση Lineage Recovery παράλληλα με το λειτουργικό σύστημα</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Χαρακτηριστικά LineageOS</string>
+     <string name="services_pp_explanation">Οι υπηρεσίες αυτές έχουν σκοπό να επεκτείνουν τις δυνατότητες της συσκευής σας. Τα δεδομένα θα χρησιμοποιηθούν σύμφωνα με την πολιτική απορρήτου του <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Μπορείτε να διαβάσετε την πολιτική απορρήτου σε μια άλλη συσκευή επισκέπτοντας:</string>
+     <string name="services_help_improve_cm">Βοηθήστε στη βελτίωση του <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">Ανοιχτόχρωμο</string>
+     <string name="pure_black_theme">Χρήση αμιγούς μαύρου φόντου</string>
+     <string name="theme_preview">Προεπισκόπηση θέματος</string>
+-    <string name="swipe_up_to_go_home">Σύρετε προς τα πάνω για την αρχική σελίδα</string>
+     <string name="tap_home_to_go_home">Πατήστε το κεντρικό εικονίδιο πλοήγησης για την αρχική σελίδα</string>
+     <string name="press_center_to_go_home">Πατήστε το κεντρικό κουμπί για την αρχική σελίδα</string>
+ </resources>
+diff --git a/app/src/main/res/values-en-rAU/strings.xml b/app/src/main/res/values-en-rAU/strings.xml
+index ecc5cb0..aa33ac6 100644
+--- a/app/src/main/res/values-en-rAU/strings.xml
++++ b/app/src/main/res/values-en-rAU/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Recovery will be updated as soon as you finish the setup. If you wish to keep it intact, disable this feature.</string>
+     <string name="update_recovery_setting">Update Lineage Recovery alongside the OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS features</string>
+     <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
+     <string name="services_help_improve_cm">Help improve <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> by automatically sending diagnostic and usage data to <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. This information can’t be used to identify you and lends a hand to teams working on things like battery life, app performance, and new <xliff:g id="name" example="LineageOS">%3$s</xliff:g> features.</string>
+diff --git a/app/src/main/res/values-en-rCA/strings.xml b/app/src/main/res/values-en-rCA/strings.xml
+index ecc5cb0..aa33ac6 100644
+--- a/app/src/main/res/values-en-rCA/strings.xml
++++ b/app/src/main/res/values-en-rCA/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Recovery will be updated as soon as you finish the setup. If you wish to keep it intact, disable this feature.</string>
+     <string name="update_recovery_setting">Update Lineage Recovery alongside the OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS features</string>
+     <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
+     <string name="services_help_improve_cm">Help improve <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> by automatically sending diagnostic and usage data to <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. This information can’t be used to identify you and lends a hand to teams working on things like battery life, app performance, and new <xliff:g id="name" example="LineageOS">%3$s</xliff:g> features.</string>
+diff --git a/app/src/main/res/values-en-rGB/strings.xml b/app/src/main/res/values-en-rGB/strings.xml
+index 762bf48..8d56678 100644
+--- a/app/src/main/res/values-en-rGB/strings.xml
++++ b/app/src/main/res/values-en-rGB/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Recovery will be updated as soon as you finish the setup. If you wish to keep it intact, disable this feature.</string>
+     <string name="update_recovery_setting">Update Lineage Recovery alongside the OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS features</string>
+     <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
+     <string name="services_help_improve_cm">Help improve <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> by automatically sending diagnostic and usage data to <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. This information can’t be used to identify you and lends a hand to teams working on things like battery life, app performance, and new <xliff:g id="name" example="LineageOS">%3$s</xliff:g> features.</string>
+diff --git a/app/src/main/res/values-en-rIN/strings.xml b/app/src/main/res/values-en-rIN/strings.xml
+index ecc5cb0..aa33ac6 100644
+--- a/app/src/main/res/values-en-rIN/strings.xml
++++ b/app/src/main/res/values-en-rIN/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Recovery will be updated as soon as you finish the setup. If you wish to keep it intact, disable this feature.</string>
+     <string name="update_recovery_setting">Update Lineage Recovery alongside the OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS features</string>
+     <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
+     <string name="services_help_improve_cm">Help improve <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> by automatically sending diagnostic and usage data to <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. This information can’t be used to identify you and lends a hand to teams working on things like battery life, app performance, and new <xliff:g id="name" example="LineageOS">%3$s</xliff:g> features.</string>
+diff --git a/app/src/main/res/values-es-rUS/strings.xml b/app/src/main/res/values-es-rUS/strings.xml
+index 3d8705d..b23a943 100644
+--- a/app/src/main/res/values-es-rUS/strings.xml
++++ b/app/src/main/res/values-es-rUS/strings.xml
+@@ -25,7 +25,6 @@
+     <string name="intro_restore_button">Restaurar desde copia de seguridad</string>
+     <string name="setup_location">Servicios de ubicación</string>
+     <string name="location_access_summary"><b>Permitir aplicaciones que han solicitado el permiso</b> para usar la información de ubicación. Esto puede incluir la ubicación actual y otras ubicaciones recientes.</string>
+-    <string name="setup_services">Características de LineageOS</string>
+     <string name="services_help_improve_cm">Ayuda a mejorar <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_os_nav_keys_label"><b>Usar las teclas de navegación en pantalla</b> en vez de las teclas físicas.</string>
+ </resources>
+diff --git a/app/src/main/res/values-es/strings.xml b/app/src/main/res/values-es/strings.xml
+index 0d7fb79..e423361 100644
+--- a/app/src/main/res/values-es/strings.xml
++++ b/app/src/main/res/values-es/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">El modo de recuperación se actualizará tan pronto como finalice la configuración. Si deseas mantenerlo intacto, desactiva esta función.</string>
+     <string name="update_recovery_setting">Actualizar el modo de recuperación de Lineage junto con el sistema operativo</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Características de LineageOS</string>
+     <string name="services_pp_explanation">Estos servicios sirven para extender las capacidades de tu dispositivo. Los datos se utilizarán de acuerdo a la política de privacidad de <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Puedes leer la política de privacidad en otro dispositivo visitando:</string>
+     <string name="services_help_improve_cm">Ayuda a mejorar <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">Claro</string>
+     <string name="pure_black_theme">Usar fondo negro puro</string>
+     <string name="theme_preview">Vista previa del tema</string>
+-    <string name="swipe_up_to_go_home">Desliza hacia arriba para ir a Inicio</string>
+     <string name="tap_home_to_go_home">Toca el icono de navegación central para volver a Inicio</string>
+     <string name="press_center_to_go_home">Pulsa el botón central para ir a Inicio</string>
+ </resources>
+diff --git a/app/src/main/res/values-eu/strings.xml b/app/src/main/res/values-eu/strings.xml
+index 84da05e..86cb492 100644
+--- a/app/src/main/res/values-eu/strings.xml
++++ b/app/src/main/res/values-eu/strings.xml
+@@ -24,7 +24,6 @@
+     <string name="setup_current_time">Uneko ordua</string>
+     <string name="setup_location">Kokaleku zerbitzuak</string>
+     <string name="location_access_summary"><b>Baimena eskatu dizuten aplikazioei</b> zure kokaleku informazioa erabiltzea ahalbidetu. Uneko zein iraganeko kokalekuak barne.</string>
+-    <string name="setup_services">LineageOS ezaugarriak</string>
+     <string name="services_help_improve_cm">Lagundu <xliff:g id="name" example="LineageOS">%s</xliff:g> hobetzen</string>
+     <string name="services_os_nav_keys_label"><b>Erabili pantailako nabigazio teklak</b> hardware teklen ordez.</string>
+ </resources>
+diff --git a/app/src/main/res/values-fa/strings.xml b/app/src/main/res/values-fa/strings.xml
+index 0cb170d..df4940d 100644
+--- a/app/src/main/res/values-fa/strings.xml
++++ b/app/src/main/res/values-fa/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">به محض پایان راه‌اندازی، ریکاوری به روز می شود. اگر می خواهید آن را دست نخورده نگه دارید، این ویژگی را غیرفعال کنید.</string>
+     <string name="update_recovery_setting">ریکاوری Lineage را در کنار سیستم عامل به روز کنید</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">ویژگی‌های لینیِج اواِس</string>
+     <string name="services_pp_explanation">این خدمات در جهت افزایش قابلیت‌های دستگاه شما عمل می‌کنند. داده‌ها مطابق سیاست های حریم خصوصی <xliff:g id="name" example="LineageOS">%1$s</xliff:g> مورد استفاده قرار خواهند گرفت.</string>
+     <string name="services_find_privacy_policy">می‌توانید با مراجعه به آدرس زیر، سیاست حفظ حریم خصوصی را در دستگاه دیگری مطالعه کنید:</string>
+     <string name="services_help_improve_cm">کمک به بهبود <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">روشن</string>
+     <string name="pure_black_theme">استفاده از پس‌زمینه کاملاً سیاه</string>
+     <string name="theme_preview">پیش‌نمایش پوسته</string>
+-    <string name="swipe_up_to_go_home">بالا کشیدن برای رفتن به خانه</string>
+     <string name="tap_home_to_go_home">برای رفتن به خانه، روی نماد ناوبری مرکزی ضربه بزنید</string>
+     <string name="press_center_to_go_home">برای رفتن به خانه، دکمه وسط را فشار دهید</string>
+ </resources>
+diff --git a/app/src/main/res/values-fi/strings.xml b/app/src/main/res/values-fi/strings.xml
+index 93ff14b..b8993ad 100644
+--- a/app/src/main/res/values-fi/strings.xml
++++ b/app/src/main/res/values-fi/strings.xml
+@@ -30,7 +30,6 @@
+     <string name="update_recovery_description">Päivittää Lineage Recoveryn jokaisen päivityksen jälkeen ensimmäisellä käynnistyskerralla</string>
+     <string name="update_recovery_warning">Recovery pävitetään kun asennus on valmis. Jos haluat säilyttää sen ennallaan, poista tämä ominaisuus käytöstä.</string>
+     <string name="update_recovery_setting">Päivitä Lineage Recovery käyttöjärjestelmän rinnalla</string>
+-    <string name="setup_services">LineageOS-ominaisuudet</string>
+     <string name="services_help_improve_cm">Auta parantamaan <xliff:g id="name" example="LineageOS">%s</xliff:g>ia</string>
+     <string name="services_os_nav_keys_label"><b>Käytä näytön navigointipalkkia</b> fyysisten näppäinten sijaan.</string>
+ </resources>
+diff --git a/app/src/main/res/values-fr/strings.xml b/app/src/main/res/values-fr/strings.xml
+index 04f9af9..c6351b9 100644
+--- a/app/src/main/res/values-fr/strings.xml
++++ b/app/src/main/res/values-fr/strings.xml
+@@ -48,7 +48,6 @@
+     <string name="update_recovery_warning">La récupération sera mise à jour dès que vous aurez terminé la configuration. Si vous souhaitez la garder intacte, veuillez désactiver cette fonctionnalité.</string>
+     <string name="update_recovery_setting">Mettre à jour Lineage Recovery en même temps que le système d\'exploitation</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Fonctionnalités de LineageOS</string>
+     <string name="services_pp_explanation">Ces services fonctionnent pour étendre les fonctionnalités de votre appareil. Les données seront utilisées conformément à la politique de confidentialité de <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_help_improve_cm">Contribuer à l\'amélioration de <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> en envoyant automatiquement des données de diagnostic et d\'utilisation à <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Cette information ne peut pas être utilisée pour vous identifier et est d\'une grande aide aux équipes travaillant sur des sujets tels que la durée de vie de la batterie, les performances des applications, et de nouvelles fonctionnalités de <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
+diff --git a/app/src/main/res/values-fur-rIT/strings.xml b/app/src/main/res/values-fur-rIT/strings.xml
+index 58e249d..81ba6e4 100644
+--- a/app/src/main/res/values-fur-rIT/strings.xml
++++ b/app/src/main/res/values-fur-rIT/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Recovery al vignarà inzornât a pene che tu finissis la configurazion. Se tu desideris tignîlu intat, disative cheste funzionalitât.</string>
+     <string name="update_recovery_setting">Inzorne il Recovery di Lineage adun cul SO</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Funzionalitâts di LineageOS</string>
+     <string name="services_pp_explanation">Chescj servizis a funzionin par slargjâ lis funzionalitâts dal to dispositîf. I dâts a vignaran doprâts in conformitât cu la informative su la riservatece di <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_help_improve_cm">Jude a miorâ <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> inviant in automatic i dâts diagnostiche di consum ai svilupadôrs di <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Nol sarà pussibil doprâ chestis informazions par identificâti ma a dan une man ai grups che a lavorin su robis come la durade de batarie, lis prestazions des aplicazions e lis gnovis funzionalitâts di <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
+diff --git a/app/src/main/res/values-fy-rNL/strings.xml b/app/src/main/res/values-fy-rNL/strings.xml
+index f9086ef..e54c425 100644
+--- a/app/src/main/res/values-fy-rNL/strings.xml
++++ b/app/src/main/res/values-fy-rNL/strings.xml
+@@ -24,7 +24,6 @@
+     <string name="setup_current_time">Hjoeddeistige tiid</string>
+     <string name="setup_location">Lokaasjetsjinsten</string>
+     <string name="location_access_summary"><b>Apps tastean dy\'t jo tastimming frege hawwe</b> om ynformaasje oer jo lokaasje te brûken. Dit kin jo aktuele lokaasje en foargeande lokaasjes omfetsje.</string>
+-    <string name="setup_services">Funksjes fan LineageOS</string>
+     <string name="services_help_improve_cm">Help mei mei it ferbetterjen fan <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_os_nav_keys_label"><b>On-screen navigaasjeknoppen</b> brûke yn stee fan de hardwareknoppen.</string>
+ </resources>
+diff --git a/app/src/main/res/values-ga-rIE/strings.xml b/app/src/main/res/values-ga-rIE/strings.xml
+index 6eee9d6..9e46f51 100644
+--- a/app/src/main/res/values-ga-rIE/strings.xml
++++ b/app/src/main/res/values-ga-rIE/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">Déanfar aisghabháil a nuashonrú chomh luath agus a chríochnaíonn tú an socrú. Más mian leat é a choinneáil slán, díchumasaigh an ghné seo.</string>
+     <string name="update_recovery_setting">Nuashonraigh Aisghabháil Lineage taobh leis an OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS gnéithe</string>
+     <string name="services_pp_explanation">Oibríonn na seirbhísí seo duit chun cumais do ghléis a leathnú. Úsáidfear sonraí de réir pholasaí príobháideachais <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Is féidir leat an polasaí príobháideachais a léamh ar ghléas eile trí chuairt a thabhairt ar:</string>
+     <string name="services_help_improve_cm">Cabhraigh le feabhas a chur ar <xliff:g id="name" example="LineageOS"> %s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">Solas</string>
+     <string name="pure_black_theme">Úsáid cúlra dubh glan</string>
+     <string name="theme_preview">Réamhamharc ar an téama</string>
+-    <string name="swipe_up_to_go_home">Svaidhpeáil suas chun dul abhaile</string>
+     <string name="tap_home_to_go_home">Tapáil an deilbhín nascleanúna lár chun dul abhaile</string>
+     <string name="press_center_to_go_home">Brúigh an cnaipe lárnach chun dul abhaile</string>
+ </resources>
+diff --git a/app/src/main/res/values-gd/strings.xml b/app/src/main/res/values-gd/strings.xml
+index 2ad7458..b7a755f 100644
+--- a/app/src/main/res/values-gd/strings.xml
++++ b/app/src/main/res/values-gd/strings.xml
+@@ -31,7 +31,6 @@
+     <string name="update_recovery_description">Ùraichidh seo aiseag Lineage air a’ chiad bhùtadh às dèidh gach ùrachadh.</string>
+     <string name="update_recovery_warning">Thèid an t-aiseag ùrachadh cho luath ’s a bhios tu deiseil leis an t-suidheachadh. Ma tha thu airson a chumail mar a bha e, cuir an gleus seo à comas.</string>
+     <string name="update_recovery_setting">Ùraich aiseag Lineage leis an t-siostam obrachaidh</string>
+-    <string name="setup_services">Gleusan LineageOS</string>
+     <string name="services_pp_explanation">Leudaichidh na seirbheisean seo comasan an uidheim agad. Thèid an dàta a chleachdadh a-rèir poileasaidh prìobhaideachd <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_help_improve_cm">Cuidich gus piseach a thoirt air <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> is tu a’ cur dàta na diagnosachd ’s a’ chleachdaidh gu <xliff:g id="name" example="LineageOS">%2$s</xliff:g> gu fèin-obrachail. Cha ghabh an dàta sin a chleachdadh airson d’ aithneachadh agus bheir e cuideachadh dha na sgiobaidhean a bhios ag obair air rudan mar beatha a’ bhataraidh, dèanadas nan aplacaidean agus gleusan <xliff:g id="name" example="LineageOS">%3$s</xliff:g> ùra.</string>
+diff --git a/app/src/main/res/values-gl/strings.xml b/app/src/main/res/values-gl/strings.xml
+index 5f6805f..93022f7 100644
+--- a/app/src/main/res/values-gl/strings.xml
++++ b/app/src/main/res/values-gl/strings.xml
+@@ -31,7 +31,6 @@
+     <string name="update_recovery_description">Actualiza o Recuperador do Lineage no primeiro arranque despois de cada actualización.</string>
+     <string name="update_recovery_warning">O Recuperador actualizarase axiña que remates a configuración. Se desexas mantelo intacto, desactiva esta función.</string>
+     <string name="update_recovery_setting">Actualizar o Recuperador de Lineage xunto co sistema operativo</string>
+-    <string name="setup_services">Actualizacións de LineageOS</string>
+     <string name="services_pp_explanation">Estes servizos serven para mellorar as capacidades do seu dispositivo. Os datos utilizaranse de acordo coa <xliff:g id="name" example="Politica de privacidade">%1$s</xliff:g> de LineageOS</string>
+     <string name="services_help_improve_cm">Axuda a mellorar <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Axuda a mellorar LineageOS">%1$s</xliff:g> enviando automaticamente diagnóstico e uso de datos a <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Esta información non se pode utilizar para identificalo a vostede e acaba nas mans dos equipos que traballan en cousas como a duración da batería, rendemento das aplicacións e novas características de <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
+diff --git a/app/src/main/res/values-hr/strings.xml b/app/src/main/res/values-hr/strings.xml
+index 8937eff..c313803 100644
+--- a/app/src/main/res/values-hr/strings.xml
++++ b/app/src/main/res/values-hr/strings.xml
+@@ -30,7 +30,6 @@
+     <string name="update_recovery_description">Ažuriraj Lineage Recovery pri prvom pokretanju nakon svakog ažuriranja.</string>
+     <string name="update_recovery_warning">Recovery će se ažurirati čim završite s postavljanjem. Ako ga želite zadržati netaknutim, onemogućite ovu značajku.</string>
+     <string name="update_recovery_setting">Ažuriraj Lineage Recovery zajedno sa OS</string>
+-    <string name="setup_services">Značajke LineageOS-a</string>
+     <string name="services_help_improve_cm">Pomozite poboljšati <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_os_nav_keys_label"><b>Koristite navigacijske tipke na zaslonu</b>umjesto hardverskih tipki.</string>
+ </resources>
+diff --git a/app/src/main/res/values-hu/strings.xml b/app/src/main/res/values-hu/strings.xml
+index ec114b6..4f9bedc 100644
+--- a/app/src/main/res/values-hu/strings.xml
++++ b/app/src/main/res/values-hu/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">A Recovery frissítésre kerül, amint befejeződött a telepítést. Ha érintetlenül akarja hagyni, tiltsa le ezt a funkciót.</string>
+     <string name="update_recovery_setting">A Lineage Recovery frissítése az operációs rendszer mellett</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS újítások</string>
+     <string name="services_pp_explanation">Ezek a szolgáltatások Önért dolgoznak, hogy kibővítsék telefonja képességeit. Az adatok felhasználása a <xliff:g id="name" example="LineageOS">%1$s</xliff:g> adatvédelmi szabályzata alapján történik.</string>
+     <string name="services_find_privacy_policy">Az adatvédelmi szabályzatot máshol is elolvashatja az alábbi címen:</string>
+     <string name="services_help_improve_cm"><xliff:g id="name" example="LineageOS">%s</xliff:g>, segítsen a fejlesztésében</string>
+@@ -77,7 +76,6 @@
+     <string name="light">Világos</string>
+     <string name="pure_black_theme">Teljesen fekete háttér használata</string>
+     <string name="theme_preview">Téma-előnézet</string>
+-    <string name="swipe_up_to_go_home">Kezdőoldal felfelé csúsztatással</string>
+     <string name="tap_home_to_go_home">Kezdőoldal a középső navigációs ikon megérintésével</string>
+     <string name="press_center_to_go_home">Kezdőoldal a középső navigációs ikon megnyomásával</string>
+ </resources>
+diff --git a/app/src/main/res/values-in/strings.xml b/app/src/main/res/values-in/strings.xml
+index 1fd040a..10cdf97 100644
+--- a/app/src/main/res/values-in/strings.xml
++++ b/app/src/main/res/values-in/strings.xml
+@@ -48,7 +48,6 @@
+     <string name="update_recovery_warning">Recovery akan diupdate segera setelah Anda menyelesaikan penyiapan. Jika Anda ingin menjaganya tetap utuh, nonaktifkan fitur ini.</string>
+     <string name="update_recovery_setting">Perbarui Lineage Recovery bersamaan dengan OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Fitur LineageOS</string>
+     <string name="services_pp_explanation">Layanan ini digunakan untuk meningkatkan kemampuan perangkat Anda. Data akan digunakan sesuai dengan kebijakan privasi <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_help_improve_cm">Membantu meningkatkan <xliff:g id="name" example="LineageOS">%s </xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> dengan mengirim  data diagnosa dan penggunaan ke <xliff:g id="name" example="LineageOS">%2$s</xliff:g> secara otomatis. Informasi tersebut tidak untuk mengidentifikasi Anda, dan hanya berfungsi untuk membantu tim bekerja pada hal-hal seperti masa pakai baterai, performa aplikasi dan fitur-fitur <xliff:g id="name" example="LineageOS">%3$s</xliff:g> yang baru.</string>
+diff --git a/app/src/main/res/values-is/strings.xml b/app/src/main/res/values-is/strings.xml
+index dfbe42c..5ed7ab9 100644
+--- a/app/src/main/res/values-is/strings.xml
++++ b/app/src/main/res/values-is/strings.xml
+@@ -40,7 +40,6 @@
+     <string name="update_recovery_warning">Endurheimtudiskmyndin verður uppfærð um leið og þú lýkur uppsetningunni. Ef þú vilt halda henni ósnertri, skaltu gera þetta óvirkt.</string>
+     <string name="update_recovery_setting">Uppfæra endurheimtingu LineageOS samhliða uppfærslum stýrikerfis</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Eiginleikar LineageOS</string>
+     <string name="services_pp_explanation">Þessar þjónustur gera þér kleift að útvíkka eiginleika tækisins þíns. Gögn verða notuð í samræmi við persónuverndarstefnu <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_help_improve_cm">Hjálpaðu okkur að bæta <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> með því að senda sjálfvirkt greiningargögn og upplýsingar um notkun til <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Þessar upplýsingar er ekki hægt að nota til að auðkenna þig og hjálpa þróunarteymum við vinnu varðandi ýmis atriði, eins og líftíma rafhlöðu, afköst forrita og nýja eiginleika í <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
+@@ -60,7 +59,6 @@
+     <string name="light">Ljóst</string>
+     <string name="pure_black_theme">Nota hreinan svartan bakgrunn</string>
+     <string name="theme_preview">Forskoðun á þema</string>
+-    <string name="swipe_up_to_go_home">Strjúka upp til að fara á heimaskjá</string>
+     <string name="tap_home_to_go_home">Ýta á leiðsagnartákn á miðju til að fara á heimaskjá</string>
+     <string name="press_center_to_go_home">Ýttu á miðjuhnappinn til að fara á heimaskjá</string>
+ </resources>
+diff --git a/app/src/main/res/values-it/strings.xml b/app/src/main/res/values-it/strings.xml
+index d516af6..db8a7c7 100644
+--- a/app/src/main/res/values-it/strings.xml
++++ b/app/src/main/res/values-it/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">La recovery verrà aggiornata non appena terminerai la configurazione. Se desideri mantenerla intatta, disabilita questa funzione.</string>
+     <string name="update_recovery_setting">Aggiorna la recovery Lineage insieme al sistema operativo</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Funzioni LineageOS</string>
+     <string name="services_pp_explanation">Questi servizi funzionano per estendere le funzionalità del tuo dispositivo. I dati saranno utilizzati in conformità con l\'informativa sulla privacy di <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_help_improve_cm">Contribuisci a migliorare <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> inviando automaticamente dati diagnostici e di consumo agli svilupatori di <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Queste informazioni non possono essere utilizzate per identificare te ma danno una mano ai team che lavorano su cose come la durata della batteria, performance delle app e nuove funzioni di <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
+diff --git a/app/src/main/res/values-iw/strings.xml b/app/src/main/res/values-iw/strings.xml
+index 7d4ea03..01f72d8 100644
+--- a/app/src/main/res/values-iw/strings.xml
++++ b/app/src/main/res/values-iw/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">ה-Recovery יעודכן מיד לאחר סיום ההתקנה. אם אין ברצונך לעדכן אותו, יש להשבית אפשרות זו.</string>
+     <string name="update_recovery_setting">עדכון Recovery של Lineage יחד עם מערכת ההפעלה</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">תכונות LineageOS</string>
+     <string name="services_pp_explanation">שירותים אלו פועלים עבורך כדי להרחיב את יכולות ההתקן שלך.  הנתונים ישמשו בכפוף לתנאי הפרטיות המופיעים במדיניות הפרטיות של <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">אפשר לקרוא את מדיניות הפרטיות במכשיר אחר בכתובת:</string>
+     <string name="services_help_improve_cm">עזרה בשיפור <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">בהיר</string>
+     <string name="pure_black_theme">שימוש ברקע שחור מוחלט</string>
+     <string name="theme_preview">תצוגה מקדימה של ערכת הנושא</string>
+-    <string name="swipe_up_to_go_home">החלקה למעלה תוביל אותך למסך הבית</string>
+     <string name="tap_home_to_go_home">הקשה על סמל הניווט האמצעי תוביל אותך למסך הבית</string>
+     <string name="press_center_to_go_home">לחיצה על הלחצן האמצעי תוביל אותך למסך הבית</string>
+ </resources>
+diff --git a/app/src/main/res/values-ja/strings.xml b/app/src/main/res/values-ja/strings.xml
+index c7075c1..c4073f9 100644
+--- a/app/src/main/res/values-ja/strings.xml
++++ b/app/src/main/res/values-ja/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">設定が完了したらすぐにリカバリーがアップデートされます。そのまま維持したい場合は、この機能を無効にしてください。</string>
+     <string name="update_recovery_setting">OS と一緒に Lineage Recovery をアップデートする</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS の機能</string>
+     <string name="services_pp_explanation">これらのサービスはデバイスの機能を拡張するために動作します。データは <xliff:g id="name" example="LineageOS">%1$s</xliff:g> のプライバシーポリシーに従って使用されます。</string>
+     <string name="services_find_privacy_policy">他のデバイスでプライバシーポリシーを確認するには、次のページを開いてください：</string>
+     <string name="services_help_improve_cm"><xliff:g id="name" example="LineageOS">%s</xliff:g>の改善に協力します</string>
+@@ -77,7 +76,6 @@
+     <string name="light">ライト</string>
+     <string name="pure_black_theme">背景色に純粋な黒色を使用</string>
+     <string name="theme_preview">テーマプレビュー</string>
+-    <string name="swipe_up_to_go_home">上にスワイプしてホームに戻る</string>
+     <string name="tap_home_to_go_home">中央のナビアイコンをタップしてホームに戻る</string>
+     <string name="press_center_to_go_home">中央ボタンを押してホームに戻る</string>
+ </resources>
+diff --git a/app/src/main/res/values-ka/strings.xml b/app/src/main/res/values-ka/strings.xml
+index b8c981c..384186b 100644
+--- a/app/src/main/res/values-ka/strings.xml
++++ b/app/src/main/res/values-ka/strings.xml
+@@ -41,7 +41,6 @@
+     <string name="update_recovery_warning">აღმდგენი განახლდება გამართვის დასრულებისთანავე. თუ გსურთ, ხელუხლებელი დარჩეს, გათიშეთ ეს შესაძლებლობა.</string>
+     <string name="update_recovery_setting">განახლდეს Lineage-აღმდგენი სისტემასთან ერთად</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS-ს შესაძლებლობები</string>
+     <string name="services_pp_explanation">ამ მომსახურებების მუშაობა აფართოებს თქვენი მოწყობილობების შესაძლებლობებს. მონაცემებით სარგებლობის პირობებს განსაზღვრავს <xliff:g id="name" example="LineageOS">%1$s</xliff:g> მისი პირადულობის დებულებით.</string>
+     <string name="services_help_improve_cm">დაგვეხმარეთ, გავაუმჯობესოთ <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> იმ საკვლევი და გამოყენების მონაცემთა ავტომატური გაგზავნით, რომელთაც გაეცნობა <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. ეს მონაცემები არ გამოდგება თქვენი ვინაობის დასადგენად, სამაგიეროდ ხელს გაუმართავს შემმუშავებლებს, რომ დახვეწონ ბატარეის მოხმარება, გაზარდონ აპების წარმადობა და გააუმჯობესონ <xliff:g id="name" example="LineageOS">%3$s</xliff:g> ახალი შესაძლებლობებით.</string>
+diff --git a/app/src/main/res/values-kab-rDZ/strings.xml b/app/src/main/res/values-kab-rDZ/strings.xml
+index 499e754..fe4a322 100644
+--- a/app/src/main/res/values-kab-rDZ/strings.xml
++++ b/app/src/main/res/values-kab-rDZ/strings.xml
+@@ -19,6 +19,5 @@
+     <string name="setup_current_date">Azemz amiran</string>
+     <string name="setup_current_time">Akud amiran</string>
+     <string name="setup_location">Imeẓla n wadigg</string>
+-    <string name="setup_services">Timahilin n LineageOS</string>
+     <string name="services_help_improve_cm">Muddet afus ad innerni <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+ </resources>
+diff --git a/app/src/main/res/values-kn/strings.xml b/app/src/main/res/values-kn/strings.xml
+index 10dc28e..bf31d63 100644
+--- a/app/src/main/res/values-kn/strings.xml
++++ b/app/src/main/res/values-kn/strings.xml
+@@ -24,7 +24,6 @@
+     <string name="setup_current_time">ಪ್ರಸ್ತುತ ಸಮಯ</string>
+     <string name="setup_location">ಸ್ಥಳ ಸೇವೇಗಳು</string>
+     <string name="location_access_summary"><b>ನಿಮ್ಮ ಅನುಮತಿಗಳನ್ನು ಕೇಳಿರುವ ಆಪ್‍ಗಳಿಗೆ</b> ನಿಮ್ಮ ಸ್ಥಳದ ಮಾಹಿತಿಯನ್ನು ಉಪಯೋಗಿಸಲು ಅನುಮತಿಸುತ್ತದೆ. ಇದು ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಸ್ಥಳ ಮತ್ತು ಹಿಂದಿನ ಸ್ಥಳಗಳನ್ನೂ ಒಳಗೊಂಡಿರಬಹುದು.</string>
+-    <string name="setup_services">LineageOS ವೈಶಿಷ್ಟ್ಯಗಳು</string>
+     <string name="services_help_improve_cm"><xliff:g id="name" example="LineageOS">%s</xliff:g> ಸುಧಾರಿಸಲು ನೆರವಾಗು</string>
+     <string name="services_os_nav_keys_label">ಯಂತ್ರಾಂಶ ಕೀಲಿಗಳ ಬದಲಾಗಿ <b>ಪರದೆಯ ಮೇಲಿನ ಸಂಚಾಲನೆ ಕೀಲಿಗಳನ್ನು ಉಪಯೋಗಿಸಿ</b>.</string>
+ </resources>
+diff --git a/app/src/main/res/values-ko/strings.xml b/app/src/main/res/values-ko/strings.xml
+index 7b3bf71..b3fafad 100644
+--- a/app/src/main/res/values-ko/strings.xml
++++ b/app/src/main/res/values-ko/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">설정을 마치면 복구 모드를 즉시 업데이트합니다. 원치 않는 경우 이 기능을 비활성화하세요.</string>
+     <string name="update_recovery_setting">OS와 함께 Lineage 복구 모드 업데이트</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS 기능</string>
+     <string name="services_pp_explanation">이 서비스는 기기의 성능 향상을 위해 작동합니다. 수집한 데이터는 <xliff:g id="name" example="LineageOS">%1$s</xliff:g>의 개인 정보 보호 정책에 따라 사용됩니다.</string>
+     <string name="services_help_improve_cm"><xliff:g id="name" example="LineageOS">%s</xliff:g> 의 개선을 돕기 위해</string>
+     <string name="services_metrics_label"><xliff:g id="name" example="LineageOS의 개선을 돕기 위해">%1$s</xliff:g> 진단 및 사용 정보를 <xliff:g id="name" example="LineageOS">%2$s</xliff:g>에 보냅니다. 이 정보로는 사용자를 식별할 수 없으며 <xliff:g id="name" example="LineageOS">%3$s</xliff:g>에 새로운 기능을 추가하거나 배터리 수명, 앱 성능을 개선하는 데 도움이 됩니다.</string>
+diff --git a/app/src/main/res/values-my/strings.xml b/app/src/main/res/values-my/strings.xml
+index 862718e..7d800ef 100644
+--- a/app/src/main/res/values-my/strings.xml
++++ b/app/src/main/res/values-my/strings.xml
+@@ -26,7 +26,6 @@
+     <string name="setup_location">တည်နေရာပြလုပ်ဆောင်ချက်များ</string>
+     <string name="location_access_summary">သင်၏တည်နေရာဆိုင်ရာအချက်အလက်များကိုအသုံးပြုရန် <b>ခွင့်တောင်းထားသော အက်ပ်များကိုခွင့်ပြုမည်။</b> ၎င်းတွင် သင်၏လက်ရှိတည်နေရာနှင့် ယခင်ကတည်နေရာဆိုင်ရာအချက်အလက်များပါဝင်သည်။</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS လုပ်ဆောင်နိုင်မှုများ</string>
+     <string name="services_pp_explanation">ဤလုပ်ဆောင်ချက်သည် သင့်စက်ပစ္စည်း၏ စွမ်းဆောင်နိုင်မှုကို တိုးမြင့်စေနိုင်ပါသည်။ အချက်အလက်များကို <xliff:g id="name" example="LineageOS">%1$s</xliff:g>၏ ပုဂ္ဂိုလ်ရေးဆိုင်ရာမူဝါဒအတိုင်း အသုံးပြုပါမည်။</string>
+     <string name="services_help_improve_cm"><xliff:g id="name" example="LineageOS">%s</xliff:g> ကိုတိုးတက်လာအောင် ကူညီပါ။</string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> သည် ပြဿနာများနှင့် အသုံးပြုမှုဆိုင်ရာအချက်အလက်များကို <xliff:g id="name" example="LineageOS">%2$s</xliff:g> သို့ပေးပို့ပါမည်။ အချက်အလက်များသည် သင်မည်သူမည်ဝါဖြစ်သည်ကို မခွဲခြားနိုင်ဘဲ ဘက်ထရီသက်တမ်း, အက်ပ်များ၏ စွမ်းဆောင်ရည်များနှင့် <xliff:g id="name" example="LineageOS">%3$s</xliff:g>၏ လုပ်ဆောင်မှုအသစ်များကဲ့သို့သော အချက်အလက်များကို အလုပ်လုပ်နေသောအဖွဲ့ထံသို့သာ လွှဲပြောင်းပါမည်။</string>
+diff --git a/app/src/main/res/values-nb/strings.xml b/app/src/main/res/values-nb/strings.xml
+index e9a2d68..51ac08f 100644
+--- a/app/src/main/res/values-nb/strings.xml
++++ b/app/src/main/res/values-nb/strings.xml
+@@ -24,6 +24,5 @@
+     <string name="setup_current_time">Gjeldende klokkeslett</string>
+     <string name="setup_location">Lokasjonstjenester</string>
+     <string name="location_access_summary"><b>Tillat programmer som har bedt om din tillatelse</b> å bruke stedsinformasjonen. Dette kan være din nåværende posisjon og siste steder.</string>
+-    <string name="setup_services">LineageOS-funksjoner</string>
+     <string name="services_os_nav_keys_label"><b>Bruk navigasjonstaster på skjermen </b> istedenfor hardware knapper.</string>
+ </resources>
+diff --git a/app/src/main/res/values-nl/strings.xml b/app/src/main/res/values-nl/strings.xml
+index 4747705..1bd5616 100644
+--- a/app/src/main/res/values-nl/strings.xml
++++ b/app/src/main/res/values-nl/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Recovery zal worden bijgewerkt zodra u de installatie hebt voltooid. Als u dit intact wilt houden, schakelt u deze functie uit.</string>
+     <string name="update_recovery_setting">Update Lineage Recovery naast het besturingssysteem</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Functies van LineageOS</string>
+     <string name="services_pp_explanation">Deze diensten worden gebruikt om de mogelijkheden van uw apparaat uit te breiden. Gegevens zullen worden gebruikt conform het privacybeleid van <xliff:g id="name" example="LineageOS">%1$s</xliff:g></string>
+     <string name="services_help_improve_cm">Help mee met het verbeteren van <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> door automatisch diagnose- en verbruiksgegevens te verzenden naar  <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Deze informatie kan niet gebruikt worden om u te identificeren en helpt de teams om te werken aan zaken zoals levensduur van de accu, app-prestaties en nieuwe <xliff:g id="name" example="LineageOS">%3$s</xliff:g> features.</string>
+diff --git a/app/src/main/res/values-nn-rNO/strings.xml b/app/src/main/res/values-nn-rNO/strings.xml
+index fd30e3f..b5a786c 100644
+--- a/app/src/main/res/values-nn-rNO/strings.xml
++++ b/app/src/main/res/values-nn-rNO/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Recovery vert oppdatert så snart du er ferdig med oppsettet. Slå av denne funksjonen om du vil halda på noverande versjon.</string>
+     <string name="update_recovery_setting">Oppdater Lineage Recovery saman med operativsystemet</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS-funksjonar</string>
+     <string name="services_pp_explanation">Desse tenestene utvidar kva eininga di kan gjera. Data vert brukt i samsvar med personvernreglane til <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_help_improve_cm">Hjelp til med å gjera <xliff:g id="name" example="LineageOS">%s</xliff:g> betre</string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> ved å senda diagnose- og brukdata til <xliff:g id="name" example="LineageOS">%2$s</xliff:g> automatisk. Informasjonen kan ikkje brukast til å identifisera deg, men hjelper utviklarane med ting som batteritid, app-yting og nye <xliff:g id="name" example="LineageOS">%3$s</xliff:g>-funksjonar.</string>
+diff --git a/app/src/main/res/values-pl/strings.xml b/app/src/main/res/values-pl/strings.xml
+index fb5a073..ec7a8e6 100644
+--- a/app/src/main/res/values-pl/strings.xml
++++ b/app/src/main/res/values-pl/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">Recovery zostanie zaktualizowane po zakończeniu konfiguracji. Jeśli chcesz zachować obecną wersję, wyłącz tę funkcję.</string>
+     <string name="update_recovery_setting">Aktualizuj Lineage Recovery razem z aktualizacją systemu</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Funkcje LineageOS</string>
+     <string name="services_pp_explanation">Te usługi są uruchomione w celu rozszerzenia możliwości twojego urządzenia. Dane będą używane zgodnie z polityką prywatności <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Możesz zapoznać się z polityką prywatności na innym urządzeniu, odwiedzając stronę:</string>
+     <string name="services_help_improve_cm">Pomóż ulepszyć <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">Jasny</string>
+     <string name="pure_black_theme">Używaj czystego czarnego tła</string>
+     <string name="theme_preview">Podgląd motywu</string>
+-    <string name="swipe_up_to_go_home">Przesuń w górę, aby wrócić do ekranu głównego</string>
+     <string name="tap_home_to_go_home">Dotknij środkowej ikony nawigacji, aby przejść do ekranu głównego</string>
+     <string name="press_center_to_go_home">Naciśnij środkowy przycisk nawigacji, aby wrócić do ekranu głównego</string>
+ </resources>
+diff --git a/app/src/main/res/values-pt-rBR/strings.xml b/app/src/main/res/values-pt-rBR/strings.xml
+index f66c1d4..47b683b 100644
+--- a/app/src/main/res/values-pt-rBR/strings.xml
++++ b/app/src/main/res/values-pt-rBR/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">A recuperação será atualizada assim que você terminar a configuração. Se você deseja mantê-la intacta, desative esse recurso.</string>
+     <string name="update_recovery_setting">Atualizar o Lineage Recovery junto com o sistema operacional</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Recursos do LineageOS</string>
+     <string name="services_pp_explanation">Estes serviços trabalham para você, estendendo os recursos do seu dispositivo. Os dados serão usados de acordo com a política de privacidade do <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Você pode ler a política de privacidade em outro dispositivo visitando:</string>
+     <string name="services_help_improve_cm">Ajude a melhorar o <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">Claro</string>
+     <string name="pure_black_theme">Use fundo de preto puro</string>
+     <string name="theme_preview">Pré-visualização do tema</string>
+-    <string name="swipe_up_to_go_home">Deslize para cima para ir para a tela inicial</string>
+     <string name="tap_home_to_go_home">Toque no ícone de navegação do centro para ir para a tela inicial</string>
+     <string name="press_center_to_go_home">Pressione o botão central para ir para a tela inicial </string>
+ </resources>
+diff --git a/app/src/main/res/values-pt-rPT/strings.xml b/app/src/main/res/values-pt-rPT/strings.xml
+index 0646356..5b60c05 100644
+--- a/app/src/main/res/values-pt-rPT/strings.xml
++++ b/app/src/main/res/values-pt-rPT/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">A recuperação será atualizada assim que terminar a configuração. Se desejar mantê-la intacta, desative esta opção.</string>
+     <string name="update_recovery_setting">Atualizar a recuperação Lineage aquando a atualização do SO</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Funcionalidades LineageOS</string>
+     <string name="services_pp_explanation">Estes serviços servem para ampliar os recursos do seu telefone. Os dados serão utilizados em conformidade com a politica de privacidade de <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Pode ler a política de privacidade noutro dispositivo ao visitar:</string>
+     <string name="services_help_improve_cm">Ajude a melhorar a <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">Claro</string>
+     <string name="pure_black_theme">Usar fundo preto puro</string>
+     <string name="theme_preview">Pré-visualização do tema</string>
+-    <string name="swipe_up_to_go_home">Deslizar para cima para ir para a Página Inicial</string>
+     <string name="tap_home_to_go_home">Tocar no ícone de navegação central para ir para a Página Inicial</string>
+     <string name="press_center_to_go_home">Pressionar o botão central para is para a Página Inicial</string>
+ </resources>
+diff --git a/app/src/main/res/values-ro/strings.xml b/app/src/main/res/values-ro/strings.xml
+index 041fec0..c2fffd6 100644
+--- a/app/src/main/res/values-ro/strings.xml
++++ b/app/src/main/res/values-ro/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">Meniul de recuperare va fi actualizat imediat ce terminați configurarea. Dacă doriți să îl păstrați intact, dezactivați această caracteristică.</string>
+     <string name="update_recovery_setting">Actualizați Lineage Recovery alături de OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Caracteristici LineageOS</string>
+     <string name="services_pp_explanation">Aceste servicii lucrează pentru dvs. pentru a extinde capabilitățile dispozitivului. Datele vor fi utilizate în concordanță cu politica de confidențialitate a <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Poți citi politica de confidențialitate pe un alt dispozitiv vizitând:</string>
+     <string name="services_help_improve_cm">Ajutați la îmbunătățirea <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">Luminos</string>
+     <string name="pure_black_theme">Folosește fundal negru pur</string>
+     <string name="theme_preview">Previzualizarea temei</string>
+-    <string name="swipe_up_to_go_home">Glisați în sus pentru a merge acasă</string>
+     <string name="tap_home_to_go_home">Atingeți pictograma de navigare din centru pentru a merge acasă</string>
+     <string name="press_center_to_go_home">Apăsaţi butonul din centru pentru a merge acasă</string>
+ </resources>
+diff --git a/app/src/main/res/values-ru/strings.xml b/app/src/main/res/values-ru/strings.xml
+index 423c556..ae09425 100644
+--- a/app/src/main/res/values-ru/strings.xml
++++ b/app/src/main/res/values-ru/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">После установки будет выполнено обновление Recovery. Вы можете отключить эту возможность.</string>
+     <string name="update_recovery_setting">Обновлять Lineage Recovery  вместе с ОС</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Возможности LineageOS</string>
+     <string name="services_pp_explanation">Эти службы работают, чтобы расширить возможности вашего устройства. Данные будут использоваться в соответствии с политикой конфиденциальности <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Вы можете прочитать политику конфиденциальности на другом устройстве, посетив:</string>
+     <string name="services_help_improve_cm">Помочь улучшить <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">Светлая</string>
+     <string name="pure_black_theme">Использовать черный фон</string>
+     <string name="theme_preview">Предпросмотр темы</string>
+-    <string name="swipe_up_to_go_home">Проведите вверх для перехода на главный экран</string>
+     <string name="tap_home_to_go_home">Нажмите на значок посередине, чтобы перейти на главный экран</string>
+     <string name="press_center_to_go_home">Нажмите на центральную кнопку, чтобы перейти на главный экран</string>
+ </resources>
+diff --git a/app/src/main/res/values-sc-rIT/strings.xml b/app/src/main/res/values-sc-rIT/strings.xml
+index 0b0ac80..1c2e833 100644
+--- a/app/src/main/res/values-sc-rIT/strings.xml
++++ b/app/src/main/res/values-sc-rIT/strings.xml
+@@ -27,7 +27,6 @@
+     <string name="setup_location">Servìtzios de positzione</string>
+     <string name="update_recovery_title">Atualizatzione de recùperu de Lineage</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Funtziones LineageOS</string>
+     <string name="services_pp_explanation">Custos servìtzios funtzionant pro chi potzas crèschere is funtziones de su telèfonu. Is datos s\'ant a impreare de acordu cun sa polìtica de riservadesa de <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_help_improve_cm">Agiuda a megiorare <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve CyanogenMod">%1$s</xliff:g> imbiende in automàticu is datos diagnòsticos e de consumu a s\'iscuadra de isvilupu de LineageOS. Custas infomatziones non si podent impreare pro t\'identificare, ma donant una manu a is iscuadras chi traballant subra de cosas che a sa durada de sa bateria, su rendimentu de is aplicatziones e funtziones noas de <xliff:g id="name" example="CyanogenMod">%2$s</xliff:g>.</string>
+diff --git a/app/src/main/res/values-sk/strings.xml b/app/src/main/res/values-sk/strings.xml
+index c4348bb..919eb86 100644
+--- a/app/src/main/res/values-sk/strings.xml
++++ b/app/src/main/res/values-sk/strings.xml
+@@ -30,7 +30,6 @@
+     <string name="update_recovery_description">Aktualizovať Lineage recovery pri prvom spustení po každej aktualizácii</string>
+     <string name="update_recovery_warning">Oddiel recovery bude aktualizovaný ihneď potom, ako dokončíte nastavenie. Vypnite túto funkciu, ak si prajete ponechať oddiel nezmenený.</string>
+     <string name="update_recovery_setting">Aktualizovať Lineage recovery spoločne s OS</string>
+-    <string name="setup_services">LineageOS funkcie</string>
+     <string name="services_help_improve_cm">Pomôžte vylepšiť <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_os_nav_keys_label"><b>Používajte navigačné tlačidlá na obrazovke</b> namiesto hardvérových tlačidiel.</string>
+ </resources>
+diff --git a/app/src/main/res/values-sl/strings.xml b/app/src/main/res/values-sl/strings.xml
+index 149febb..89e244a 100644
+--- a/app/src/main/res/values-sl/strings.xml
++++ b/app/src/main/res/values-sl/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">Obnovitev bo posodobljena takoj, ko zaključite namestitev. Če jo želite ohraniti nedotaknjeno, onemogočite to funkcijo.</string>
+     <string name="update_recovery_setting">Posodobi obnovitev Lineage poleg OS-a</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS funkcije</string>
+     <string name="services_pp_explanation">Te storitve služijo vam za razširitev zmogljivosti vaše naprave. Podatki bodo uporabljeni v skladu z <xliff:g id="name" example="LineageOS">%1$s</xliff:g>-ovo politiko zasebnosti.</string>
+     <string name="services_find_privacy_policy">Politiko zasebnosti lahko preberete na drugi napravi z obiskom:</string>
+     <string name="services_help_improve_cm">Pomagajte izboljšati <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">Svetla</string>
+     <string name="pure_black_theme">Uporabi popolnima črno ozadje</string>
+     <string name="theme_preview">Predogled teme</string>
+-    <string name="swipe_up_to_go_home">Potegnite gor za domov</string>
+     <string name="tap_home_to_go_home">Tapnite sredinsko navigacijsko ikono za domov</string>
+     <string name="press_center_to_go_home">Pritisnite sredinski gumb za domov</string>
+ </resources>
+diff --git a/app/src/main/res/values-sq/strings.xml b/app/src/main/res/values-sq/strings.xml
+index 25420d6..0198096 100644
+--- a/app/src/main/res/values-sq/strings.xml
++++ b/app/src/main/res/values-sq/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Rikuperimi do të përditësohet sapo të keni mbaruar konfigurimin. Nëse dëshironi ta mbani të paprekur, mbylleni këtë veçori.</string>
+     <string name="update_recovery_setting">Përditësoni rikuperimin Lineage krahas OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Funksionet e LineageOS</string>
+     <string name="services_pp_explanation">Këto shërbime punojnë për ju për të zgjeruar aftësitë e pajisjes tuaj. Të dhënat do të përdoren në përputhje me <xliff:g id="name" example="LineageOS">%1$s</xliff:g> politikës së privatësisë</string>
+     <string name="services_help_improve_cm">Ndihmo në përmirësimin e <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label">&lt;xliff:g id=\"name\" example=\"Ndihmoni në përmirësimin e LineageOS&gt;%1$s&lt;/xliff:g&gt; duke dërguar automatikisht të dhënat diagnostikuese dhe të përdorimit te &lt;xliff:g id=\"name\" example=\"LineageOS\"&gt;%2$s&lt;/xliff:g&gt;. Ky informacion nuk mund të përdoret për të të identifikuar ty dhe u jep ndihmë ekipeve që punojnë për gjëra të tilla si jetëgjatësia e baterisë, performanca e aplikacionit dhe të reja &lt;xliff:g id=\"name\" example=\"LineageOS\"&gt;%3$s&lt;/xliff:g&gt; veçoritë.</string>
+diff --git a/app/src/main/res/values-sr/strings.xml b/app/src/main/res/values-sr/strings.xml
+index 9c6bdee..1b2163c 100644
+--- a/app/src/main/res/values-sr/strings.xml
++++ b/app/src/main/res/values-sr/strings.xml
+@@ -24,7 +24,6 @@
+     <string name="setup_current_time">Тренутно време</string>
+     <string name="setup_location">Услуге локације</string>
+     <string name="location_access_summary"><b>Дозвољава апликацијама које су затражиле дозволу</b> да користе информације о вашој локацији. Ово може обухватати садашње и прошле локације.</string>
+-    <string name="setup_services">Функције LineageOS-а</string>
+     <string name="services_help_improve_cm">Помозите нам да побољшамо <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_os_nav_keys_label"><b>Користите навигациону дугмад на екрану</b> уместо хардверску.</string>
+ </resources>
+diff --git a/app/src/main/res/values-sv/strings.xml b/app/src/main/res/values-sv/strings.xml
+index fc7e9b8..f15f7a1 100644
+--- a/app/src/main/res/values-sv/strings.xml
++++ b/app/src/main/res/values-sv/strings.xml
+@@ -26,7 +26,6 @@
+     <string name="setup_location">Platstjänster</string>
+     <string name="location_access_summary"><b>Tillåt appar som du gett tillåtelse</b> att använda din platsinformation. Detta inkluderar din nuvarande plats och tidigare platser.</string>
+     <string name="location_agps_access_summary">Ladda ner satellitdata från internet när Plats är på som avsevärt kan förbättra GPS:ens startprestanda.</string>
+-    <string name="setup_services">LineageOS funktioner</string>
+     <string name="services_os_nav_keys_label"><b>Använder styrtangenter på skärmen</b> i stället för fysiska knappar.</string>
+     <string name="setup_navigation">Navigering</string>
+     <string name="navigation_summary">Välj önskad navigeringsmetod</string>
+diff --git a/app/src/main/res/values-ta/strings.xml b/app/src/main/res/values-ta/strings.xml
+index a8333da..5707341 100644
+--- a/app/src/main/res/values-ta/strings.xml
++++ b/app/src/main/res/values-ta/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">நீர் அமைப்பை முடித்தவுடனே மீட்டெடுப்பு புதுப்பிக்கப்படும். அப்படியே வைக்க வேண்டுமானால், இச்சிறப்பியலை முடக்குக.</string>
+     <string name="update_recovery_setting">OS உடன் இணைந்து Lineage மீட்டெடுப்பைப் புதுப்பிக்க</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS சிறப்பியல்புகள்</string>
+     <string name="services_pp_explanation">உமது கருவியின் திறன்களை விரிவாக்க இப்பணிவிடைகள் உமக்காக வேலை செய்கின்றன. <xliff:g id="name" example="LineageOS">%1$s</xliff:g> இன் தனியுரிமைக் கொள்கையின்படி தரவு பயன்படுத்தப்படும்.</string>
+     <string name="services_help_improve_cm"><xliff:g id="name" example="LineageOS">%s</xliff:g> ஐ மேம்படுத்த உதவுக</string>
+     <string name="services_metrics_label">தன்னியக்கமாகப் பகுப்பாய்வும், பயன்பாட்டுத் தரவையும்  <xliff:g id="name" example="LineageOS">%2$s</xliff:g> இற்கு அனுப்புவதன் மூலம் <xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g>. இத்தகவலால் உம்மை அடையாளங் காணப்பயன்படுத்த முடியாது. மேலும், மின்கல வாழ்நாள், செயலிச் செயற்திறன், புதிய <xliff:g id="name" example="LineageOS">%3$s</xliff:g> சிறப்பியல்புகள் போன்றவற்றில் பணிபுரியும் குழுக்களுக்கு இஃது உதவும்.</string>
+diff --git a/app/src/main/res/values-th/strings.xml b/app/src/main/res/values-th/strings.xml
+index d373dd1..ce68815 100644
+--- a/app/src/main/res/values-th/strings.xml
++++ b/app/src/main/res/values-th/strings.xml
+@@ -26,7 +26,6 @@
+     <string name="setup_location">บริการตำแหน่งที่ตั้ง</string>
+     <string name="location_access_summary"><b>อนุญาตให้แอปที่ขออนุญาต</b> ใช้ข้อมูลตำแหน่งที่ตั้งของคุณ ซึ่งอาจรวมถึงตำแหน่งที่ตั้งปัจจุบันและที่ผ่านมา</string>
+     <string name="update_recovery_title">อัปเดตรุ่น Lineage Recovery</string>
+-    <string name="setup_services">คุณสมบัติ LineageOS</string>
+     <string name="services_help_improve_cm">ช่วยปรับปรุง <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_os_nav_keys_label"><b>ใช้แถบนำทาง</b> แทนการใช้ปุ่มบนอุปกรณ์</string>
+ </resources>
+diff --git a/app/src/main/res/values-tr/strings.xml b/app/src/main/res/values-tr/strings.xml
+index 05ec5ec..1c2c899 100644
+--- a/app/src/main/res/values-tr/strings.xml
++++ b/app/src/main/res/values-tr/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">Kurulum tamamlanır tamamlanmaz kurtarma modu güncellenecektir. Olduğu gibi kalmasını istiyorsanız, bu özelliği devre dışı bırakın.</string>
+     <string name="update_recovery_setting">İşletim Sistemi ile birlikte Lineage Kurtarma Modunu güncelleyin</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS özellikleri</string>
+     <string name="services_pp_explanation">Bu hizmetler, cihazınızın özelliklerini genişletmeniz için çalışır. Veri <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'un gizlilik politikası ile kullanılacaktır.</string>
+     <string name="services_help_improve_cm"><xliff:g id="name" example="LineageOS">%s</xliff:g>\'u geliştirmeye yardımcı olun</string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> teşhis ve kullanım verilerini otomatik olarak <xliff:g id="name" example="LineageOS">%2$s</xliff:g>\'a gönderir. Bu bilgiler kimliğinizi belirlemek için kullanılamaz ve pil ömrü, uygulama performansı ve yeni <xliff:g id="name" example="LineageOS">%3$s</xliff:g> özellikler gibi konularda çalışan ekiplere yardımcı olur.</string>
+diff --git a/app/src/main/res/values-ug/strings.xml b/app/src/main/res/values-ug/strings.xml
+index 981d781..632f8ee 100644
+--- a/app/src/main/res/values-ug/strings.xml
++++ b/app/src/main/res/values-ug/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">ئەسلىگە كەلتۈرۈشنى تەڭشەش تاماملانغان ھامان يېڭىلايدۇ. ئەگەر ئۇنى ساقلاپ قالماقچى بولسىڭىز، بۇ ئىقتىدارنى چەكلەڭ.</string>
+     <string name="update_recovery_setting">Lineage يېڭىلاشنى مەشغۇلات سىستېمىسى بىلەن بىللە يېڭىلايدۇ</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS ئىقتىدارلىرى</string>
+     <string name="services_pp_explanation">بۇ مۇلازىمەتلەر ئۈسكۈنىڭىزنىڭ ئىقتىدارىنى كېڭەيتىش ئۈچۈن خىزمەت قىلىدۇ. سانلىق مەلۇمات <xliff:g id="name" example="LineageOS">%1$s</xliff:g> نىڭ شەخسىيەت تۈزۈمىگە ئاساسەن ئىشلىتىلىدۇ.</string>
+     <string name="services_find_privacy_policy">باشقا ئۈسكۈنىدە تۆۋەندىكى ئۇلانمىنى زىيارەت قىلىپ شەخسىيەت تۈزۈمىنى ئوقۇيالايسىز:</string>
+     <string name="services_help_improve_cm"><xliff:g id="name" example="LineageOS">%s</xliff:g> نى ياخشىلاشقا ياردەملىشىڭ</string>
+@@ -77,7 +76,6 @@
+     <string name="light">يورۇق</string>
+     <string name="pure_black_theme">ساپ قارا تەگلىك ئىشلەت</string>
+     <string name="theme_preview">ئۆرنەك ئالدىن كۆزىتىش</string>
+-    <string name="swipe_up_to_go_home">ئۈستىگە سىيرىلسا باش ئېكرانغا قايتىدۇ</string>
+     <string name="tap_home_to_go_home">ئوتتۇرىدىكى يولباشچى سىنبەلگە چېكىلسە باش ئېكرانغا قايتىدۇ</string>
+     <string name="press_center_to_go_home">ئوتتۇرىدىكى توپچە چېكىلسە باش ئېكرانغا قايتىدۇ</string>
+ </resources>
+diff --git a/app/src/main/res/values-uk/strings.xml b/app/src/main/res/values-uk/strings.xml
+index 30177e3..ad54760 100644
+--- a/app/src/main/res/values-uk/strings.xml
++++ b/app/src/main/res/values-uk/strings.xml
+@@ -31,7 +31,6 @@
+     <string name="update_recovery_warning">Режим відновлення оновиться, щойно ви завершите налаштування. Якщо ви хочете зберегти наявний режим оновлення, вимкніть цю функцію.</string>
+     <string name="update_recovery_setting">Оновлювати режим відновлення Lineage разом з ОС</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Функції LineageOS</string>
+     <string name="services_pp_explanation">Ці служби працюють задля розширення підтримки вашого пристрою. Використання даних обмежується політикою приватності <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Допомогти поліпшити LineageOS">%1$s</xliff:g>, дозволивши надсилання діагностичних даних у <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Відстежити вас за ними неможливо; вони допоможуть удосконалити автономність, швидкодію та нові можливості <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
+     <string name="services_os_nav_keys_label"><b>Використовувати навігаційні кнопки на екрані
+diff --git a/app/src/main/res/values-vi/strings.xml b/app/src/main/res/values-vi/strings.xml
+index 5ed8a56..981ebf7 100644
+--- a/app/src/main/res/values-vi/strings.xml
++++ b/app/src/main/res/values-vi/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">Recovery sẽ được cập nhật sau khi bạn hoàn thành cài đặt. Nếu bạn muốn giữ nguyên, hãy tắt tính năng này.</string>
+     <string name="update_recovery_setting">Cập nhật Lineage Recovery song song với hệ điều hành</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">Các tính năng LineageOS</string>
+     <string name="services_pp_explanation">Các dịch vụ này giúp bạn mở rộng khả năng của thiết bị. Dữ liệu sẽ được sử dụng theo chính sách bảo mật của <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Bạn có thể đọc chính sách quyền riêng tư trên thiết bị khác bằng cách truy cập:</string>
+     <string name="services_help_improve_cm">Giúp cải thiện <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">Sáng</string>
+     <string name="pure_black_theme">Sử dụng nền đen tuyền</string>
+     <string name="theme_preview">Xem trước chủ đề</string>
+-    <string name="swipe_up_to_go_home">Vuốt lên để về màn hình chính</string>
+     <string name="tap_home_to_go_home">Chạm vào biểu tượng điều hướng ở giữa để về màn hình chính</string>
+     <string name="press_center_to_go_home">Nhấn nút giữa để quay về màn hình chính</string>
+ </resources>
+diff --git a/app/src/main/res/values-zh-rCN/strings.xml b/app/src/main/res/values-zh-rCN/strings.xml
+index b701b8c..667957e 100644
+--- a/app/src/main/res/values-zh-rCN/strings.xml
++++ b/app/src/main/res/values-zh-rCN/strings.xml
+@@ -56,7 +56,6 @@
+     <string name="update_recovery_warning">恢复程序将在完成安装后立即更新。若要保持恢复程序不变，请禁用此功能。</string>
+     <string name="update_recovery_setting">与操作系统一起更新 Lineage 恢复</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS 功能</string>
+     <string name="services_pp_explanation">这些服务可帮助您扩展设备的功能。 数据将按照 <xliff:g id="name" example="LineageOS">%1$s</xliff:g>的隐私政策进行使用。</string>
+     <string name="services_find_privacy_policy">您可以访问以下链接，在其他设备上阅读隐私政策：</string>
+     <string name="services_help_improve_cm">帮助改进 <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+@@ -77,7 +76,6 @@
+     <string name="light">浅色</string>
+     <string name="pure_black_theme">使用纯黑背景</string>
+     <string name="theme_preview">主题预览</string>
+-    <string name="swipe_up_to_go_home">向上滑动即可转到主屏幕</string>
+     <string name="tap_home_to_go_home">点击中间的导航图标返回首页</string>
+     <string name="press_center_to_go_home">按下中间按钮返回主页</string>
+ </resources>
+diff --git a/app/src/main/res/values-zh-rTW/strings.xml b/app/src/main/res/values-zh-rTW/strings.xml
+index 24463cd..573304e 100644
+--- a/app/src/main/res/values-zh-rTW/strings.xml
++++ b/app/src/main/res/values-zh-rTW/strings.xml
+@@ -36,7 +36,6 @@
+     <string name="update_recovery_warning">一旦安裝完成，Recovery 就會更新。如果您希望保持原樣，請停用此功能。</string>
+     <string name="update_recovery_setting">與系統一起更新 Lineage Recovery</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+-    <string name="setup_services">LineageOS 功能</string>
+     <string name="services_pp_explanation">這些服務可協助您強化裝置的功能。資料將會根據 <xliff:g id="name" example="LineageOS">%1$s</xliff:g> 的隱私權政策使用。</string>
+     <string name="services_help_improve_cm">協助改善 <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> 經由傳送錯誤報告及使用資料給 <xliff:g id="name" example="LineageOS">%2$s</xliff:g>，這些資料不會用於識別您的身分，而是用於幫助團隊改善電池壽命、應用程式效能與新的 <xliff:g id="name" example="LineageOS">%3$s</xliff:g> 功能。</string>
 diff --git a/app/src/main/res/values/dimens.xml b/app/src/main/res/values/dimens.xml
 index a264d61..3a8db69 100644
 --- a/app/src/main/res/values/dimens.xml
@@ -5069,7 +6009,7 @@ index a264d61..3a8db69 100644
 +    <dimen name="etesian_welcome_logo">160dp</dimen>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index ed0a970..89705a9 100644
+index ed0a970..1ff1650 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -6,7 +6,7 @@
@@ -5081,13 +6021,27 @@ index ed0a970..89705a9 100644
  
      <string name="lineage_wizard_script_uri" translatable="false">android.resource://org.lineageos.setupwizard/raw/lineage_wizard_script</string>
      <string name="lineage_wizard_script_user_uri" translatable="false">android.resource://org.lineageos.setupwizard/raw/lineage_wizard_script_user</string>
-@@ -115,4 +115,9 @@
-     <string name="swipe_up_to_go_home">Swipe up to go home</string>
+@@ -84,7 +84,7 @@
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+ 
+     <!-- LineageOS features page -->
+-    <string name="setup_services">LineageOS features</string>
++    <string name="setup_services">Etesian features</string>
+     <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
+     <string name="services_find_privacy_policy">You can read the privacy policy on another device by visiting:</string>
+     <string name="services_privacy_policy_uri" translatable="false"><b>https://lineageos.org/legal</b></string>
+@@ -112,7 +112,13 @@
+     <string name="theme_preview">Theme preview</string>
+ 
+     <!-- Finish Screen -->
+-    <string name="swipe_up_to_go_home">Swipe up to go home</string>
++    <string name="swipe_up_to_go_home">Swipe in from an edge to go home</string>
      <string name="tap_home_to_go_home">Tap the center nav icon to go home</string>
      <string name="press_center_to_go_home">Press the center button to go home</string>
 +    <!-- Etesian -->
 +    <string name="etesian_gestures">Gestures</string>
 +    <string name="etesian_gestures_summary">Etesian is used with swipes, as on the Nokia N9. Swipe in from the left, right or bottom edge to leave an app for the home screen, where it keeps running. Swipe down from the top to close it. Change what each edge does in Settings, Home screen and gestures.</string>
++    <string name="etesian_no_metrics">Etesian collects no usage data.</string>
 +    <string name="etesian_toolbar">Show the toolbar</string>
 +    <string name="etesian_welcome_built_on">Built on LineageOS</string>
  </resources>
