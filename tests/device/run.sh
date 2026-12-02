@@ -44,4 +44,5 @@ for t in ${@:-tests/*.sh}; do [ -f "$t" ] || t=tests/$t.sh; echo "== $(basename 
     echo "$_us0" | grep '^etesian_extra_' | while IFS== read -r k v; do sh_ settings put secure "$k" "$v"; done
     pref_switch home Widgets "$(echo "$_us0" | sed -n 's/^widgets=//p')" >/dev/null; home; }
 done
+sh_ input keyevent SLEEP   # leave it locked like a user's phone: burn-in, and standby bugs only show locked
 echo "passed $PASS, failed $FAIL"; [ $FAIL -eq 0 ]
