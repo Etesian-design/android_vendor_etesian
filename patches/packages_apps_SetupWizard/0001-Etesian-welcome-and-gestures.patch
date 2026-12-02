@@ -1,8 +1,20 @@
+diff --git a/app/Android.bp b/app/Android.bp
+index 636155a..570a6e5 100644
+--- a/app/Android.bp
++++ b/app/Android.bp
+@@ -32,6 +32,7 @@ android_app {
+         "SystemUISharedLib",
+         "zxing-core",
+         "org.lineageos.platform.internal",
++        "etesian-toolbar",
+     ],
+ 
+     libs: ["telephony-common"],
 diff --git a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
-index 9c3e5ef..0251c24 100644
+index 9c3e5ef..0ae7f69 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
 +++ b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
-@@ -13,7 +13,14 @@ import android.os.Bundle
+@@ -13,7 +13,15 @@ import android.os.Bundle
  import android.text.TextUtils
  import android.util.Log
  import android.view.View
@@ -13,11 +25,12 @@ index 9c3e5ef..0251c24 100644
 +import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 +import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 +import android.widget.FrameLayout
++import android.widget.LinearLayout
 +import android.widget.TextView
  import androidx.activity.OnBackPressedCallback
  import androidx.activity.result.ActivityResult
  import androidx.activity.result.ActivityResultLauncher
-@@ -54,6 +61,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -54,6 +62,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
          if (installFooterBar && template.hasFooterBar) {
              setupFooterBar()
          }
@@ -25,7 +38,7 @@ index 9c3e5ef..0251c24 100644
          onBackPressedDispatcher.addCallback(
              this,
              object : OnBackPressedCallback(true) {
-@@ -80,6 +88,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -80,6 +89,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
      }
  
      override fun onResume() {
@@ -33,7 +46,7 @@ index 9c3e5ef..0251c24 100644
          if (LOGV) logActivityState("onResume")
          super.onResume()
      }
-@@ -160,8 +169,59 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -160,8 +170,76 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
          }
      }
  
@@ -46,9 +59,14 @@ index 9c3e5ef..0251c24 100644
 +     * as Restore) keep their buttons; there a swipe left skips.
 +     */
 +    private fun etesianCarousel() {
++        // Etesian: no toolbar in the wizard: pages move by swiping, so it would only repeat Back
++        com.bompotis.etesian.toolbar.EtesianToolbar.of(this).setHidden(true)
++            .setItems(java.util.Collections.emptyList()) { }
 +        val page = findViewById<View>(R.id.setup_wizard_layout) ?: return
 +        if (SetupWizardUtils.hasLeanback(this)) return
-+        pager = EtesianSwipePager(
++        // the finish page has its own swipe, onto the home screen
++        val finishPage = this is org.lineageos.setupwizard.FinishActivity
++        if (!finishPage) pager = EtesianSwipePager(
 +            page,
 +            canGoNext = { nextFooterButton?.isEnabled ?: true },
 +            onNext = {
@@ -61,21 +79,33 @@ index 9c3e5ef..0251c24 100644
 +            },
 +        )
 +        if (!showSkipButton) nextFooterButton?.visibility = View.GONE
++        val pad = (24 * resources.displayMetrics.density).toInt()
++        val bottom = LinearLayout(this).apply {
++            orientation = LinearLayout.VERTICAL
++            setPadding(pad, pad / 2, pad, pad)
++            // above the navigation area, which the page is drawn under
++            setOnApplyWindowInsetsListener { v, insets ->
++                val b = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
++                v.setPadding(pad, pad / 2, pad, pad / 2 + b)
++                insets
++            }
++        }
 +        swipeHint = TextView(this).apply {
 +            setText(if (isLastStep()) R.string.etesian_swipe_to_finish else R.string.etesian_swipe_to_continue)
 +            setTextAppearance(android.R.style.TextAppearance_Material_Body1)
 +            alpha = 0.7f
 +            gravity = Gravity.CENTER
-+            val pad = (24 * resources.displayMetrics.density).toInt()
-+            setPadding(pad, pad, pad, pad)
-+            // above the navigation area and Etesian's toolbar, which the page is drawn under
-+            setOnApplyWindowInsetsListener { v, insets ->
-+                val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.tappableElement()).bottom
-+                v.setPadding(pad, pad, pad, pad + b)
-+                insets
-+            }
++            setPadding(0, 0, 0, pad / 2)
 +        }
-+        addContentView(swipeHint, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
++        if (!finishPage) bottom.addView(swipeHint, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
++        EtesianSteps.position(this, intent?.action)?.let { (i, n) ->
++            bottom.addView(EtesianSteps.Dots(this, i, n), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
++        }
++        addContentView(bottom, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
++        // the page ends where the hint and dots begin, so they never cover it
++        bottom.addOnLayoutChangeListener { v, _, top, _, b, _, _, _, _ ->
++            if (page.paddingBottom != b - top) page.setPadding(page.paddingLeft, page.paddingTop, page.paddingRight, b - top)
++        }
 +        updateSwipeHint()
 +    }
 +
@@ -93,7 +123,7 @@ index 9c3e5ef..0251c24 100644
      }
  
      protected open fun onNextPressed() {
-@@ -248,9 +308,8 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -248,9 +326,8 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
          if (findViewById<View>(R.id.setup_wizard_layout) == null) {
              return
          }
@@ -105,6 +135,81 @@ index 9c3e5ef..0251c24 100644
          if (itemEntriesResId != -1) {
              template.setItems(itemEntriesResId)
          }
+diff --git a/app/src/main/java/org/lineageos/setupwizard/base/EtesianSteps.kt b/app/src/main/java/org/lineageos/setupwizard/base/EtesianSteps.kt
+new file mode 100644
+index 0000000..d1dba44
+--- /dev/null
++++ b/app/src/main/java/org/lineageos/setupwizard/base/EtesianSteps.kt
+@@ -0,0 +1,69 @@
++/*
++ * SPDX-FileCopyrightText: Etesian
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.setupwizard.base
++
++import android.content.Context
++import android.graphics.Canvas
++import android.graphics.Paint
++import android.view.View
++import org.lineageos.setupwizard.settings.LineageSettingsActivity
++import org.lineageos.setupwizard.util.SetupWizardUtils
++
++/**
++ * Etesian: the wizard's pages as carousel dots, so it is plain how many steps are left. The pages are the wizard
++ * script's (raw/lineage_wizard_script.xml) in its order, less the ones this phone skips.
++ */
++object EtesianSteps {
++    private const val P = "org.lineageos.setupwizard."
++
++    private fun pages(c: Context): List<List<String>> = listOfNotNull(
++        listOf("${P}LINEAGE_WELCOME", "${P}LINEAGE_WELCOME_LOCALE"),
++        listOf("${P}LINEAGE_LOCALE"),
++        listOf("${P}LINEAGE_NETWORK_SETUP").takeIf { SetupWizardUtils.hasWifi(c) },
++        listOf("${P}LINEAGE_SIM_MISSING").takeIf { SetupWizardUtils.hasTelephony(c) && SetupWizardUtils.simMissing(c) },
++        listOf("${P}LINEAGE_DATETIME"),
++        listOf("${P}LINEAGE_RESTORE_BACKUP"),
++        listOf("${P}LINEAGE_LOCATION_SETTINGS"),
++        listOf("${P}LINEAGE_RECOVERY_UPDATE").takeIf { SetupWizardUtils.hasRecoveryUpdater(c) },
++        listOf("${P}LINEAGE_SETTINGS").takeIf { LineageSettingsActivity.isKeyDisablerSupported(c) },
++        // fingerprint and screen lock are one step: the phone shows one or the other
++        listOf("${P}LINEAGE_BIOMETRIC_SETTINGS", "${P}LINEAGE_LOCKSCREEN_SETTINGS"),
++        listOf("${P}THEME_SETTINGS"),
++        listOf("${P}NAVIGATION_SETTINGS"),
++        listOf("${P}LINEAGE_SETUP_COMPLETE", "${P}SETUP_FINISHED"),
++    )
++
++    /** (this page's index, number of pages), or null for a page that is not one of the steps. */
++    fun position(c: Context, action: String?): Pair<Int, Int>? {
++        val all = pages(c)
++        val i = all.indexOfFirst { action in it }
++        return if (i < 0) null else i to all.size
++    }
++
++    /** A row of dots, the current one full. */
++    class Dots(context: Context, private val current: Int, private val count: Int) : View(context) {
++        private val d = context.resources.displayMetrics.density
++        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++            color = context.getColor(android.R.color.system_accent1_400)
++        }
++
++        init {
++            contentDescription = "Step ${current + 1} of $count"
++        }
++
++        override fun onMeasure(w: Int, h: Int) =
++            setMeasuredDimension(MeasureSpec.getSize(w), (12 * d).toInt())
++
++        override fun onDraw(canvas: Canvas) {
++            val gap = 14 * d
++            val x0 = (width - gap * (count - 1)) / 2
++            for (i in 0 until count) {
++                paint.alpha = if (i == current) 255 else 70
++                canvas.drawCircle(x0 + i * gap, height / 2f, (if (i == current) 3.5f else 3f) * d, paint)
++            }
++        }
++    }
++}
 diff --git a/app/src/main/java/org/lineageos/setupwizard/base/EtesianSwipePager.kt b/app/src/main/java/org/lineageos/setupwizard/base/EtesianSwipePager.kt
 new file mode 100644
 index 0000000..a74bef4
@@ -218,7 +323,7 @@ index 0000000..a74bef4
 +    })
 +}
 diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
-index 7e68e96..3cc8404 100644
+index 7e68e96..90823ad 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
 +++ b/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
 @@ -6,6 +6,7 @@
@@ -256,6 +361,15 @@ index 7e68e96..3cc8404 100644
          metricsItem.isChecked = metricsChecked
          myPageBundle.putBoolean(KEY_SEND_METRICS, metricsChecked)
      }
+@@ -100,7 +108,7 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+     }
+ 
+     companion object {
+-        private fun isKeyDisablerSupported(context: Context): Boolean {
++        fun isKeyDisablerSupported(context: Context): Boolean {
+             val hardware = LineageHardwareManager.getInstance(context)
+             return hardware.isSupported(LineageHardwareManager.FEATURE_KEY_DISABLE)
+         }
 diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt
 index d106643..3fdb839 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt
