@@ -829,10 +829,29 @@ index 92f6b29..0c18bff 100644
      <string name="list_download_progress_eta_newer"><xliff:g id="filesize_without_unit" example="12.2">%1$s</xliff:g> / <xliff:g id="filesize_without_unit" example="310 MB">%2$s</xliff:g> (<xliff:g id="eta" example="3 minutes left">%3$s</xliff:g>)</string>
      <string name="list_verifying_update">正在驗證更新</string>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index df56e15..dce977e 100644
+index df56e15..507e0e1 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -126,8 +126,10 @@
+@@ -91,7 +91,7 @@
+     <string name="menu_stream_updates_summary">Install updates while downloading. Disable to save update packages for export.</string>
+     <string name="menu_delete_update">Delete</string>
+     <string name="menu_export_update">Export update</string>
+-    <string name="menu_changelog_url" translatable="false">https://download.lineageos.org/<xliff:g id="device_name">%1$s</xliff:g>/changes</string>
++    <string name="menu_changelog_url" translatable="false">https://github.com/Etesian-design/android_vendor_etesian/releases</string>
+     <string name="menu_view_downloads">View on <xliff:g id="brand_name" example="LineageOS">%1$s</xliff:g> Downloads</string>
+     <string name="menu_metered_network_warning">Metered network warning</string>
+     <string name="menu_metered_network_warning_summary">Warn before downloading over mobile data</string>
+@@ -118,16 +118,18 @@
+     <string name="security_update">Security update</string>
+     <string name="show_changelog">Recent changes</string>
+     <string name="report_issues">Report issues</string>
+-    <string name="report_issue_url" translatable="false">https://wiki.lineageos.org/how-to/bugreport/</string>
++    <string name="report_issue_url" translatable="false">https://github.com/Etesian-design/android_vendor_etesian/issues</string>
+     <string name="header_review_updates">Review updates and recent changes on</string>
+-    <string name="header_download_url" translatable="false">download.lineageos.org</string>
++    <string name="header_download_url" translatable="false">github.com/Etesian-design</string>
+     <string name="found_bug">Found a bug? Report it with our bug report guide:</string>
+ 
      <string name="updates_zero_state_title">No updates available</string>
      <string name="updates_zero_state_description">New builds for this device will appear here when available.</string>
  
@@ -845,3 +864,12 @@ index df56e15..dce977e 100644
      <string name="list_update_size">Update size: <xliff:g id="size" example="1.34 GB">%1$s</xliff:g></string>
      <string name="list_security_update">Security update: <xliff:g id="date" example="Jan 2026">%1$s</xliff:g></string>
      <string name="list_major_android_upgrade">Major Android upgrade</string>
+@@ -174,7 +176,7 @@
+ 
+     <string name="blocked_update_dialog_title">Update blocked</string>
+     <string name="blocked_update_dialog_message">This update cannot be installed using the updater app.  Please read <xliff:g id="info_url">%1$s</xliff:g> for more information.</string>
+-    <string name="blocked_update_info_url" translatable="false">https://wiki.lineageos.org/devices/<xliff:g id="device_name">%1$s</xliff:g>/upgrade/</string>
++    <string name="blocked_update_info_url" translatable="false">https://github.com/Etesian-design/android_vendor_etesian/releases</string>
+ 
+     <string name="blocked_update_dialog_title_downgrade">Downgrade blocked</string>
+     <string name="blocked_update_dialog_message_downgrade">This update is older than the current system and cannot be installed.</string>
