@@ -524,55 +524,6 @@ index 83cc5b8e1..61afa6496 100644
  
          </com.google.android.material.appbar.MaterialToolbar>
  
-diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-night-v31/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-night-v31/colors_m3.xml
-deleted file mode 100644
-index 7e5d87af8..000000000
---- a/res/flag(com.android.documentsui.flags.use_material3)/values-night-v31/colors_m3.xml
-+++ /dev/null
-@@ -1,43 +0,0 @@
--<?xml version="1.0" encoding="utf-8"?><!-- Copyright (C) 2024 The Android Open Source Project
--
--     Licensed under the Apache License, Version 2.0 (the "License");
--     you may not use this file except in compliance with the License.
--     You may obtain a copy of the License at
--
--          http://www.apache.org/licenses/LICENSE-2.0
--
--     Unless required by applicable law or agreed to in writing, software
--     distributed under the License is distributed on an "AS IS" BASIS,
--     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
--     See the License for the specific language governing permissions and
--     limitations under the License.
---->
--
--<resources>
--  <!-- ?attr/colorSurfaceContainer -->
--  <color name="app_background_color_m3">@color/m3_ref_palette_dynamic_neutral_variant12</color>
--  <!-- ?attr/colorPrimary -->
--  <color name="primary_m3">@android:color/system_accent1_200</color>
--  <!-- ?attr/colorSurfaceContainerHigh -->
--  <color name="color_surface_header_m3">@color/m3_ref_palette_dynamic_neutral_variant17</color>
--
--  <!-- All drag drop badge colors, we can only use system color tokens because there's no theme
--       context inside the view.
--  -->
--  <!-- ?attr/colorTertiary -->
--  <color name="drag_file_counter_background">@android:color/system_accent3_200</color>
--  <!-- ?attr/colorOnTertiary -->
--  <color name="drag_file_counter_text_color">@android:color/system_accent3_800</color>
--  <!-- ?attr/colorSurfaceDim -->
--  <color name="item_drag_shadow_background_m3">@color/m3_ref_palette_dynamic_neutral_variant6</color>
--  <!-- ?attr/colorSurfaceContainerLowest -->
--  <color name="drag_mime_icon_wrapper_background">
--    @color/m3_ref_palette_dynamic_neutral_variant4
--  </color>
--  <!-- ?attr/colorOnSurface -->
--  <color name="drag_content_text_color">@android:color/system_neutral1_100</color>
--  <!-- ?attr/colorOnError -->
--  <color name="drop_icon_reject_symbol_color">@color/m3_ref_palette_error20</color>
--  <!-- ?attr/colorError -->
--  <color name="drop_icon_reject_container_background">@color/m3_ref_palette_error80</color>
--</resources>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml
 index 412ec9655..43d1ef0d6 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml
@@ -627,42 +578,6 @@ index 412ec9655..43d1ef0d6 100644
 +  <color name="drag_mime_icon_wrapper_background">#1E1E1E</color>
 +  <color name="drag_content_text_color">#FFFFFF</color>
  </resources>
-diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-night/themes_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-night/themes_m3.xml
-deleted file mode 100644
-index 57baf9d56..000000000
---- a/res/flag(com.android.documentsui.flags.use_material3)/values-night/themes_m3.xml
-+++ /dev/null
-@@ -1,30 +0,0 @@
--<?xml version="1.0" encoding="utf-8"?>
--<!-- Copyright (C) 2024 The Android Open Source Project
--
--     Licensed under the Apache License, Version 2.0 (the "License");
--     you may not use this file except in compliance with the License.
--     You may obtain a copy of the License at
--
--          http://www.apache.org/licenses/LICENSE-2.0
--
--     Unless required by applicable law or agreed to in writing, software
--     distributed under the License is distributed on an "AS IS" BASIS,
--     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
--     See the License for the specific language governing permissions and
--     limitations under the License.
---->
--
--<resources xmlns:android="http://schemas.android.com/apk/res/android">
--    <style name="DocumentsThemeM3" parent="@android:style/Theme.DeviceDefault.DocumentsUI">
--
--        <!-- these system bar colors are required for SDK 30 -->
--        <item name="android:statusBarColor">@color/app_background_color_m3</item>
--        <item name="android:navigationBarColor">@color/app_background_color_m3</item>
--
--        <item name="android:windowLightStatusBar">false</item>
--        <item name="android:windowLightNavigationBar">false</item>
--        <item name="android:windowNoTitle">true</item>
--        <item name="android:windowSoftInputMode">stateUnspecified|adjustUnspecified</item>
--
--    </style>
--</resources>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-v31/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-v31/colors_m3.xml
 index 649d1703c..d16c4c2c7 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/values-v31/colors_m3.xml
@@ -988,105 +903,6 @@ index 77494a29c..2a47fbefc 100644
  
          </LinearLayout>
  
-diff --git a/res/values-night-v31/colors.xml b/res/values-night-v31/colors.xml
-deleted file mode 100644
-index c5e4f6d90..000000000
---- a/res/values-night-v31/colors.xml
-+++ /dev/null
-@@ -1,50 +0,0 @@
--<?xml version="1.0" encoding="utf-8"?><!-- Copyright (C) 2013 The Android Open Source Project
--
--     Licensed under the Apache License, Version 2.0 (the "License");
--     you may not use this file except in compliance with the License.
--     You may obtain a copy of the License at
--
--          http://www.apache.org/licenses/LICENSE-2.0
--
--     Unless required by applicable law or agreed to in writing, software
--     distributed under the License is distributed on an "AS IS" BASIS,
--     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
--     See the License for the specific language governing permissions and
--     limitations under the License.
---->
--
--<resources>
--  <color name="tab_selected_text_color">@android:color/black</color>
--  <color name="work_profile_button_stroke_color">
--    @*android:color/system_accent1_200
--  </color> <!-- accent 200 -->
--  <color name="empty_state_text_color">@*android:color/system_neutral1_100
--  </color>
--  <!-- neutral 100 -->
--  <color name="empty_state_message_text_color">
--    @*android:color/system_neutral2_200
--  </color>
--  <!-- neutral variant 200 -->
--  <color name="tab_unselected_text_color">@*android:color/system_neutral2_200
--  </color>
--  <!-- neutral variant 200 -->
--  <color name="profile_tab_default_color">@*android:color/system_neutral1_800
--  </color>
--  <!-- neutral 800 -->
--  <color name="profile_tab_selected_color">@*android:color/system_neutral2_100
--  </color>
--  <!-- neutral variant 100 -->
--  <color name="fragment_pick_inactive_button_color">
--    @*android:color/system_neutral1_800
--  </color>
--  <!-- neutral 100 -->
--  <color name="fragment_pick_inactive_text_color">
--    @*android:color/system_neutral1_600
--  </color>
--  <!-- neutral 600 -->
--  <color name="fragment_pick_active_button_color">
--    @*android:color/system_neutral2_100
--  </color>
--  <!-- neutral variant 100 -->
--  <color name="fragment_pick_active_text_color">@android:color/black</color>
--</resources>
-diff --git a/res/values-night-v31/styles.xml b/res/values-night-v31/styles.xml
-deleted file mode 100644
-index 0bbda8997..000000000
---- a/res/values-night-v31/styles.xml
-+++ /dev/null
-@@ -1,37 +0,0 @@
--<?xml version="1.0" encoding="utf-8"?>
--<!--
--  ~ Copyright (C) 2021 The Android Open Source Project
--  ~
--  ~ Licensed under the Apache License, Version 2.0 (the "License");
--  ~ you may not use this file except in compliance with the License.
--  ~ You may obtain a copy of the License at
--  ~
--  ~      http://www.apache.org/licenses/LICENSE-2.0
--  ~
--  ~ Unless required by applicable law or agreed to in writing, software
--  ~ distributed under the License is distributed on an "AS IS" BASIS,
--  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
--  ~ See the License for the specific language governing permissions and
--  ~ limitations under the License.
--  -->
--
--<resources>
--    <!--
--    <style name="ActionBarTheme" parent="@style/ActionBarThemeCommon">
--        <item name="android:actionMenuTextColor">@*android:color/accent_device_default_dark</item>
--    </style>
--    -->
--
--    <style name="TabTextAppearance" parent="@android:style/TextAppearance.Material.Medium">
--        <item name="android:textSize">14sp</item>
--        <item name="fontFamily">@string/config_fontFamilyMedium</item>
--        <item name="android:textColor">?android:attr/colorAccent</item>
--    </style>
--
--    <style name="EmptyStateButton" parent="@style/Widget.MaterialComponents.Button.OutlinedButton">
--        <item name="android:backgroundTint">@android:color/transparent</item>
--        <item name="android:textColor">@*android:color/system_neutral1_100</item>
--        <item name="android:textAllCaps">false</item>
--        <item name="android:textAppearance">@style/EmptyStateButtonTextAppearance</item>
--    </style>
--</resources>
 diff --git a/res/values-night/colors.xml b/res/values-night/colors.xml
 index 9874d8a4c..8df9a5e1a 100644
 --- a/res/values-night/colors.xml
@@ -1150,60 +966,6 @@ index 9874d8a4c..8df9a5e1a 100644
 -
 -    <color name="search_chip_text_selected_color">@android:color/black</color>
  </resources>
-diff --git a/res/values-night/themes.xml b/res/values-night/themes.xml
-deleted file mode 100644
-index 566cd18dd..000000000
---- a/res/values-night/themes.xml
-+++ /dev/null
-@@ -1,48 +0,0 @@
--<?xml version="1.0" encoding="utf-8"?>
--<!-- Copyright (C) 2013 The Android Open Source Project
--
--     Licensed under the Apache License, Version 2.0 (the "License");
--     you may not use this file except in compliance with the License.
--     You may obtain a copy of the License at
--
--          http://www.apache.org/licenses/LICENSE-2.0
--
--     Unless required by applicable law or agreed to in writing, software
--     distributed under the License is distributed on an "AS IS" BASIS,
--     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
--     See the License for the specific language governing permissions and
--     limitations under the License.
---->
--
--<resources xmlns:android="http://schemas.android.com/apk/res/android">
--    <style name="LauncherTheme" parent="DocumentsTheme">
--        <item name="android:windowBackground">@drawable/launcher_screen_night</item>
--        <item name="colorSearchBarBackground">@color/search_bar_background_dark</item>
--    </style>
--    <style name="DocumentsTheme" parent="@android:style/Theme.DeviceDefault.DocumentsUI">
--
--        <!-- Toolbar -->
--        <item name="android:actionModeBackground">?android:attr/colorBackground</item>
--        <item name="android:actionBarSize">@dimen/action_bar_size</item>
--
--        <!-- Color section -->
--        <item name="android:colorAccent">@color/primary</item>
--        <item name="android:colorBackground">@color/app_background_color</item>
--        <item name="android:colorBackgroundFloating">@color/background_floating</item>
--        <item name="android:colorControlHighlight">@color/ripple_material_dark</item>
--        <item name="android:colorControlActivated">@color/primary</item>
--        <item name="android:colorPrimary">@color/primary</item>
--        <item name="android:colorSecondary">@color/secondary</item>
--        <item name="android:strokeColor">@color/hairline</item>
--
--        <!-- System | Widget section -->
--        <item name="android:listDivider">@drawable/list_divider</item>
--        <item name="android:statusBarColor">?android:attr/colorBackground</item>
--        <item name="android:windowBackground">?android:attr/colorBackground</item>
--        <item name="android:windowLightStatusBar">false</item>
--        <item name="android:windowLightNavigationBar">false</item>
--        <item name="android:windowNoTitle">true</item>
--        <item name="android:windowSoftInputMode">stateUnspecified|adjustUnspecified</item>
--
--    </style>
--</resources>
 diff --git a/res/values-v31/colors.xml b/res/values-v31/colors.xml
 index 72de6e574..ebea1d08b 100644
 --- a/res/values-v31/colors.xml
@@ -1714,10 +1476,10 @@ index 36641c8e4..cb82c4cd9 100644
              Menus.setEnabledAndVisible(list, mState.derivedMode != State.MODE_LIST);
 diff --git a/src/com/android/documentsui/N9Squircle.java b/src/com/android/documentsui/N9Squircle.java
 new file mode 100644
-index 000000000..47ffcf875
+index 000000000..80d9d567c
 --- /dev/null
 +++ b/src/com/android/documentsui/N9Squircle.java
-@@ -0,0 +1,276 @@
+@@ -0,0 +1,298 @@
 +/*
 + * Copyright (C) 2026 The LineageOS Project
 + *
@@ -1931,11 +1693,33 @@ index 000000000..47ffcf875
 +        card.addView(bg, 0, new ViewGroup.LayoutParams(
 +                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 +        clip(card);
++        TILES.put(thumb, card);
 +        if (thumb instanceof ShapeableImageView) {
 +            // The squircle clip shapes the thumbnail; drop its own rounded corners.
 +            ((ShapeableImageView) thumb).setShapeAppearanceModel(
 +                    ShapeAppearanceModel.builder().build());
 +        }
++    }
++
++    private static final java.util.WeakHashMap<ImageView, MaterialCardView> TILES = new java.util.WeakHashMap<>();
++
++    /**
++     * A thumbnail is the user's own picture: it shows square and edge to edge, as in the Gallery, never cut into a
++     * squircle or padded inside a tile (2026-12-02). Only file-type icons, which are ours, sit in the squircle tile.
++     */
++    public static void photo(ImageView thumb, boolean shown) {
++        final MaterialCardView card = TILES.get(thumb);
++        if (card == null) return;
++        card.setOutlineProvider(shown ? ViewOutlineProvider.BOUNDS : OUTLINE);
++        card.setClipToOutline(true);
++        card.invalidateOutline();
++        if (card.getChildCount() > 0 && !(card.getChildAt(0) instanceof ImageView)) {
++            card.getChildAt(0).setVisibility(shown ? View.INVISIBLE : View.VISIBLE);
++        }
++        card.setContentPadding(0, 0, 0, 0);
++        thumb.setPadding(0, 0, 0, 0);
++        thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
++        if (thumb instanceof ShapeableImageView && shown) ((ShapeableImageView) thumb).setStrokeWidth(0);
 +    }
 +
 +    /** A squircle filled with a colour and edged with a hairline. */
@@ -2330,6 +2114,40 @@ index 01397fc86..dc808ee82 100644
          mIconBadge = (ImageView) itemView.findViewById(getRes(R.id.icon_profile_badge));
          mPreviewIcon = itemView.findViewById(getRes(R.id.preview_icon));
          mIconHelper = iconHelper;
+diff --git a/src/com/android/documentsui/dirlist/IconHelper.java b/src/com/android/documentsui/dirlist/IconHelper.java
+index ceea41a6a..ada71c41a 100644
+--- a/src/com/android/documentsui/dirlist/IconHelper.java
++++ b/src/com/android/documentsui/dirlist/IconHelper.java
+@@ -220,11 +220,13 @@ public class IconHelper {
+             // Add a mime icon if the thumbnail is not shown.
+             setMimeIcon(iconMime, mimeIcon);
+             hideImageView(iconThumb);
++            com.android.documentsui.N9Squircle.photo(iconThumb, false);
+         }
+         if (isUseMaterial3FlagEnabled()) {
+             ((ShapeableImageView) iconThumb)
+                     .setStrokeWidth(loadedThumbnail ? mThumbnailStrokeWidth : 0);
+         }
++        com.android.documentsui.N9Squircle.photo(iconThumb, loadedThumbnail);
+     }
+ 
+     private boolean loadThumbnail(Uri uri, UserId userId, String docAuthority, long docLastModified,
+@@ -238,6 +240,7 @@ public class IconHelper {
+                 ((ShapeableImageView) iconThumb)
+                         .setStrokeWidth(cachedThumbnail != null ? mThumbnailStrokeWidth : 0);
+             }
++            com.android.documentsui.N9Squircle.photo(iconThumb, cachedThumbnail != null);
+ 
+             boolean stale = (docLastModified > result.getLastModified());
+             if (VERBOSE) {
+@@ -261,6 +264,7 @@ public class IconHelper {
+                                 ((ShapeableImageView) iconThumb)
+                                         .setStrokeWidth(bitmap != null ? mThumbnailStrokeWidth : 0);
+                             }
++                            com.android.documentsui.N9Squircle.photo(iconThumb, bitmap != null);
+                         }, true /* addToCache */);
+ 
+                 ProviderExecutor.forAuthority(docAuthority).execute(task);
 diff --git a/src/com/android/documentsui/dirlist/ListDocumentHolder.java b/src/com/android/documentsui/dirlist/ListDocumentHolder.java
 index 17067dffb..b96baf519 100644
 --- a/src/com/android/documentsui/dirlist/ListDocumentHolder.java
