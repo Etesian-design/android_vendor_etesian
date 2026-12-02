@@ -7358,10 +7358,45 @@ index fa11ffd80b3d..8ed79a6d0836 100644
              // those timers to get reset for any reason. So, as soon as any subscriber has requested
              // the chip information, we maintain it forever by using [SharingStarted.Lazily].
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/events/PrivacyDotViewController.kt b/packages/SystemUI/src/com/android/systemui/statusbar/events/PrivacyDotViewController.kt
-index 14eb86bf8788..cd4d68988285 100644
+index 14eb86bf8788..c8541d4e0851 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/events/PrivacyDotViewController.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/events/PrivacyDotViewController.kt
-@@ -585,9 +585,61 @@ constructor(
+@@ -466,6 +466,7 @@ constructor(
+ 
+         tl = topLeft
+         tr = topRight
++        etesianWatchScreen(topLeft.context)
+         bl = bottomLeft
+         br = bottomRight
+ 
+@@ -529,6 +530,26 @@ constructor(
+         return isShadeExpandedOnThisDisplay
+     }
+ 
++    private var etesianScreenReceiver: android.content.BroadcastReceiver? = null
++
++    /**
++     * Etesian: the standby screen is a dream the launcher draws while the screen is off (not interactive); SystemUI's
++     * own doze is not running then, so its dozing state stays false. The dot hides whenever the screen is not
++     * interactive, so nothing of the status bar shows over the standby screen.
++     */
++    private fun etesianWatchScreen(ctx: android.content.Context) {
++        if (etesianScreenReceiver != null) return
++        val pm = ctx.getSystemService(android.os.PowerManager::class.java)
++        fun apply() = synchronized(lock) { nextViewState = nextViewState.copy(dozing = !pm.isInteractive) }
++        etesianScreenReceiver = object : android.content.BroadcastReceiver() {
++            override fun onReceive(c: android.content.Context, i: android.content.Intent) = apply()
++        }
++        ctx.registerReceiver(etesianScreenReceiver, android.content.IntentFilter().apply {
++            addAction(android.content.Intent.ACTION_SCREEN_OFF); addAction(android.content.Intent.ACTION_SCREEN_ON)
++        })
++        apply()
++    }
++
+     private fun scheduleUpdate() {
+         dlog("scheduleUpdate: ")
+ 
+@@ -585,9 +606,61 @@ constructor(
          currentViewState = state
      }
  
@@ -7423,7 +7458,7 @@ index 14eb86bf8788..cd4d68988285 100644
          if (locationIndicatorsEnabled()) {
              if (shouldShow && state.designatedCorner != null) {
                  val dot = state.designatedCorner
-@@ -623,6 +675,10 @@ constructor(
+@@ -623,6 +696,10 @@ constructor(
                  contentDescription: String?,
                  privacyItems: List<PrivacyItem>?,
              ): Animator? {
@@ -7434,6 +7469,22 @@ index 14eb86bf8788..cd4d68988285 100644
                  synchronized(lock) {
                      if (locationIndicatorsEnabled()) {
                          nextViewState =
+@@ -725,6 +802,7 @@ data class ViewState(
+     val systemPrivacyEventIsActive: Boolean = false,
+     val systemPrivacyEventLocationOnlyIsActive: Boolean = false,
+     val shadeExpanded: Boolean = false,
++    val dozing: Boolean = false,
+     val qsExpanded: Boolean = false,
+     val dotDuplicatedByAvControlsChip: Boolean = false,
+     val portraitRect: Rect? = null,
+@@ -742,6 +820,7 @@ data class ViewState(
+         return systemPrivacyEventIsActive &&
+             !shadeExpanded &&
+             !qsExpanded &&
++            !dozing &&
+             !dotDuplicatedByAvControlsChip
+     }
+ 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/HeadsUpCoordinator.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/HeadsUpCoordinator.kt
 index 523f545537f8..0c1f5cd1fcd3 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/HeadsUpCoordinator.kt
