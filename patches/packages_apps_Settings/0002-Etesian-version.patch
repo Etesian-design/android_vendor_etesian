@@ -1,0 +1,67 @@
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index a84186b96bc..44736c8914a 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -15590,4 +15590,6 @@
+     <!-- Search keywords for Human interface device access setting -->
+     <string name="keywords_access_hid">hid, human, access, device</string>
+     <!-- Access HID end -->
++    <!-- Etesian: About phone -->
++    <string name="etesian_version" translatable="false">Etesian version</string>
+ </resources>
+diff --git a/res/xml/my_device_info.xml b/res/xml/my_device_info.xml
+index 9148a9d23f1..33c87ca4c47 100644
+--- a/res/xml/my_device_info.xml
++++ b/res/xml/my_device_info.xml
+@@ -137,6 +137,15 @@
+             settings:controller="com.android.settings.deviceinfo.imei.ImeiInfoPreferenceController"/>
+ 
+         <!-- Android version -->
++        <!-- Etesian version, first -->
++        <Preference
++            android:key="etesian_version"
++            android:order="41"
++            android:title="@string/etesian_version"
++            android:summary="@string/summary_placeholder"
++            settings:enableCopying="true"
++            settings:controller="com.android.settings.deviceinfo.firmwareversion.EtesianVersionPreferenceController"/>
++
+         <Preference
+             android:key="firmware_version"
+             android:order="42"
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/EtesianVersionPreferenceController.java b/src/com/android/settings/deviceinfo/firmwareversion/EtesianVersionPreferenceController.java
+new file mode 100644
+index 00000000000..faf1cccfeca
+--- /dev/null
++++ b/src/com/android/settings/deviceinfo/firmwareversion/EtesianVersionPreferenceController.java
+@@ -0,0 +1,30 @@
++/*
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.settings.deviceinfo.firmwareversion;
++
++import android.content.Context;
++import android.os.SystemProperties;
++
++import com.android.settings.core.BasePreferenceController;
++
++/** Etesian: About phone leads with Etesian's version (ro.etesian.version); LineageOS's stays below it. */
++public class EtesianVersionPreferenceController extends BasePreferenceController {
++
++    private static final String PROPERTY = "ro.etesian.version";
++
++    public EtesianVersionPreferenceController(Context context, String key) {
++        super(context, key);
++    }
++
++    @Override
++    public int getAvailabilityStatus() {
++        return SystemProperties.get(PROPERTY).isEmpty() ? UNSUPPORTED_ON_DEVICE : AVAILABLE;
++    }
++
++    @Override
++    public CharSequence getSummary() {
++        return SystemProperties.get(PROPERTY);
++    }
++}

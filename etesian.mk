@@ -45,6 +45,11 @@ endif
 PRODUCT_SYSTEM_EXT_PROPERTIES += \
     lineage.updater.uri=https://raw.githubusercontent.com/Etesian-design/android_vendor_etesian/ota/{device}.json
 
+# Etesian's own version (the release's, from ci/release.sh; "dev" for a local build). The Updater and About phone show it
+# first, LineageOS's version under it.
+PRODUCT_SYSTEM_PROPERTIES += \
+    ro.etesian.version=$(if $(ETESIAN_VERSION),$(ETESIAN_VERSION),dev)
+
 # Etesian Store: F-Droid client in the Nokia Store style.
 PRODUCT_PACKAGES += \
     EtesianStore

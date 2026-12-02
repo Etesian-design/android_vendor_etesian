@@ -79,7 +79,7 @@ rm -f out/soong/.intermediates/vendor/lineage/bootanimation/gen-bootanimation.zi
 # A module built on its own (m <app>) stays installed in out/ and would ship, even one the product overrides
 # (2026-11-20: a stray WallpaperPicker2 took com.android.wallpaper from ThemePicker). Only what the product lists goes in.
 m installclean >/dev/null
-m -j$(nproc) target-files-package otatools
+ETESIAN_VERSION="$VERSION" m -j$(nproc) target-files-package otatools
 '
 
 [ -z "${BUILD_ONLY:-}" ] || { echo "built $DEVICE (BUILD_ONLY: not signed)"; exit 0; }
