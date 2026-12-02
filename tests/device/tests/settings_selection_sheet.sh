@@ -9,7 +9,7 @@ backup=/data/local/tmp/sel_prefs.xml; sh_ cp $P $backup
 back_side=$(sh_ settings get secure etesian_toolbar_back_side)
 unlock
 # One choice from each kind of page: Breeze gestures, the toolbar, the lock screen, Events (multi-choice).
-for entry in "sidesense:Double tap:Open applications" "toolbar:Back button:Right" "gestures:From the left side:Applications"; do
+for entry in "sidesense:Double tap:Open applications" "toolbar:Back button:Right" "gestures:View indicator dots:Bottom"; do
     page=${entry%%:*}; rest=${entry#*:}; title=${rest%%:*}; pick=${rest#*:}
     sh_ am start -S -n $LAUNCHER/.SettingsActivity --es section $page >/dev/null; sleep 2.5
     tap_text "$title"; sleep 1.2

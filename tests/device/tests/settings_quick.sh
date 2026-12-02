@@ -6,7 +6,7 @@ bounds() { dump | grep -o "<node[^>]*text=\"$1\"[^>]*>" | head -1 | grep -o 'bou
 longpress() { set -- $(bounds "$1"); x=$(( ($1 + $3) / 2 )); y=$(( ($2 + $4) / 2 )); sh_ input swipe $x $y $x $y 900; sleep 1.5; }
 main() { sh_ am force-stop com.bompotis.etesian.launcher; sleep 1; home; sh_ am start -n com.bompotis.etesian.launcher/.SettingsActivity --activity-clear-task >/dev/null; sleep 2.5; }
 main
-for t in "Flight mode" "Internet connection" "Mobile network" "Brightness" "Home screen"; do
+for t in "Flight mode" "Internet connection" "Mobile network" "Brightness" "Home screen and gestures"; do
   check "main page row: $t" 'dump | grep -q "text=\"$t\""'
 done
 check "brightness slider" 'dump | grep -q "id/quick_seek"'

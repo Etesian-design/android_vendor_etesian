@@ -17,7 +17,7 @@ check "Breeze page opens" '[ "$(resumed)" = SettingsActivity ] && on_screen Plac
 shot breeze_settings
 # Scrolls down until [1] shows (the page is opened afresh each time, so from the top).
 find_text() { open_page; for _ in 1 2 3 4 5 6; do on_screen "$1" && return 0; sh_ input swipe 540 1700 540 900 300; sleep 0.8; done; return 1; }
-for t in Place Theme Gestures Tap "Flick inwards" "Menu buttons" Back Home "Open applications" "Add and arrange buttons" "Menu widgets" "Add widget"; do
+for t in Place Theme Gestures Tap "Flick inwards" "Menu buttons" Back Home "Open applications" "Add and arrange buttons" "Menu widgets" "Add a widget"; do
   check "page has: $t" "find_text '$t'"
 done
 open_page
@@ -37,7 +37,7 @@ dump | grep -o 'content-desc="Back"[^>]*bounds="[^"]*"' | head -1 | grep -o '[0-
 check "toolbar Back leaves it" '[ "$(resumed)" = SettingsActivity ]'
 # Add widget (2026-11-18, user): an Etesian settings page, its title clear of the status bar, the bottom bar's Back
 # (no close button of its own), the list ending above the bar.
-open_page; tap_text "Add widget"; sleep 2.5
+open_page; tap_text "Add a widget"; sleep 2.5
 check "Add widget: its own page in Etesian settings" '[ "$(resumed)" = BreezeWidgetActivity ] && [ "$(task_type BreezeWidgetActivity)" = standard ]'
 tb=$(raw_sh uiautomator dump /sdcard/w.xml >/dev/null 2>&1; command adb shell cat /sdcard/w.xml | tr -d '\r' | grep -o 'text="Add widget"[^>]*bounds="\[[0-9]*,[0-9]*\]' | grep -o ',[0-9]*\]' | tr -d ',]')
 sb=$(raw_sh dumpsys window | grep -m1 -o "statusBars frame=\[0,0\]\[[0-9]*,[0-9]*\]" | grep -o '[0-9]*\]$' | tr -d ']')

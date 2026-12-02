@@ -4,7 +4,7 @@ S=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesi
 check "a section opens with the sub page slides" 'grep -q "OVERRIDE_TRANSITION_OPEN, R.anim.n9_page_in, R.anim.n9_page_out" $S && grep -q "OVERRIDE_TRANSITION_CLOSE, R.anim.n9_page_back_in, R.anim.n9_page_back_out" $S'
 unlock
 sh_ am start -W --activity-clear-task -n $LAUNCHER/.SettingsActivity >/dev/null 2>&1; sleep 2
-d=$(record_slide sp1 tap_text "Home screen")
+d=$(record_slide sp1 tap_text "Home screen and gestures")
 check "Etesian settings: a section comes in from the right ($d)" '[ "$d" -lt -20 ]'
 sleep 0.5
 d=$(record_slide sp2 sh_ input keyevent BACK)
