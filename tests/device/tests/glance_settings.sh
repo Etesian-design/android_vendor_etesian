@@ -16,7 +16,8 @@ news; tap_desc "cards:add"; sleep 2.5
 y=$(dumpn)
 check "the add tile opens Glance's Cards page ($(top_activity))" 'top_activity | grep -q "^$GL/.SettingsActivity" && has "content-desc=\"page:Cards\""'
 check "an Etesian page: no Android action bar" '! has "resource-id=\"[^\"]*:id/action_bar\""'
-check "the adders come before the list, never pushed off by it" '[ "$(echo "$y" | tr ">" "\n" | grep -n "text=\"Add a team\"" | head -1 | cut -d: -f1)" -lt "$(echo "$y" | tr ">" "\n" | grep -n "text=\"Following\"" | head -1 | cut -d: -f1)" ]'
+check "the list keeps its room: one adder" 'has "text=\"Add a card\"" && ! has "text=\"Add a team\""'
+tap_text "Add a card"; sleep 1.5; y=$(dumpn)
 for t in "Add a team" "Add a stock or index" "Add an exchange rate"; do check "Cards: $t" 'has "text=\"$t\""'; done
 shot glance_settings_cards
 
@@ -28,9 +29,10 @@ pick=""; for n in 'FTSE 100' DAX 'CAC 40'; do has "content-desc=\"off:$n\"" && {
 tap_desc "off:$pick"; sleep 1; y=$(dumpn)
 check "a tap follows it: ticked ($pick)" '[ -n "$pick" ] && has "content-desc=\"on:$pick\""'
 sh_ input keyevent BACK; sleep 1.5; y=$(dumpn)
+sh_ input keyevent BACK; sleep 1.5; y=$(dumpn)
 check "back on Cards, it is listed with its buttons" 'has "content-desc=\"Remove $pick\""'
 
-tap_text "Add an exchange rate"; sleep 1.5; y=$(dumpn)
+tap_text "Add a card"; sleep 1.5; tap_text "Add an exchange rate"; sleep 1.5; y=$(dumpn)
 check "rates: popular pairs and any two currencies" 'has "text=\"Popular\"" && has "text=\"Any two currencies\"" && has "content-desc=\"From\""'
 pair=$(echo "$y" | grep -o 'content-desc="off:[A-Z]\{3\} → [A-Z]\{3\}"' | head -1 | sed 's/content-desc="off://;s/"$//')
 tap_desc "off:$pair"; sleep 1; y=$(dumpn)
@@ -38,7 +40,7 @@ check "a pair ticks on ($pair)" '[ -n "$pair" ] && has "content-desc=\"on:$pair\
 tap_desc "From"; sleep 1; y=$(dumpn)
 check "From opens the N9 selection sheet, with names" 'has "content-desc=\"Selection sheet\"" && has "text=\"Euro\""'
 sh_ input keyevent BACK; sleep 1; shot glance_settings_fx
-sh_ input keyevent BACK; sleep 1.5
+sh_ input keyevent BACK; sleep 1.5; sh_ input keyevent BACK; sleep 1.5
 y=$(dumpn)
 check "the pair is on Cards too" 'has "content-desc=\"Remove $pair\""'
 tap_desc "Move $pair up"; sleep 1; y=$(dumpn)
