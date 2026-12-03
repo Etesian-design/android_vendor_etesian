@@ -11,7 +11,7 @@ news() { home; for _ in 1 2 3 4 5 6 7; do [ "$(home_pane)" = news ] && break; sh
 fixture() { sh_ "content call --uri content://$GL --method cards_fixture --arg '$1'" >/dev/null; }
 glance_aside
 np=$(pref_switch home News 1)
-fixture '[{"key":"TEAM:435","kind":"TEAM","title":"PAOK - OLY","value":"1 – 2","detail":"FT","trend":1,"left":"🇬🇷","right":"🇪🇸","ball":"⚽"},{"key":"STOCK:AAPL","kind":"STOCK","title":"AAPL","value":"351.38","detail":"−0.34%","trend":-1},{"key":"FX:EUR/USD","kind":"FX","title":"EUR - USD","value":"1.0856","detail":"+0.12%","trend":0,"left":"🇪🇺","right":"🇺🇸"}]'
+fixture '[{"key":"TEAM:435","kind":"TEAM","title":"PAOK - OLY","value":"1 – 2","detail":"FT","trend":1,"left":"🇬🇷","right":"🇬🇷","ball":"⚽"},{"key":"STOCK:AAPL","kind":"STOCK","title":"AAPL","value":"351.38","detail":"−0.34%","trend":-1},{"key":"FX:EUR/USD","kind":"FX","title":"EUR - USD","value":"1.0856","detail":"+0.12%","trend":0,"left":"🇪🇺","right":"🇺🇸"}]'
 news
 x=$(dumpn)
 check "the cards sit under the search bar" 'echo "$x" | grep -q "content-desc=\"news:cards\""'
@@ -53,7 +53,7 @@ fixture '[{"key":"TEAM:435","kind":"TEAM","title":"PAOK - OLY","value":"1 – 2"
 
 # a card's own page, from a saved answer; never a website
 day=86400000; T=$(( $(date +%s) * 1000 ))
-det="{\"TEAM:435\":{\"matches\":[{\"time\":$(( T - day / 2 )),\"state\":\"post\",\"home\":true,\"them\":\"PAOK\",\"ours\":\"2\",\"theirs\":\"1\",\"result\":1,\"competition\":\"Super League\",\"league\":\"gre.1\"},{\"time\":$(( T + 3 * day )),\"state\":\"pre\",\"home\":false,\"them\":\"Aris\"},{\"time\":$(( T - 9 * day )),\"state\":\"post\",\"home\":false,\"them\":\"Volos\",\"ours\":\"0\",\"theirs\":\"3\",\"result\":-1}],\"tables\":[{\"name\":\"Super League\",\"rows\":[[1,\"443\",\"Panathinaikos\",\"12\",\"11\",\"0\",\"1\",\"+23\",\"33\"],[2,\"435\",\"Olympiacos\",\"12\",\"10\",\"0\",\"2\",\"+20\",\"30\"]]}]},\"STOCK:AAPL\":{\"points\":[[1796000000000,340.0],[1796100000000,352.5],[1796200000000,351.38]],\"figures\":[[\"Volume\",\"1,234\"]]},\"FX:EUR/USD\":{\"points\":[[1796000000000,1.10],[1796100000000,1.20]],\"figures\":[[\"Lowest\",\"1.1000\"]]}}"
+det="{\"TEAM:435\":{\"matches\":[{\"time\":$(( T - day / 2 )),\"state\":\"post\",\"home\":true,\"them\":\"PAOK\",\"ours\":\"2\",\"theirs\":\"1\",\"result\":1,\"competition\":\"Super League\",\"league\":\"gre.1\"},{\"time\":$(( T + 3 * day )),\"state\":\"pre\",\"home\":false,\"them\":\"Aris\"},{\"time\":$(( T - 9 * day )),\"state\":\"post\",\"home\":false,\"them\":\"Volos\",\"ours\":\"0\",\"theirs\":\"3\",\"result\":-1}],\"tables\":[{\"name\":\"Super League\",\"rows\":[[1,\"443\",\"Panathinaikos\",\"12\",\"11\",\"0\",\"1\",\"0\",\"33\"],[2,\"435\",\"Olympiacos\",\"12\",\"11\",\"0\",\"1\",\"0\",\"31\"],[3,\"887\",\"AEK\",\"12\",\"10\",\"0\",\"2\",\"0\",\"29\"],[4,\"605\",\"PAOK\",\"12\",\"10\",\"0\",\"2\",\"0\",\"27\"],[5,\"11553\",\"Aris\",\"12\",\"9\",\"0\",\"3\",\"0\",\"25\"],[6,\"1010\",\"OFI\",\"12\",\"9\",\"0\",\"3\",\"0\",\"23\"],[7,\"21969\",\"Kifisia\",\"12\",\"8\",\"0\",\"4\",\"0\",\"21\"],[8,\"2575\",\"Iraklis\",\"12\",\"8\",\"0\",\"4\",\"0\",\"19\"],[9,\"132429\",\"Kalamata\",\"12\",\"7\",\"0\",\"5\",\"0\",\"17\"],[10,\"11431\",\"Panetolikos\",\"12\",\"7\",\"0\",\"5\",\"0\",\"15\"],[11,\"8354\",\"Asteras\",\"12\",\"6\",\"0\",\"6\",\"0\",\"13\"],[12,\"6790\",\"Atromitos\",\"12\",\"6\",\"0\",\"6\",\"0\",\"11\"],[13,\"5276\",\"Levadiakos\",\"12\",\"5\",\"0\",\"7\",\"0\",\"9\"],[14,\"20043\",\"Volos\",\"12\",\"5\",\"0\",\"7\",\"0\",\"7\"]]},{\"name\":\"Other group\",\"rows\":[[1,\"1\",\"Elsewhere\",\"12\",\"9\",\"0\",\"3\",\"0\",\"27\"]]}]},\"STOCK:AAPL\":{\"points\":[[1796000000000,340.0],[1796100000000,352.5],[1796200000000,351.38]],\"figures\":[[\"Volume\",\"1,234\"]]},\"FX:EUR/USD\":{\"points\":[[1796000000000,1.10],[1796100000000,1.20]],\"figures\":[[\"Lowest\",\"1.1000\"]]}}"
 sh_ "content call --uri content://$GL --method cards_detail_fixture --arg '$det'" >/dev/null
 tap_desc "card:PAOK - OLY"; sleep 2.5; x=$(dumpn)
 check "a team opens its own page ($(top_activity))" 'top_activity | grep -q "^$GL/.CardActivity"'
@@ -64,7 +64,12 @@ shot card_team
 check "the table waits behind its button" '! echo "$x" | grep -q "text=\"Panathinaikos\"" && echo "$x" | grep -q "content-desc=\"range:Table\""'
 tap_desc "range:Table"; sleep 2; x=$(dumpn)
 check "Table: the places, the followed team marked" 'echo "$x" | grep -q "content-desc=\"place:Panathinaikos\"" && echo "$x" | grep -q "content-desc=\"mine:Olympiacos\"" && ! echo "$x" | grep -q "content-desc=\"match:Aris\""'
-shot card_table; sh_ input keyevent BACK; sleep 2
+shot card_table; sh_ input swipe 500 1700 500 300 400; sleep 1.5; sh_ input swipe 500 1700 500 300 400; sleep 1.5; x=$(dumpn)
+check "the whole table: down to the last place" 'echo "$x" | grep -q "content-desc=\"place:Volos\""'
+check "the other groups wait behind a button" '! echo "$x" | grep -q "place:Elsewhere" && echo "$x" | grep -q "text=\"Show all groups\""'
+tap_text "Show all groups"; sleep 1.5; sh_ input swipe 500 1700 500 300 400; sleep 1.5; x=$(dumpn)
+check "Show all groups shows them" 'echo "$x" | grep -q "place:Elsewhere"'
+sh_ input swipe 500 500 500 1900 300; sleep 1; sh_ input swipe 500 500 500 1900 300; sleep 1; sh_ input keyevent BACK; sleep 2
 tap_desc "card:AAPL"; sleep 2.5; x=$(dumpn)
 check "a stock: its price, chart, ranges and figures" 'echo "$x" | grep -q "text=\"351.38\"" && echo "$x" | grep -q "content-desc=\"chart:3\"" && echo "$x" | grep -q "content-desc=\"range:1Y\"" && echo "$x" | grep -q "text=\"Volume\""'
 shot card_stock; sh_ input keyevent BACK; sleep 2

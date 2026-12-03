@@ -56,6 +56,13 @@ check "no news source on the front page (Google's included)" '! has "text=\"Goog
 shot glance_settings_main
 tap_text "News sources"; sleep 1.5; y=$(dumpn)
 for t in "Google News" "Yahoo News" "Etesian Feeds" "Web feeds"; do check "News sources: $t, a row of its own" 'has "content-desc=\"$t\""'; done
+# every source has a priority, the same three levels (glance_back restores it)
+tap_desc "Google News"; sleep 1.5; y=$(dumpn)
+check "a source's page sets its priority" 'has "content-desc=\"range:High\"" && has "content-desc=\"range:Normal\"" && has "content-desc=\"range:Low\""'
+tap_desc "range:Low"; sleep 1.5; sh_ input keyevent BACK; sleep 1.5; y=$(dumpn)
+check "and the list of sources shows it" 'has "Low priority"'
+tap_desc "Google News"; sleep 1.5; tap_desc "range:Normal"; sleep 1.5; sh_ input keyevent BACK; sleep 1.5; y=$(dumpn)
+check "Normal is the default: nothing said" '! has "Low priority"'
 shot glance_settings_sources
 tap_desc "Google News"; sleep 1.5; y=$(dumpn)
 check "Google News: its own page, a switch and the topics" 'has "content-desc=\"Use Google News\"" && has "text=\"Topics\""'
