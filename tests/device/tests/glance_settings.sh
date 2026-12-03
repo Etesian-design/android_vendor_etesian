@@ -9,12 +9,14 @@ dumpn() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.
 has() { echo "$y" | grep -q "$1"; }
 fixture() { sh_ "content call --uri content://$GL --method cards_fixture --arg '$1'" >/dev/null; }
 news() { home; for _ in 1 2 3 4 5 6 7; do [ "$(home_pane)" = news ] && break; sh_ input swipe 100 1700 1000 1700 300; sleep 1.2; done; sleep 1.5; }
+glance_aside
 np=$(pref_switch home News 1)
 fixture '[{"key":"STOCK:TEST","kind":"STOCK","title":"TEST","value":"1.00","detail":"0.00 (0.00%)","trend":0}]'
 news; tap_desc "cards:add"; sleep 2.5
 y=$(dumpn)
 check "the add tile opens Glance's Cards page ($(top_activity))" 'top_activity | grep -q "^$GL/.SettingsActivity" && has "content-desc=\"page:Cards\""'
 check "an Etesian page: no Android action bar" '! has "resource-id=\"[^\"]*:id/action_bar\""'
+check "the adders come before the list, never pushed off by it" '[ "$(echo "$y" | tr ">" "\n" | grep -n "text=\"Add a team\"" | head -1 | cut -d: -f1)" -lt "$(echo "$y" | tr ">" "\n" | grep -n "text=\"Following\"" | head -1 | cut -d: -f1)" ]'
 for t in "Add a team" "Add a stock or index" "Add an exchange rate"; do check "Cards: $t" 'has "text=\"$t\""'; done
 shot glance_settings_cards
 
@@ -65,6 +67,7 @@ sh_ input keyevent BACK; sleep 1; sh_ input keyevent BACK; sleep 1.5
 check "Back from the Glance page leaves settings" '! top_activity | grep -q "$GL/.SettingsActivity"'
 
 fixture '[]'
+glance_back
 check "Glance did not crash" '! crashed $GL'
 pref_switch home News "$np" >/dev/null
 home

@@ -9,6 +9,7 @@ tap_desc() { set -- $(dumpn | tr '>' '\n' | grep "content-desc=\"$1\"" | grep -o
   [ -n "$4" ] && sh_ input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); }
 news() { home; for _ in 1 2 3 4 5 6 7; do [ "$(home_pane)" = news ] && break; sh_ input swipe 100 1700 1000 1700 300; sleep 1.2; done; sleep 1.5; }
 fixture() { sh_ "content call --uri content://$GL --method cards_fixture --arg '$1'" >/dev/null; }
+glance_aside
 np=$(pref_switch home News 1)
 fixture '[{"key":"TEAM:435","kind":"TEAM","title":"Olympiacos","value":"2 – 1","detail":"FT · PAOK","trend":1},{"key":"STOCK:AAPL","kind":"STOCK","title":"AAPL","value":"351.38","detail":"−1.20 (−0.34%)","trend":-1},{"key":"FX:EUR/USD","kind":"FX","title":"EUR → USD","value":"1.0856","detail":"+0.12% · ECB","trend":0,"live":false}]'
 news
@@ -18,7 +19,10 @@ for t in "Olympiacos" "AAPL" "EUR → USD"; do check "a card: $t" 'echo "$x" | g
 check "the score and the price show" 'echo "$x" | grep -q "text=\"2 – 1\"" && echo "$x" | grep -q "text=\"351.38\""'
 b() { echo "$x" | grep -o "content-desc=\"card:$1\"[^>]*bounds=\"[^\"]*\"" | grep -o 'bounds=.*' | tr -cs '0-9' ' '; }
 read -r a1 a2 a3 a4 <<<"$(b Olympiacos)"; read -r s1 s2 s3 s4 <<<"$(b AAPL)"; read -r f1 f2 f3 f4 <<<"$(b 'EUR → USD')"
-check "two to a row" '[ "$a2" = "$s2" ] && [ "$f2" -gt "$a4" ] && [ "$s1" -gt "$a3" ]'
+check "three to a row" '[ "$a2" = "$s2" ] && [ "$a2" = "$f2" ] && [ "$s1" -gt "$a3" ] && [ "$f1" -gt "$s3" ]'
+check "centred (left $a1, right $(( 1080 - f3 )))" '[ $(( a1 - (1080 - f3) )) -ge -4 ] && [ $(( a1 - (1080 - f3) )) -le 4 ]'
+check "compact: a row under 70dp ($((a4 - a2)) px)" '[ $((a4 - a2)) -le 210 ]'
+check "one row only until opened" '! echo "$x" | grep -q "content-desc=\"cards:add\""'
 col() { adb exec-out screencap -p | python3 -c "
 import sys,io; from PIL import Image
 im=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert('RGB'); x0,y0,x1,y1=$1,$2,$3,$4
@@ -31,12 +35,56 @@ read -r ag ar <<<"$(col $a1 $a2 $a3 $a4)"; read -r sg sr <<<"$(col $s1 $s2 $s3 $
 echo "       won card green/red px: $ag/$ar, falling stock: $sg/$sr"
 check "a win is green, a fall is red" '[ "$ag" -gt 20 ] && [ "$ar" -lt 5 ] && [ "$sr" -gt 20 ] && [ "$sg" -lt 5 ]'
 shot news_cards
+T_() { echo "$x" | tr '>' '\n' | grep "text=\"$1\"" | grep -o 'bounds="[^"]*"' | head -1 | tr -cs '0-9' ' '; }
+read -r l1 l2 l3 l4 <<<"$(T_ 'FT · PAOK')"
+check "the card's last line is whole ($((l4 - l2)) px high, $((a4 - l4)) px spare)" '[ $((l4 - l2)) -ge 30 ] && [ $((a4 - l4)) -ge 4 ]'
+tap_desc "All cards"; sleep 1.5; x=$(dumpn)
+check "the arrow opens the rest" 'echo "$x" | grep -q "content-desc=\"cards:add\"" && echo "$x" | grep -q "content-desc=\"Fewer cards\""'
+tap_desc "Fewer cards"; sleep 1.5; x=$(dumpn)
+check "and closes it" '! echo "$x" | grep -q "content-desc=\"cards:add\""'
+
+# a card's own page, from a saved answer; never a website
+day=86400000; T=$(( $(date +%s) * 1000 ))
+det="{\"TEAM:435\":{\"matches\":[{\"time\":$(( T - day / 2 )),\"state\":\"post\",\"home\":true,\"them\":\"PAOK\",\"ours\":\"2\",\"theirs\":\"1\",\"result\":1,\"competition\":\"Super League\"},{\"time\":$(( T + 3 * day )),\"state\":\"pre\",\"home\":false,\"them\":\"Aris\"},{\"time\":$(( T - 9 * day )),\"state\":\"post\",\"home\":false,\"them\":\"Volos\",\"ours\":\"0\",\"theirs\":\"3\",\"result\":-1}]},\"STOCK:AAPL\":{\"points\":[[1796000000000,340.0],[1796100000000,352.5],[1796200000000,351.38]],\"figures\":[[\"Volume\",\"1,234\"]]},\"FX:EUR/USD\":{\"points\":[[1796000000000,1.10],[1796100000000,1.20]],\"figures\":[[\"Lowest\",\"1.1000\"]]}}"
+sh_ "content call --uri content://$GL --method cards_detail_fixture --arg '$det'" >/dev/null
+tap_desc "card:Olympiacos"; sleep 2.5; x=$(dumpn)
+check "a team opens its own page ($(top_activity))" 'top_activity | grep -q "^$GL/.CardActivity"'
+check "with the game, the next ones and the results" 'echo "$x" | grep -q "text=\"2 – 1\"" && echo "$x" | grep -q "text=\"Next games\"" && echo "$x" | grep -q "content-desc=\"match:Aris\"" && echo "$x" | grep -q "content-desc=\"match:Volos\""'
+read -r h1 h2 h3 h4 <<<"$(T_ '2 – 1')"; read -r q1 q2 q3 q4 <<<"$(T_ 'Full time')"
+check "the score is centred over Full time" '[ -n "$h1" ] && [ -n "$q1" ] && [ $(( (h1 + h3) - (q1 + q3) )) -ge -6 ] && [ $(( (h1 + h3) - (q1 + q3) )) -le 6 ]'
+shot card_team; sh_ input keyevent BACK; sleep 2
+tap_desc "card:AAPL"; sleep 2.5; x=$(dumpn)
+check "a stock: its price, chart, ranges and figures" 'echo "$x" | grep -q "text=\"351.38\"" && echo "$x" | grep -q "content-desc=\"chart:3\"" && echo "$x" | grep -q "content-desc=\"range:1Y\"" && echo "$x" | grep -q "text=\"Volume\""'
+shot card_stock; sh_ input keyevent BACK; sleep 2
+tap_desc "card:EUR → USD"; sleep 2.5; x=$(dumpn)
+check "a rate: a chart and a converter" 'echo "$x" | grep -q "content-desc=\"chart:2\"" && echo "$x" | grep -q "1.00 EUR = 1.20 USD"'
+shot card_fx; sh_ input keyevent BACK; sleep 2
+
+# Move by themselves: off by default; on, the row drifts when left alone and is still while it is not
+tap_desc "All cards"; sleep 1.5; tap_desc "cards:add"; sleep 2; x=$(dumpn)
+check "Cards settings offer Move by themselves" 'echo "$x" | grep -q "content-desc=\"Move by themselves\""'
+tap_desc "Move by themselves"; sleep 1
+fixture '[{"key":"STOCK:A","kind":"STOCK","title":"AAA","value":"1"},{"key":"STOCK:B","kind":"STOCK","title":"BBB","value":"2"},{"key":"STOCK:C","kind":"STOCK","title":"CCC","value":"3"},{"key":"STOCK:D","kind":"STOCK","title":"DDD","value":"4"},{"key":"STOCK:E","kind":"STOCK","title":"EEE","value":"5"}]'
+sh_ input keyevent BACK; sleep 1; news; tap_desc "Fewer cards"; sleep 1.5
+row() { command adb exec-out screencap -p | python3 -c "
+import sys,io; from PIL import Image
+im=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert('L'); print(hash(im.crop(($a1,$a2,$f3,$a4)).tobytes()) if 0 else __import__('zlib').crc32(im.crop(($a1,$a2,$f3,$a4)).tobytes()))"; }
+r0=$(row); sleep 8; r1=$(row); sleep 1; r2=$(row)
+check "left alone, the cards drift" '[ "$r0" != "$r1" ] && [ "$r1" != "$r2" ]'
+shot cards_moving
+news_x() { sh_ input swipe 540 1600 540 700 400; }
+news_x; sleep 1.5; sh_ input swipe 540 700 540 1900 300; sleep 1.5; r3=$(row); sleep 1; r4=$(row)
+check "and wait again after a scroll" '[ "$r3" = "$r4" ]'
+# still again: the screen cannot be read while it moves
+fixture '[{"key":"STOCK:A","kind":"STOCK","title":"AAA","value":"1"},{"key":"STOCK:B","kind":"STOCK","title":"BBB","value":"2"},{"key":"STOCK:C","kind":"STOCK","title":"CCC","value":"3"}]'; sleep 2
+tap_desc "All cards"; sleep 1.5
 tap_desc "cards:add"; sleep 2.5
 check "the add tile opens Glance's settings ($(top_activity))" 'top_activity | grep -q "^$GL/.SettingsActivity"'
 y=$(dumpn); sh_ input swipe 540 1700 540 900 300; sleep 1; y="$y$(dumpn)"
 for t in "Cards" "Add a team" "Add a stock or index" "Add an exchange rate"; do check "Glance settings: $t" 'echo "$y" | grep -q "text=\"$t\""'; done
 sh_ input keyevent BACK; sleep 1
 fixture '[]'
+glance_back
 check "Glance did not crash" '! crashed $GL'
 check "launcher did not crash" '! crashed $LAUNCHER'
 pref_switch home News "$np" >/dev/null

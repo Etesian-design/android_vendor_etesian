@@ -427,3 +427,10 @@ sw_get() { local x; x=$(sh_ cat $SW_PF 2>/dev/null)
   echo "$(echo "$x" | grep -o 'name="span" value="[0-9]*"' | tr -dc '0-9') $(echo "$x" | grep -o 'name="carousel" value="[a-z]*"' | cut -d'"' -f4)"; }
 sw_put() { sh_ am force-stop $LAUNCHER
   sh_ "printf '%s' \"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><int name=\\\"span\\\" value=\\\"$1\\\" /><boolean name=\\\"carousel\\\" value=\\\"$2\\\" /></map>\" > $SW_PF"; }
+# Glance's settings aside for a test: the user's cards and choices are kept, the test starts with no cards; glance_back
+# puts them back exactly (2026-12-03: a test that missed its own cleanup left two cards and a switch on).
+GLANCE_PF=/data/data/com.bompotis.etesian.glance/shared_prefs/glance.xml
+glance_aside() { sh_ am force-stop com.bompotis.etesian.glance; sh_ "cp -p $GLANCE_PF /data/local/tmp/glance_aside.xml"
+  GLANCE_SUM=$(sh_ "md5sum < $GLANCE_PF"); sh_ "sed -i -e '/name=\"cards\"/d' -e '/name=\"cards_carousel\"/d' $GLANCE_PF"; }
+glance_back() { sh_ am force-stop com.bompotis.etesian.glance; sh_ "cat /data/local/tmp/glance_aside.xml > $GLANCE_PF && rm /data/local/tmp/glance_aside.xml"
+  check "Glance's settings are the user's again" '[ "$(sh_ "md5sum < $GLANCE_PF")" = "$GLANCE_SUM" ]'; }
