@@ -251,7 +251,8 @@ put_back() { if [ "$2" = null ] || [ -z "$2" ]; then sh_ settings delete secure 
 # Taps the view whose content-desc is [1] (first match); fails when it is not on screen.
 tap_desc() { local b; b=$(sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | tr '>' '\n' | grep "content-desc=\"$1\"" | head -1 |
   grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | tr '\n' ' '); set -- $b
-  [ -n "$4" ] && sh_ input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); }
+  # A 110 ms press, not an instant tap: an instant tap over Breeze's handle on the right edge opens Breeze instead.
+  [ -n "$4" ] && sh_ input swipe $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) 110; }
 screen_has() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -q "$1"; }
 
 # Cloud Companion end to end (2026-11-25): a fresh server of this build on this machine, listening on localhost only and
