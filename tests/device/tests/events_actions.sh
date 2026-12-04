@@ -18,6 +18,8 @@ sh_ pm grant $LAUNCHER android.permission.POST_NOTIFICATIONS 2>/dev/null
 keys="actions inline_reply live_updates bubbles ghost_rows"; declare -A old
 for k in $keys; do old[$k]=$(sh_ settings get secure etesian_extra_$k); sh_ settings put secure etesian_extra_$k 0; done
 sh_ settings delete global etesian_test_reply >/dev/null
+# The Ongoing choice (Settings → Events) decides over the old Live updates switch: cleared for this test, put back at the end.
+ong0=$(sh_ settings get secure etesian_events_ongoing); sh_ settings delete secure etesian_events_ongoing >/dev/null
 unlock; post cancel; post; post progress; sleep 1.5
 events_pane
 check "Events pane" '[ "$(home_pane)" = events ]'
@@ -66,5 +68,6 @@ check "dismiss removes it" '! dump | grep -q "Anna Virtanen"'
 post cancel
 for k in $keys; do [ "${old[$k]}" = null ] && sh_ settings delete secure etesian_extra_$k >/dev/null || sh_ settings put secure etesian_extra_$k "${old[$k]}"; done
 sh_ settings delete global etesian_test_reply >/dev/null
+[ "$ong0" = null ] || sh_ settings put secure etesian_events_ongoing "$ong0"
 check "launcher did not crash" '! crashed $LAUNCHER'
 home
