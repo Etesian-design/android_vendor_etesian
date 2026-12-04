@@ -15,8 +15,8 @@ bands=[]
 for y in rows:
   if bands and y-bands[-1][1]<=3: bands[-1][1]=y
   else: bands.append([y,y])
-print(bands[1][0]-bands[0][1] if len(bands)>=2 else 0)"
-  sh_ svc power stayon true; sh_ input keyevent WAKEUP; sleep 1; sh_ wm dismiss-keyguard; sleep 1; }
+print(bands[-1][0]-bands[-2][1] if len(bands)>=2 else 0)"   # the two lines are the last bands; anything lit above is not them
+  wake; sh_ svc power stayon true; sh_ wm dismiss-keyguard; sleep 1; }
 g1=$(gap 100); g2=$(gap 250); echo "       gap at 100%: $g1, at 250%: $g2"
 check "line spacing is a setting" '[ "$g2" -gt $(( g1 + 10 )) ]'
 cfg "{$two}"; page

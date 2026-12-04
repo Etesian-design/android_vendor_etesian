@@ -28,20 +28,20 @@ for y in range(h):
             if 0<=u<w and 0<=v<h and lit[v][u] and not seen[v][u]: seen[v][u]=True; st.append((u,v))
 print(blobs, n, round(red/max(1,n),2), '$st')"
 }
-wake() { sh_ svc power stayon true; sh_ input keyevent WAKEUP; sleep 1; sh_ wm dismiss-keyguard; sleep 1; }
+up() { sh_ svc power stayon true; wake; sh_ wm dismiss-keyguard; sleep 1; }
 base='"lines":[{"parts":[]}],"icons":false,"battery":false,"alerts":false'
 
-cfg "{$base,\"clockStyle\":\"N9\"}"; R=($(look)); n9=${R[0]}; wake
+cfg "{$base,\"clockStyle\":\"N9\"}"; R=($(look)); n9=${R[0]}; up
 cfg "{$base,\"clockStyle\":\"DOTS\"}"; R=($(look)); echo "       blobs: N9 clock $n9, dot clock ${R[0]}"
-check "the dot clock is drawn in round pixels" '[ "${R[0]}" -ge 25 ] && [ "${R[0]}" -gt $(( n9 * 4 )) ]'; wake
+check "the dot clock is drawn in round pixels" '[ "${R[0]}" -ge 25 ] && [ "${R[0]}" -gt $(( n9 * 4 )) ]'; up
 cfg "{$base,\"clockStyle\":\"RING\"}"; R=($(look)); echo "       blobs: ring clock ${R[0]}"
-check "the ring clock sits in a ring of dots" '[ "${R[0]}" -ge 55 ]'; wake
+check "the ring clock sits in a ring of dots" '[ "${R[0]}" -ge 55 ]'; up
 
 f=$(( (now_min + 1440 - 60) % 1440 )); t=$(( (now_min + 60) % 1440 ))
 cfg "{\"night\":true,\"nightFrom\":$f,\"nightTo\":$t,\"nightOff\":false,\"color\":-1}"; R=($(look)); echo "       night: lit ${R[1]}, red share ${R[2]}"
-check "at night only a red clock shows" '[ "${R[1]}" -gt 50 ] && python3 -c "import sys; sys.exit(0 if ${R[2]} > 0.8 else 1)"'; wake
+check "at night only a red clock shows" '[ "${R[1]}" -gt 50 ] && python3 -c "import sys; sys.exit(0 if ${R[2]} > 0.8 else 1)"'; up
 cfg "{\"night\":true,\"nightFrom\":$f,\"nightTo\":$t,\"nightOff\":true}"; R=($(look)); echo "       night off: doze state ${R[3]}"
-check "or the screen is off at night" '[ "${R[3]}" = 1 ]'; wake
+check "or the screen is off at night" '[ "${R[3]}" = 1 ]'; up
 
 cfg "{$base,\"alerts\":true,\"alertApps\":[\"$LAUNCHER\"]}"
 sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind cancel >/dev/null
@@ -51,7 +51,7 @@ a=$(adb exec-out screencap -p | md5sum); sleep 0.4; b=$(adb exec-out screencap -
 check "a new message plays the rings' animation" '[ "$a" != "$b" ]'
 sleep 7; R=($(look 2)); echo "       blobs: before the message $before, after ${R[0]}"
 check "then shows big, in dots, with rings" '[ "${R[0]}" -ge $(( before + 60 )) ]'
-sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind cancel >/dev/null; wake
+sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind cancel >/dev/null; up
 
 # a picture of dots: added in the settings, as a user would (Add a pattern, Stars)
 cfg "{$base}"
@@ -61,7 +61,7 @@ tap_desc "Add a pattern"; sleep 1.5; tap_text Stars; sleep 2
 check "the settings add the picture" '[ "$(sh_ settings get secure etesian_standby | grep -o "pic-[0-9]*.png" | wc -l)" -ge 1 ]'
 R=($(look)); echo "       blobs with stars behind: ${R[0]}"
 check "the picture of dots shows behind the clock" '[ "${R[0]}" -ge 100 ]'
-wake
+up
 
 # restore
 if [ "$cfg0" = null ]; then sh_ settings delete secure etesian_standby >/dev/null; else sh_ "settings put secure etesian_standby '$cfg0'"; fi

@@ -51,7 +51,7 @@ sh_ dumpsys deviceidle unforce >/dev/null
 # No turning with the phone: the rotation sensor is off while asleep, so no rotation suggestion either.
 check "the rotation sensor is off on the standby screen" '! sh_ dumpsys window displays | grep -q "mOrientationListener.*mEnabled=true\|OrientationListener.*enabled=true"'
 check "the standby screen did not crash" '! crashed $L'
-sh_ input keyevent WAKEUP; sleep 1; unlock
+wake; unlock
 
 
 # Put the user's settings back.
