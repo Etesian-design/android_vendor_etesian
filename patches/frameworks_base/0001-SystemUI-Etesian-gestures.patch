@@ -8369,7 +8369,7 @@ index 000000000000..e7b413a453f9
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java
-index 05c6bffd289f..0f22a52bc2dd 100644
+index 05c6bffd289f..a9c2d98c2557 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java
 @@ -402,6 +402,15 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
@@ -8396,7 +8396,18 @@ index 05c6bffd289f..0f22a52bc2dd 100644
          Trace.beginSection(appendTraceStyleTag("ExpNotRow#onMeasure"));
          if (DEBUG_ONMEASURE) {
              Log.d(TAG, "onMeasure("
-@@ -3122,6 +3132,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -2676,6 +2686,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+                     mTranslateableViews.get(i).setTranslationX(translationX);
+                 }
+             }
++            // Etesian: the lock-screen card stands in for the content views; it moves with them.
++            if (mEtesianCard != null) {
++                mEtesianCard.setTranslationX(translationX);
++            }
+             invalidateOutline();
+ 
+             // In order to keep the shelf in sync with this swiping, we're simply translating
+@@ -3122,6 +3136,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
          final boolean wasExpanded = isExpanded();
  
          super.setOnKeyguard(onKeyguard);
@@ -8405,7 +8416,7 @@ index 05c6bffd289f..0f22a52bc2dd 100644
  
          onExpansionChanged(false /* userAction */, wasExpanded);
          if (wasExpanded != isExpanded()) {
-@@ -3150,6 +3162,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -3150,6 +3166,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
  
      @Override
      public int getIntrinsicHeight() {
@@ -8416,7 +8427,7 @@ index 05c6bffd289f..0f22a52bc2dd 100644
          if (isUserSwipingToExpandRow()) {
              return getActualHeight();
          }
-@@ -3349,6 +3365,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -3349,6 +3369,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
              return canPromotedNotificationShowExpanded(allowOnKeyguard);
          }
  
@@ -8427,7 +8438,7 @@ index 05c6bffd289f..0f22a52bc2dd 100644
          return (!shouldShowPublic()) && (!mOnKeyguard || allowOnKeyguard)
                  && (!hasUserChangedExpansion()
                  && (isSystemExpanded() || isSystemChildExpanded())
-@@ -3866,6 +3886,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -3866,6 +3890,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
  
      @Override
      public int getMinHeight(boolean ignoreTemporaryStates) {
@@ -8438,7 +8449,7 @@ index 05c6bffd289f..0f22a52bc2dd 100644
          if (!ignoreTemporaryStates && mGuts != null && mGuts.isExposed()) {
              return mGuts.getIntrinsicHeight();
          } else if (!ignoreTemporaryStates && canShowHeadsUp() && mIsHeadsUp
-@@ -3882,6 +3906,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -3882,6 +3910,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
  
      @Override
      public int getCollapsedHeight() {
@@ -8449,7 +8460,7 @@ index 05c6bffd289f..0f22a52bc2dd 100644
          if (mIsSummaryWithChildren && !shouldShowPublic()) {
              return mChildrenContainer.getCollapsedHeight();
          }
-@@ -4007,7 +4035,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -4007,7 +4039,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
              mShowNoBackground = true;
              mChildrenContainer.updateHeaderForExpansion(mShowNoBackground);
          } else if (mIsSummaryWithChildren) {
@@ -8460,7 +8471,7 @@ index 05c6bffd289f..0f22a52bc2dd 100644
                      && !isGroupExpansionChanging() && !isUserSwipingToExpandRow();
              mChildrenContainer.updateHeaderForExpansion(mShowNoBackground);
              List<ExpandableNotificationRow> children = mChildrenContainer.getAttachedChildren();
-@@ -4039,6 +4069,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -4039,6 +4073,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
      @Override
      protected boolean hideBackground() {
          return mShowNoBackground
@@ -8470,7 +8481,7 @@ index 05c6bffd289f..0f22a52bc2dd 100644
                  || (enableAutomationNotificationUi() && mAutomationNotificationBackground != null)
                  || super.hideBackground();
      }
-@@ -4707,12 +4740,90 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
+@@ -4707,12 +4744,90 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
          return mLaunchAnimationRunning;
      }
  
@@ -8587,10 +8598,10 @@ index 17d29d2728b1..1135687c6dc4 100644
      }
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/EtesianLockList.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/EtesianLockList.kt
 new file mode 100644
-index 000000000000..99900289d35b
+index 000000000000..7b4af14905b7
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/EtesianLockList.kt
-@@ -0,0 +1,279 @@
+@@ -0,0 +1,290 @@
 +/*
 + * Copyright (C) 2026 The LineageOS Project
 + *
@@ -8639,6 +8650,17 @@ index 000000000000..99900289d35b
 +    /** There are notifications past the lock screen's limit (peeking, or in the open list). */
 +    @JvmStatic
 +    var hasMore = false
++
++    /**
++     * The card being swiped to open. Its sideways position is the finger's: the layout must not
++     * put it back to 0 while the swipe re-lays the stack out each frame.
++     */
++    @JvmStatic
++    var swiped: android.view.View? = null
++
++    /** The layout's x for [v]: the swiped card keeps where the finger has it. */
++    @JvmStatic
++    fun xFor(v: android.view.View, x: Float): Float = if (v === swiped) v.translationX else x
 +
 +    /** Sideways offset of the peeking cards, following a notification being swiped. */
 +    @JvmStatic
@@ -9129,7 +9151,7 @@ index 8ebc4fae5a0f..d9361f91c5d0 100644
          mShouldShowShelfOnly = shouldShowShelfOnly;
          updateAlgorithmLayoutMinHeight();
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayoutController.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayoutController.java
-index f65c4fdebb24..7cefab719498 100644
+index f65c4fdebb24..0933a674fa00 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayoutController.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayoutController.java
 @@ -489,6 +489,11 @@ public class NotificationStackScrollLayoutController implements Dumpable {
@@ -9144,13 +9166,14 @@ index f65c4fdebb24..7cefab719498 100644
      @VisibleForTesting
      final NotificationSwipeHelper.NotificationCallback mNotificationCallback =
              new NotificationSwipeHelper.NotificationCallback() {
-@@ -690,9 +695,51 @@ public class NotificationStackScrollLayoutController implements Dumpable {
+@@ -690,9 +695,53 @@ public class NotificationStackScrollLayoutController implements Dumpable {
  
                  @Override
                  public void onBeginDrag(View v) {
 +                    // Etesian: decide once per drag whether this is an N9 swipe-to-open.
 +                    mEtesianSwipeToOpen = mView.onKeyguard()
 +                            && v instanceof ExpandableNotificationRow;
++                    EtesianLockList.setSwiped(mEtesianSwipeToOpen ? v : null);
                      mView.onSwipeBegin(v);
                  }
  
@@ -9177,6 +9200,7 @@ index f65c4fdebb24..7cefab719498 100644
 +                @Override
 +                public void onEtesianSwipeOpen(View view) {
 +                    mEtesianSwipeToOpen = false;
++                    EtesianLockList.setSwiped(null);
 +                    mView.setEtesianShelfTranslation(0f);
 +                    View root = etesianKeyguardRoot();
 +                    if (root != null) {
@@ -9196,12 +9220,13 @@ index f65c4fdebb24..7cefab719498 100644
                  @Override
                  public void onSwipeOutAnimStart(View v) {
                      logOnSwipeOutAnimationStart(v);
-@@ -740,6 +787,15 @@ public class NotificationStackScrollLayoutController implements Dumpable {
+@@ -740,6 +789,16 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                  @Override
                  public void onChildSnappedBack(View animView, float targetLeft) {
                      mView.onSwipeEnd();
 +                    if (mEtesianSwipeToOpen) {
 +                        mEtesianSwipeToOpen = false;
++                    EtesianLockList.setSwiped(null);
 +                        mView.setEtesianShelfTranslation(0f);
 +                        View root = etesianKeyguardRoot();
 +                        if (root != null) {
@@ -9212,7 +9237,7 @@ index f65c4fdebb24..7cefab719498 100644
                      if (animView instanceof ExpandableNotificationRow row) {
                          if (canHeadsUpBeCancelled(row)) {
                              mHeadsUpManager.removeNotification(
-@@ -789,6 +845,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
+@@ -789,6 +848,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
  
                  @Override
                  public boolean canChildBeDismissedInDirection(View v, boolean isRightOrDown) {
@@ -9241,7 +9266,7 @@ index 93dfc5196a38..d59d161fd374 100644
          maxNotifications = max(0, maxNotifications)
          log {
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationSwipeHelper.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationSwipeHelper.java
-index 14d611181e45..19343541bfac 100644
+index 14d611181e45..f26c9afc3f91 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationSwipeHelper.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationSwipeHelper.java
 @@ -308,6 +308,13 @@ class NotificationSwipeHelper extends SwipeHelper implements NotificationSwipeAc
@@ -9258,7 +9283,17 @@ index 14d611181e45..19343541bfac 100644
          superDismissChild(view, velocity, useAccelerateInterpolator);
          if (mCallback.shouldDismissQuickly()) {
              // We don't want to quick-dismiss when it's a heads up as this might lead to closing
-@@ -408,6 +415,18 @@ class NotificationSwipeHelper extends SwipeHelper implements NotificationSwipeAc
+@@ -403,11 +410,26 @@ class NotificationSwipeHelper extends SwipeHelper implements NotificationSwipeAc
+     @Override
+     public void setTranslation(View v, float translate) {
+         if (v instanceof SwipeableView) {
+-            boolean setTranslationHandled =
+-                    mCallback.handleSwipeableViewTranslation((SwipeableView) v, translate);
++            // Etesian: an N9 lock-screen swipe-to-open moves the card with the finger. Android's
++            // magnetic swipe would pull it back (the card is not dismissed) or detach and spring
++            // it past its threshold, so the card jumped back while the lock screen kept moving.
++            boolean setTranslationHandled = !mCallback.isEtesianSwipeToOpen()
++                    && mCallback.handleSwipeableViewTranslation((SwipeableView) v, translate);
              if (!setTranslationHandled) {
                  ((SwipeableView) v).setTranslation(translate);
              }
@@ -9277,7 +9312,7 @@ index 14d611181e45..19343541bfac 100644
          }
      }
  
-@@ -557,6 +576,22 @@ class NotificationSwipeHelper extends SwipeHelper implements NotificationSwipeAc
+@@ -557,6 +579,22 @@ class NotificationSwipeHelper extends SwipeHelper implements NotificationSwipeAc
  
          // Reset any ongoing magnetic interactions
          void resetMagneticStates();
@@ -9301,7 +9336,7 @@ index 14d611181e45..19343541bfac 100644
  
      static class Builder {
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/StackScrollAlgorithm.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/StackScrollAlgorithm.java
-index ed3a7fda1970..870dc47f5c48 100644
+index ed3a7fda1970..6cf803027606 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/StackScrollAlgorithm.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/StackScrollAlgorithm.java
 @@ -97,6 +97,7 @@ public class StackScrollAlgorithm {
@@ -9481,8 +9516,8 @@ index ed3a7fda1970..870dc47f5c48 100644
 +            st.height = h;
 +            // Flat N9 tiles: they're translucent, so any shadow under them would show through.
 +            st.setZTranslation(0f);
-+            st.setXTranslation(cy >= parked - 0.5f && i >= shown.size()
-+                    ? EtesianLockList.getPeekOffset() : 0f);
++            st.setXTranslation(EtesianLockList.xFor(v, cy >= parked - 0.5f && i >= shown.size()
++                    ? EtesianLockList.getPeekOffset() : 0f));
 +            st.setYTranslation(cy, "etesian accordion");
 +            // Covered by the card in front (still parked behind it) and folded under the clock.
 +            final float coveredTop = Math.max(0f, prevBottom + pad - cy);
@@ -9540,7 +9575,7 @@ index ed3a7fda1970..870dc47f5c48 100644
 +            st.inShelf = false;
 +            st.clipTopAmount = 0;
 +            st.clipBottomAmount = 0;
-+            st.setXTranslation(0f);
++            st.setXTranslation(EtesianLockList.xFor(v, 0f));
 +            st.setScaleX(1f);
 +            st.setYTranslation(y, "etesian open list");
 +            // Fade out what scrolls past either end.
