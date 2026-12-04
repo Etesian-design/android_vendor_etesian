@@ -80,6 +80,9 @@ tap_text() {
 }
 crashed() { sh_ logcat -d -b crash | grep -q "Process: $1"; }
 lock() { sh_ input keyevent POWER; sleep 2.5; }
+# Wake to the lock screen. With the standby screen on, the phone dozes and the wake key does not leave it; the
+# power key does, but only when the screen is not already awake (it would turn it off).
+wake() { sh_ dumpsys power | grep -q "mWakefulness=Awake" || sh_ input keyevent POWER; sleep 2.5; }
 # Swipe the lock screen away across its empty middle (the cards sit lower down).
 swipe_unlock() { sh_ input keyevent WAKEUP; sleep 1.5; sh_ input swipe 950 1000 100 1000 250; sleep 2.5; }
 # Which home pane is showing, from the launcher's view tree ("events", "apps", "switcher"...).

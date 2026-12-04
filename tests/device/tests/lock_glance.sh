@@ -20,7 +20,7 @@ fi
 sh_ content insert --uri content://com.android.calendar/events --bind calendar_id:i:$cal --bind title:s:EtesianTestReview \
   --bind dtstart:l:$t --bind dtend:l:$((t + 1800000)) --bind eventTimezone:s:UTC
 sh_ settings put secure etesian_extra_glance 1; sleep 1
-lock; sh_ input keyevent WAKEUP; sleep 3
+lock; sleep 1; wake
 if [ $(date +%H) -lt 23 ]; then check "glance line shown (the calendar's next event)" 'dump | grep -q "EtesianTestReview"'; fi
 shot lock_glance
 sh_ settings put secure etesian_extra_glance 0; sleep 1

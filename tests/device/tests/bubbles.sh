@@ -27,7 +27,7 @@ check "tap opens it" 'top_activity | grep -q SettingsActivity'
 check "tap hides the bubble" '! bubble_shown'
 post cancel; home
 # Regression: on the lock screen a new notification only joins the card stack, with no bubble over it.
-post cancel; lock; sh_ input keyevent WAKEUP; sleep 2
+post cancel; lock; sleep 1; wake
 post; sleep 2
 check "lock screen: no bubble" '! bubble_shown'
 shot bubble_lock

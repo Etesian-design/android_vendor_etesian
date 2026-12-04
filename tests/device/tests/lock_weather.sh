@@ -11,7 +11,7 @@ sh_ am start -n com.bompotis.etesian.launcher/.SettingsActivity --activity-clear
 for _ in 1 2 3 4; do dump | grep -q 'text="Weather"' && break; sh_ input swipe 540 1700 540 900 300; sleep 0.8; done
 check "switch on the Lock screen page" 'tap_text "Weather" && sleep 1'
 check "switch turns it on" '[ "$(sh_ settings get secure etesian_lock_weather)" = 1 ]'
-home; lock; sh_ input keyevent WAKEUP; sleep 2
+home; lock; sleep 1; wake
 check "lock screen shows the weather" 'dump | grep -o "<node[^>]*content-desc=\"Lock screen weather\"[^>]*>" | grep -q "text=\"[^\"]\+\""'
 sh_ settings put secure etesian_lock_weather 0; sleep 1
 check "off: no weather line" '! dump | grep -q "content-desc=\"Lock screen weather\""'

@@ -68,7 +68,7 @@ post cancel
 
 # The lock screen is never affected, whatever the style
 for s in n9 belle colour card; do
-  put etesian_notif_over $s; lock; sh_ input keyevent WAKEUP; sleep 2
+  put etesian_notif_over $s; lock; sleep 1; wake
   post; sleep 2
   check "$s: no bubble over the lock screen" '! bubble_shown'
   post cancel; unlock

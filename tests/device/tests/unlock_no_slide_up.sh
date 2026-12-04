@@ -9,7 +9,7 @@ check "widget picker closes when the screen goes off" 'grep -q "ACTION_SCREEN_OF
 check "patch carries the unlock fix" 'grep -q etesianDriven ~/android/lineage/vendor/etesian/patches/frameworks_base/*.patch'
 # Device: hold the lock screen half way; home's window must sit at the screen's top (no offset).
 unlock; home
-lock; sh_ input keyevent WAKEUP; sleep 1.5
+lock; sleep 1; wake
 sh_ "input motionevent DOWN 950 1000; for x in 900 850 800 750 700 650 600 550; do input motionevent MOVE \$x 1000; done"; sleep 1
 y=$(sh_ dumpsys SurfaceFlinger | grep -A12 "transition-leash" | grep -m1 -o "tx=[-0-9.]*, ty=[-0-9.]*" )
 sh_ input motionevent UP 550 1000 >/dev/null; sleep 1; unlock

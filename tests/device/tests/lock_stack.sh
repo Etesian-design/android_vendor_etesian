@@ -19,7 +19,7 @@ unlock; home
 sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind cancel >/dev/null
 # 3 of ours (4+ from one app would be auto-grouped into one row) plus whatever the phone has.
 post 3; sleep 2
-lock; sh_ input keyevent WAKEUP; sleep 2.5
+lock; sleep 1; wake
 sh_ logcat -c; sh_ input motionevent DOWN 540 1950; sh_ input motionevent MOVE 540 1949; sleep 0.5
 r=$(last)
 check "test log present" '[ -n "$r" ]'
@@ -55,7 +55,7 @@ check "the clock stays fully visible at the top of the slide ($w0 vs $w1 white p
 h1=$(height1 "$(last)")
 # Size follows Android's font size.
 sh_ settings put system font_scale $(echo "${fs:-1.0}" | awk '{print $1+0.3}'); sleep 3
-lock; sh_ input keyevent WAKEUP; sleep 2.5
+lock; sleep 1; wake
 sh_ logcat -c; sh_ input motionevent DOWN 540 1950; sh_ input motionevent MOVE 540 1949; sleep 0.6; sh_ input motionevent UP 540 1949
 h2=$(height1 "$(last)")
 check "a larger font size makes the cards taller (total height) ($h1 -> $h2)" '[ -n "$h1" ] && [ -n "$h2" ] && [ "$h2" -gt "$h1" ]'

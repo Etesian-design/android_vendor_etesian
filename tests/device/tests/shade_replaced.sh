@@ -33,7 +33,7 @@ for x in 150 540 930; do sh_ input swipe $x 5 $x 1500 400; sleep 1.5
 home; sh_ input swipe 540 5 540 1500 400; sleep 1.5
 check "dragged down from the top of home: not Android's shade" '! stock_shade'
 home
-lock; sh_ input keyevent WAKEUP; sleep 1.5
+lock; sleep 1; wake
 sh_ cmd statusbar expand-settings; sleep 2
 check "on the lock screen: nothing opens over it" '! stock_shade && ! menu_on'
 unlock; home
