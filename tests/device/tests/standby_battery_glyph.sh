@@ -4,6 +4,8 @@
 on0=$(sh_ settings get secure etesian_standby_on)
 sh_ settings put secure etesian_standby_on 1
 sh_ svc power stayon false   # the harness keeps the screen on; standby needs it to sleep
+# full on a charger (the tick), whatever the real battery is doing; reset at the end
+sh_ dumpsys battery set ac 1; sh_ dumpsys battery set status 5; sh_ dumpsys battery set level 100; sleep 1
 sh_ input keyevent HOME; sleep 1; sh_ input keyevent SLEEP; sleep 5
 dens=$(sh_ wm density | grep -o "[0-9]*" | tail -1)
 G=$(adb exec-out screencap -p | python3 -c "
@@ -38,5 +40,40 @@ check "with a thin black tick cut into the fill, as on the N9" 'python3 -c "impo
 # location use lights it (appops from the shell does not), so this guards whatever is lit at the time.
 check "no status icons over the standby screen" '[ "$gtop" -eq 0 ]'
 check "it is 16.5 dp tall" 'python3 -c "import sys; sys.exit(0 if abs($gh - 16.5*$gdn) <= 2*$gdn else 1)"'
+# Owner 2026-12-04 (photo of the N9): charging and not full, a plug sits in the battery; the tick is only for full on a
+# charger. The battery is set from the shell (dumpsys battery), then reset.
+mark() { sh_ logcat -c; sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind standby >/dev/null; sleep 1.5
+  sh_ logcat -d -s EtesianStandbyTest:I | grep -o "mark=[a-z]*" | tail -1 | cut -d= -f2; }
+# the dark share inside the glyph and how it spreads: a plug's prongs reach right of the middle at two heights
+glyph_dark() { adb exec-out screencap -p | python3 -c "
+import sys,io; from PIL import Image
+im=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert('RGB'); w,h=im.size; px=im.load()
+lit=lambda x,y: max(px[x,y])>100
+rows=[y for y in range(h) if any(lit(x,y) for x in range(0,w,2))]
+bands=[]; y=0
+while y < len(rows):
+    a=b=rows[y]
+    while y+1 < len(rows) and rows[y+1]==b+1: y+=1; b=rows[y]
+    bands.append((a,b)); y+=1
+for y0,y1 in bands:
+    xs=[x for yy in range(y0,y1+1) for x in range(w) if lit(x,yy)]; x0,x1=min(xs),max(xs)
+    if 1.2 < (x1-x0+1)/(y1-y0+1) < 1.9: break
+d=$dens/160; i=int(3*d)
+cells=[(x,y) for y in range(y0+i,y1-i) for x in range(x0+i,x1-int(4*d))]
+dark=[(x,y) for x,y in cells if max(px[x,y])<40]
+# the plug's two prongs: on one column right of centre, two separate dark runs
+cx=int(x0+(x1-x0)*0.62); col=[max(px[cx,y])<40 for y in range(y0+i,y1-i)]
+runs=sum(1 for k in range(1,len(col)) if col[k] and not col[k-1])
+print(round(len(dark)/max(1,len(cells)),2), runs)"; }
+sh_ dumpsys battery set ac 1; sh_ dumpsys battery set status 2; sh_ dumpsys battery set level 90; sleep 2
+check "charging at 90%: the mark is a plug" '[ "$(mark)" = plug ]'
+sh_ input keyevent WAKEUP; sleep 1; sh_ input keyevent SLEEP; sleep 5
+set -- $(glyph_dark); shot standby_battery_plug
+check "the plug is drawn: its two prongs ($2 dark runs right of centre)" '[ "$2" -ge 2 ]'
+sh_ dumpsys battery set status 5; sh_ dumpsys battery set level 100; sleep 2
+check "full on the charger: the mark is the tick" '[ "$(mark)" = tick ]'
+sh_ dumpsys battery set ac 0; sh_ dumpsys battery set usb 0; sh_ dumpsys battery set status 3; sh_ dumpsys battery set level 70; sleep 2
+check "on battery: no mark" '[ -z "$(mark)" ]'
+sh_ dumpsys battery reset
 sh_ svc power stayon true; sh_ input keyevent WAKEUP; sleep 1; sh_ wm dismiss-keyguard
 if [ "$on0" = null ]; then sh_ settings delete secure etesian_standby_on >/dev/null; else sh_ settings put secure etesian_standby_on $on0; fi
