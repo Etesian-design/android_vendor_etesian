@@ -1,0 +1,2 @@
+# Etesian Shield: the ad and tracker blocklist and its settings, read by netd's resolver hook.
+type etesian_dns_file, file_type, data_file_type, core_data_file_type;

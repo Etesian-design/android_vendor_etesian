@@ -1,0 +1,251 @@
+diff --git a/server/Android.bp b/server/Android.bp
+index 44dc816b..6a556e87 100644
+--- a/server/Android.bp
++++ b/server/Android.bp
+@@ -165,6 +165,7 @@ cc_binary {
+         "mainline_tethering_platform_components",
+     ],
+     srcs: [
++        "EtesianDnsFilter.cpp",
+         "main.cpp",
+     ],
+     sanitize: {
+diff --git a/server/EtesianDnsFilter.cpp b/server/EtesianDnsFilter.cpp
+new file mode 100644
+index 00000000..d1453268
+--- /dev/null
++++ b/server/EtesianDnsFilter.cpp
+@@ -0,0 +1,179 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++// Etesian: ad and tracker blocking in the system resolver, without a VPN.
++//
++// Files in /data/misc/etesian_dns, written by EtesianShield (the system uid):
++//   blocklist  one domain per line, lower case, sorted (byte order), no duplicates. Present = blocking is on.
++//   exempt     one uid per line: apps that are never filtered.
++//   stats      written here: "<uid> <blocked count>" per line, the counts since netd started.
++//   monitor    present: the firewall's monitoring is on, and every lookup is noted per app in
++//   lookups    written here: "<uid> <name> <count> <last, epoch seconds> <blocked 0|1>", up to 300 names per app.
++// A name is blocked when it, or any domain it is under, is in the list ("ads.example.com" is blocked by
++// "example.com"). The files are looked at again at most every two seconds, and read again when they change.
++
++#include "EtesianDnsFilter.h"
++
++#include <sys/stat.h>
++#include <time.h>
++
++#include <algorithm>
++#include <map>
++#include <mutex>
++#include <string>
++#include <string_view>
++#include <unordered_set>
++#include <vector>
++
++#include <android-base/file.h>
++#include <android-base/strings.h>
++#include <log/log.h>
++
++namespace android::net::etesian {
++namespace {
++
++constexpr char kList[] = "/data/misc/etesian_dns/blocklist";
++constexpr char kExempt[] = "/data/misc/etesian_dns/exempt";
++constexpr char kStats[] = "/data/misc/etesian_dns/stats";
++constexpr char kMonitor[] = "/data/misc/etesian_dns/monitor";
++constexpr char kLookups[] = "/data/misc/etesian_dns/lookups";
++constexpr size_t kNamesPerUid = 300;
++
++std::mutex gLock;
++std::string gData;                       // the list file, as read
++std::vector<std::string_view> gDomains;  // views into gData, sorted
++std::unordered_set<uid_t> gExempt;
++std::map<uid_t, uint64_t> gBlocked;
++timespec gListTime{}, gExemptTime{};
++bool gOn = false;
++int64_t gCheckedMs = -1, gStatsMs = 0;
++bool gStatsDirty = false;
++bool gMonitor = false;
++timespec gMonitorTime{};
++struct Seen { uint64_t count = 0; int64_t last = 0; bool blocked = false; };
++std::map<uid_t, std::map<std::string, Seen>> gLookups;
++bool gLookupsDirty = false;
++int64_t gLookupsMs = 0;
++
++int64_t nowMs() {
++    timespec t{};
++    clock_gettime(CLOCK_MONOTONIC, &t);
++    return t.tv_sec * 1000LL + t.tv_nsec / 1000000;
++}
++
++bool changed(const char* path, timespec* seen, bool* exists) {
++    struct stat st {};
++    *exists = stat(path, &st) == 0;
++    const timespec t = *exists ? st.st_mtim : timespec{};
++    if (t.tv_sec == seen->tv_sec && t.tv_nsec == seen->tv_nsec) return false;
++    *seen = t;
++    return true;
++}
++
++void reloadLocked() {
++    const int64_t now = nowMs();
++    if (gCheckedMs >= 0 && now - gCheckedMs < 2000) return;
++    gCheckedMs = now;
++    bool exists = false;
++    if (changed(kList, &gListTime, &exists)) {
++        gDomains.clear();
++        gData.clear();
++        if (exists && base::ReadFileToString(kList, &gData)) {
++            std::string_view all(gData);
++            size_t start = 0;
++            while (start < all.size()) {
++                size_t end = all.find('\n', start);
++                if (end == std::string_view::npos) end = all.size();
++                std::string_view line = all.substr(start, end - start);
++                if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
++                if (!line.empty() && line.front() != '#') gDomains.push_back(line);
++                start = end + 1;
++            }
++            // The writer sorts; sorting again costs little and keeps the lookup right whatever it wrote.
++            std::sort(gDomains.begin(), gDomains.end());
++        }
++        gOn = exists;
++        ALOGI("Etesian DNS filter %s, %zu domains", gOn ? "on" : "off", gDomains.size());
++    }
++    if (changed(kMonitor, &gMonitorTime, &exists)) {
++        gMonitor = exists;
++        if (!gMonitor) gLookups.clear();
++    }
++    if (changed(kExempt, &gExemptTime, &exists)) {
++        gExempt.clear();
++        std::string text;
++        if (exists && base::ReadFileToString(kExempt, &text)) {
++            for (const auto& l : base::Split(text, "\n")) {
++                uid_t u = 0;
++                if (!l.empty() && sscanf(l.c_str(), "%u", &u) == 1) gExempt.insert(u);
++            }
++        }
++    }
++}
++
++bool listedLocked(std::string_view name) {
++    while (!name.empty()) {
++        if (std::binary_search(gDomains.begin(), gDomains.end(), name)) return true;
++        const size_t dot = name.find('.');
++        if (dot == std::string_view::npos) break;
++        name.remove_prefix(dot + 1);
++    }
++    return false;
++}
++
++void writeStatsLocked() {
++    const int64_t now = nowMs();
++    if (!gStatsDirty || now - gStatsMs < 10000) return;
++    gStatsMs = now;
++    gStatsDirty = false;
++    std::string out;
++    for (const auto& [uid, n] : gBlocked) out += std::to_string(uid) + " " + std::to_string(n) + "\n";
++    if (!base::WriteStringToFile(out, kStats)) ALOGW("Etesian DNS filter: can't write %s", kStats);
++}
++
++void noteLocked(uid_t uid, const std::string& host, bool blocked) {
++    auto& names = gLookups[uid];
++    Seen& s = names[host];
++    s.count++;
++    s.last = time(nullptr);
++    s.blocked = blocked;
++    if (names.size() > kNamesPerUid) {
++        auto oldest = names.begin();
++        for (auto it = names.begin(); it != names.end(); ++it) if (it->second.last < oldest->second.last) oldest = it;
++        names.erase(oldest);
++    }
++    gLookupsDirty = true;
++    const int64_t now = nowMs();
++    if (now - gLookupsMs < 10000) return;
++    gLookupsMs = now;
++    gLookupsDirty = false;
++    std::string out;
++    for (const auto& [u, m] : gLookups)
++        for (const auto& [n, v] : m)
++            out += std::to_string(u) + " " + n + " " + std::to_string(v.count) + " " + std::to_string(v.last) + " " +
++                   (v.blocked ? "1" : "0") + "\n";
++    if (!base::WriteStringToFile(out, kLookups)) ALOGW("Etesian DNS filter: can't write %s", kLookups);
++}
++
++}  // namespace
++
++bool dnsAllowed(const char* name, uid_t uid) {
++    if (name == nullptr || *name == '\0') return true;
++    std::lock_guard<std::mutex> guard(gLock);
++    reloadLocked();
++    if (!gMonitor && (!gOn || gDomains.empty())) return true;
++    std::string host(name);
++    while (!host.empty() && host.back() == '.') host.pop_back();
++    std::transform(host.begin(), host.end(), host.begin(), [](unsigned char c) { return std::tolower(c); });
++    const bool block = gOn && !gDomains.empty() && gExempt.count(uid % 100000) == 0 && listedLocked(host);
++    if (gMonitor) noteLocked(uid, host, block);
++    if (!block) return true;
++    gBlocked[uid]++;
++    gStatsDirty = true;
++    writeStatsLocked();
++    return false;
++}
++
++}  // namespace android::net::etesian
+diff --git a/server/EtesianDnsFilter.h b/server/EtesianDnsFilter.h
+new file mode 100644
+index 00000000..a877b6bf
+--- /dev/null
++++ b/server/EtesianDnsFilter.h
+@@ -0,0 +1,16 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++#pragma once
++
++#include <sys/types.h>
++
++namespace android::net::etesian {
++
++// Etesian's ad and tracker blocking in the system resolver (EtesianShield writes its files). Off unless
++// /data/misc/etesian_dns/blocklist exists. True: [name] may be looked up for [uid].
++bool dnsAllowed(const char* name, uid_t uid);
++
++}  // namespace android::net::etesian
+diff --git a/server/main.cpp b/server/main.cpp
+index be9a1d03..ae67aee1 100644
+--- a/server/main.cpp
++++ b/server/main.cpp
+@@ -46,6 +46,7 @@
+ #include "NFLogListener.h"
+ #include "NetdConstants.h"
+ #include "NetdHwAidlService.h"
++#include "EtesianDnsFilter.h"
+ #include "NetdHwService.h"
+ #include "NetdNativeService.h"
+ #include "NetlinkManager.h"
+@@ -95,7 +96,7 @@ int tagSocketCallback(int sockFd, uint32_t tag, uid_t uid, pid_t) {
+     return libnetd_updatable_tagSocket(sockFd, tag, uid, AID_DNS);
+ }
+ 
+-bool evaluateDomainNameCallback(const android_net_context& netcontext, const char* /*name*/) {
++bool evaluateDomainNameCallback(const android_net_context& netcontext, const char* name) {
+     // OEMs should NOT modify IF statement, or DNS control provided by mainline modules may break.
+     if (!gCtls->netCtrl.isUidAllowed(netcontext.app_netid, netcontext.uid)) {
+         ALOGI("uid %d is not allowed to use netid %u", netcontext.uid, netcontext.app_netid);
+@@ -103,8 +104,8 @@ bool evaluateDomainNameCallback(const android_net_context& netcontext, const cha
+     }
+ 
+     // Add OEM customization from here
+-    // ...
+-    return true;
++    // Etesian: ad and tracker blocking (off unless EtesianShield switched it on).
++    return android::net::etesian::dnsAllowed(name, netcontext.uid);
+ }
+ 
+ bool initDnsResolver() {

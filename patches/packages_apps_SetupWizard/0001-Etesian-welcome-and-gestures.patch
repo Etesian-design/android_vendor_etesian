@@ -10,6 +10,19 @@ index 636155a..570a6e5 100644
      ],
  
      libs: ["telephony-common"],
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 79f47ed..c0036ce 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -10,6 +10,8 @@
+     android:sharedUserId="android.uid.system">
+ 
+     <uses-permission android:name="android.permission.CHANGE_CONFIGURATION" />
++    <!-- Etesian Shield: the ad blocking choice (off unless the user turns it on here). -->
++    <uses-permission android:name="com.bompotis.etesian.shield.permission.CONTROL" />
+     <uses-permission android:name="android.permission.STATUS_BAR" />
+     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 diff --git a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
 index 9c3e5ef..0ae7f69 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
@@ -323,7 +336,7 @@ index 0000000..a74bef4
 +    })
 +}
 diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
-index 7e68e96..90823ad 100644
+index 7e68e96..ba89881 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
 +++ b/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
 @@ -6,6 +6,7 @@
@@ -334,7 +347,16 @@ index 7e68e96..90823ad 100644
  import android.content.Context
  import android.os.Bundle
  import android.os.UserHandle
-@@ -29,7 +30,15 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -22,6 +23,8 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+ 
+     private val metricsItem by lazy { toggle(R.id.metrics_item) }
+     private val navKeysItem by lazy { toggle(R.id.nav_keys_item) }
++    private val adblockItem by lazy { toggle(R.id.etesian_adblock_item) }
++    private val firewallItem by lazy { toggle(R.id.etesian_firewall_item) }
+ 
+     private var supportsKeyDisabler = false
+ 
+@@ -29,7 +32,31 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
          super.onCreate(savedInstanceState)
  
          val osName = getString(R.string.os_name)
@@ -343,15 +365,31 @@ index 7e68e96..90823ad 100644
 +        // with the hardware keys switch; phones without one skip it.
 +        setDescriptionText(getString(R.string.etesian_no_metrics))
 +        metricsItem.isVisible = false
-+        if (!isKeyDisablerSupported(this)) {
-+            SetupWizardApp.settingsBundle.putBoolean(KEY_SEND_METRICS, false)
++        SetupWizardApp.settingsBundle.putBoolean(KEY_SEND_METRICS, false)
++        // Etesian Shield: ad and tracker blocking is offered here, off unless the user turns it on (owner 2026-12-04).
++        // The page stays for it even on phones without the hardware keys switch.
++        val shield = packageManager.resolveActivity(
++            android.content.Intent("com.bompotis.etesian.shield.SETTINGS").setPackage(SHIELD), 0) != null
++        adblockItem.isVisible = shield
++        adblockItem.isChecked = SetupWizardApp.settingsBundle.getBoolean(KEY_ADBLOCK, false)
++        adblockItem.setOnCheckedChangeListener { isChecked ->
++            SetupWizardApp.settingsBundle.putBoolean(KEY_ADBLOCK, isChecked)
++            sendBroadcast(android.content.Intent("com.bompotis.etesian.shield.SET").setPackage(SHIELD).putExtra("on", isChecked))
++        }
++        firewallItem.isVisible = shield
++        firewallItem.isChecked = SetupWizardApp.settingsBundle.getBoolean(KEY_FIREWALL, false)
++        firewallItem.setOnCheckedChangeListener { isChecked ->
++            SetupWizardApp.settingsBundle.putBoolean(KEY_FIREWALL, isChecked)
++            sendBroadcast(android.content.Intent("com.bompotis.etesian.shield.SET").setPackage(SHIELD).putExtra("monitor", isChecked))
++        }
++        if (!shield && !isKeyDisablerSupported(this)) {
 +            finishAction(RESULT_SKIP)
 +            return
 +        }
  
          val metricsHelpImproveLineage = getString(R.string.services_help_improve_cm, osName)
          metricsItem.summary =
-@@ -72,8 +81,7 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -72,8 +99,7 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
  
      private fun updateMetricsOption() {
          val myPageBundle = SetupWizardApp.settingsBundle
@@ -361,11 +399,15 @@ index 7e68e96..90823ad 100644
          metricsItem.isChecked = metricsChecked
          myPageBundle.putBoolean(KEY_SEND_METRICS, metricsChecked)
      }
-@@ -100,7 +108,7 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -100,7 +126,11 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
      }
  
      companion object {
 -        private fun isKeyDisablerSupported(context: Context): Boolean {
++        private const val SHIELD = "com.bompotis.etesian.shield"
++        private const val KEY_ADBLOCK = "etesian_adblock"
++        private const val KEY_FIREWALL = "etesian_firewall"
++
 +        fun isKeyDisablerSupported(context: Context): Boolean {
              val hardware = LineageHardwareManager.getInstance(context)
              return hardware.isSupported(LineageHardwareManager.FEATURE_KEY_DISABLE)
@@ -6398,7 +6440,7 @@ index a264d61..3a8db69 100644
 +    <dimen name="etesian_welcome_logo">160dp</dimen>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index ed0a970..b18f0b3 100644
+index ed0a970..cf91340 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -6,7 +6,7 @@
@@ -6419,7 +6461,7 @@ index ed0a970..b18f0b3 100644
      <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
      <string name="services_find_privacy_policy">You can read the privacy policy on another device by visiting:</string>
      <string name="services_privacy_policy_uri" translatable="false"><b>https://lineageos.org/legal</b></string>
-@@ -112,7 +112,15 @@
+@@ -112,7 +112,19 @@
      <string name="theme_preview">Theme preview</string>
  
      <!-- Finish Screen -->
@@ -6431,8 +6473,35 @@ index ed0a970..b18f0b3 100644
 +    <string name="etesian_gestures">Gestures</string>
 +    <string name="etesian_gestures_summary">Etesian is used with swipes, as on the Nokia N9. Swipe in from the left, right or bottom edge to leave an app for the home screen, where it keeps running. Swipe down from the top to close it. Change what each edge does in Settings, Home screen and gestures.</string>
 +    <string name="etesian_no_metrics">Etesian collects no usage data.</string>
++    <string name="etesian_adblock_title">Block ads and trackers</string>
++    <string name="etesian_firewall_title">Watch what apps connect to</string>
++    <string name="etesian_firewall_summary">See the data and sites each app uses, and new apps start blocked until you allow them. Kept on the phone.</string>
++    <string name="etesian_adblock_summary">For every app, in the phone\'s own DNS, without a VPN. You can change this later in Settings, System, Ad blocking and firewall.</string>
 +    <string name="etesian_swipe_to_continue">Swipe left to continue</string>
 +    <string name="etesian_swipe_to_finish">Swipe left to start using your phone</string>
 +    <string name="etesian_toolbar">Show the toolbar</string>
 +    <string name="etesian_welcome_built_on">Built on LineageOS</string>
  </resources>
+diff --git a/app/src/main/res/xml/lineage_settings_items.xml b/app/src/main/res/xml/lineage_settings_items.xml
+index 63caa36..756b45c 100644
+--- a/app/src/main/res/xml/lineage_settings_items.xml
++++ b/app/src/main/res/xml/lineage_settings_items.xml
+@@ -10,6 +10,18 @@
+         android:layout="@layout/setup_items_switch"
+         android:title="@string/services_metrics_title" />
+ 
++    <SwitchItem
++        android:id="@+id/etesian_adblock_item"
++        android:layout="@layout/setup_items_switch"
++        android:title="@string/etesian_adblock_title"
++        android:summary="@string/etesian_adblock_summary" />
++
++    <SwitchItem
++        android:id="@+id/etesian_firewall_item"
++        android:layout="@layout/setup_items_switch"
++        android:title="@string/etesian_firewall_title"
++        android:summary="@string/etesian_firewall_summary" />
++
+     <SwitchItem
+         android:id="@+id/nav_keys_item"
+         android:layout="@layout/setup_items_switch"

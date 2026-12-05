@@ -1,0 +1,247 @@
+package com.bompotis.etesian.shield
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.format.DateUtils
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+
+/**
+ * Ad blocking, in the Etesian settings look (the launcher's settings pages: a light 35sp title over a hairline, blue
+ * section headers, 22sp bold rows with a 16sp summary). One page: the switch and what it has done, the lists, the
+ * apps never filtered, and the user's own allowed and blocked sites. "page" = "apps" | "allowed" | "blocked" opens
+ * those lists.
+ */
+class ShieldActivity : Activity() {
+    private lateinit var content: LinearLayout
+    private val main = Handler(Looper.getMainLooper())
+    private val page get() = intent.getStringExtra("page")
+    private val font = Typeface.create("etesian-text", Typeface.NORMAL)
+    private val bold = Typeface.create(font, Typeface.BOLD)
+    private val light = Typeface.create(font, 300, false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.BLACK))
+        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), dp(24)) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(title(when (page) { "apps" -> "Apps not filtered"; "allowed" -> "Allowed sites"; "blocked" -> "Blocked sites"
+                "firewall" -> "Firewall"; "usage" -> "Network use"; "app" -> label(intent.getStringExtra("pkg") ?: ""); else -> "Ad blocking and firewall" }))
+            addView(ScrollView(this@ShieldActivity).apply { addView(content) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom); insets
+        }
+        setContentView(root)
+    }
+
+    override fun onResume() { super.onResume(); build() }
+
+    private fun build() {
+        content.removeAllViews()
+        when (page) {
+            "apps" -> apps()
+            "allowed" -> sites(allowed = true)
+            "blocked" -> sites(allowed = false)
+            "firewall" -> firewall()
+            "usage" -> usage()
+            "app" -> app(intent.getStringExtra("pkg") ?: "")
+            else -> home()
+        }
+    }
+
+    private fun home() {
+        val on = Shield.isOn(this)
+        row("Block ads and trackers", "For every app, in the phone's own DNS; works alongside a VPN. Off unless you turn it on",
+            switch(on, "Block ads and trackers") { v -> background { Shield.setOn(this, v) } })
+        if (on) {
+            val n = Shield.domainCount(this); val at = Shield.updatedAt(this)
+            note(if (at == 0L) "Fetching the lists…" else "$n sites blocked, lists updated " +
+                DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS))
+            Shield.lastError(this)?.let { note(it) }
+            val stats = Shield.stats()
+            if (stats.isNotEmpty()) {
+                header("Blocked since the phone started")
+                val pm = packageManager
+                stats.entries.sortedByDescending { it.value }.take(5).forEach { (uid, count) ->
+                    val name = pm.getPackagesForUid(uid)?.firstOrNull()?.let { label(it) } ?: if (uid == 1000) "Android system" else "uid $uid"
+                    row(name, "$count requests", null) {}
+                }
+            }
+        }
+        header("Firewall")
+        val mon = Firewall.monitoring(this)
+        row("Watch what apps connect to", "Data each app uses and the sites it looks up. Kept on the phone only",
+            switch(mon, "Watch what apps connect to") { v -> background { Firewall.setMonitoring(this, v) } })
+        row("New apps start blocked", "Until you allow them from their notification",
+            switch(Firewall.askNewApps(this), "New apps start blocked") { v -> Firewall.setAskNewApps(this, v) })
+        row("Firewall", blockedSummary(), null) { open("firewall") }
+        row("Network use", "Today's data, per app", null) { open("usage") }
+        header("Lists")
+        Shield.SOURCES.forEach { s ->
+            row(s.name, s.credit, switch(Shield.sourceOn(this, s), s.name) { v -> Shield.setSource(this, s, v); background { Shield.update(this) } })
+        }
+        header("Exceptions")
+        row("Apps not filtered", Shield.exemptPackages(this).map { label(it) }.sorted().joinToString().ifEmpty { "None" }, null) { open("apps") }
+        row("Allowed sites", Shield.allowed(this).joinToString().ifEmpty { "None" }, null) { open("allowed") }
+        row("Blocked sites", Shield.blockedOwn(this).joinToString().ifEmpty { "Only the lists" }, null) { open("blocked") }
+        if (on) row("Update the lists now", "They update once a day by themselves", null) { background { Shield.update(this) }; note("Updating…") }
+        note("Apps that look up names on their own (some browsers' secure DNS) are not filtered.")
+    }
+
+    private fun apps() {
+        note("These apps always reach every site.")
+        val pm = packageManager
+        val chosen = Shield.exemptPackages(this).toMutableSet()
+        pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.activityInfo.packageName }.distinct().sortedBy { label(it).lowercase() }.forEach { pkg ->
+                row(label(pkg), null, switch(pkg in chosen, label(pkg)) { v ->
+                    if (v) chosen += pkg else chosen -= pkg
+                    background { Shield.setExempt(this, chosen) }
+                })
+            }
+    }
+
+    private fun sites(allowed: Boolean) {
+        note(if (allowed) "Never blocked, even when a list has them; their subdomains too." else "Blocked as well as the lists' sites; their subdomains too.")
+        val l = (if (allowed) Shield.allowed(this) else Shield.blockedOwn(this)).toMutableList()
+        val field = EditText(this).apply {
+            hint = "example.com"; setSingleLine(); textSize = 18f; typeface = font; setTextColor(Color.WHITE); setHintTextColor(0xFF8C8C8C.toInt())
+            setBackgroundColor(0xFF262626.toInt()); setPadding(dp(16), dp(12), dp(16), dp(12)); contentDescription = "Site"
+        }
+        content.addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        row("Add", null, null) {
+            val d = Shield.parseLine(field.text.toString())
+            if (d == null) { field.error = "Not a site name"; return@row }
+            if (d !in l) l += d
+            save(allowed, l)
+        }
+        l.forEach { d -> row(d, "Tap to remove", null) { l -= d; save(allowed, l) } }
+    }
+
+    /** The apps that can use the internet, each with a Wi-Fi and a mobile switch, as GlassWire's firewall. */
+    private fun internetApps() = packageManager.getInstalledApplications(0)
+        .filter { packageManager.checkPermission(android.Manifest.permission.INTERNET, it.packageName) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+        .filter { packageManager.getLaunchIntentForPackage(it.packageName) != null }
+        .distinctBy { it.uid }.sortedBy { label(it.packageName).lowercase() }
+
+    private fun blockedSummary(): String {
+        val n = internetApps().count { Firewall.wifiBlocked(this, it.uid) || Firewall.mobileBlocked(this, it.uid) }
+        return if (n == 0) "Every app may use Wi-Fi and mobile data" else "$n ${if (n == 1) "app" else "apps"} blocked"
+    }
+
+    private fun firewall() {
+        note("Switch off Wi-Fi or mobile data for an app. Blocked apps work offline only.")
+        internetApps().forEach { ai ->
+            val name = label(ai.packageName)
+            content.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(70); contentDescription = name
+                setOnClickListener { startActivity(Intent(context, ShieldActivity::class.java).putExtra("page", "app").putExtra("pkg", ai.packageName)) }
+                addView(TextView(context).apply { text = name; textSize = 22f; typeface = bold; setTextColor(Color.WHITE) }, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(small("Wi-Fi")); addView(switch(!Firewall.wifiBlocked(this@ShieldActivity, ai.uid), "Wi-Fi: $name") { v ->
+                    Firewall.setBlocked(this@ShieldActivity, ai.uid, !v, Firewall.mobileBlocked(this@ShieldActivity, ai.uid)) })
+                addView(small("Mobile")); addView(switch(!Firewall.mobileBlocked(this@ShieldActivity, ai.uid), "Mobile: $name") { v ->
+                    Firewall.setBlocked(this@ShieldActivity, ai.uid, Firewall.wifiBlocked(this@ShieldActivity, ai.uid), !v) })
+            })
+        }
+    }
+
+    private fun usage() {
+        val day = System.currentTimeMillis() - 24 * 3600_000L
+        val uses = Firewall.usage(this, day)
+        note("The last 24 hours: ${Firewall.size(uses.sumOf { it.total })}")
+        content.addView(Graph(this, Firewall.hourly(this)), LinearLayout.LayoutParams(-1, dp(140)))
+        header("Apps")
+        uses.take(30).forEach { u ->
+            val pkg = packageManager.getPackagesForUid(u.uid)?.firstOrNull()
+            val name = pkg?.let { label(it) } ?: when (u.uid) { 1000 -> "Android system"; 0 -> "Kernel"; else -> "uid ${u.uid}" }
+            row(name, "Wi-Fi ${Firewall.size(u.wifi)}, mobile ${Firewall.size(u.mobile)}", null) {
+                if (pkg != null) startActivity(Intent(this, ShieldActivity::class.java).putExtra("page", "app").putExtra("pkg", pkg))
+            }
+        }
+    }
+
+    private fun app(pkg: String) {
+        val ai = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return
+        val use = Firewall.usage(this, System.currentTimeMillis() - 24 * 3600_000L).firstOrNull { it.uid == ai.uid % 100000 }
+        note("The last 24 hours: Wi-Fi ${Firewall.size(use?.wifi ?: 0)}, mobile ${Firewall.size(use?.mobile ?: 0)}")
+        row("Wi-Fi", null, switch(!Firewall.wifiBlocked(this, ai.uid), "Wi-Fi") { v -> Firewall.setBlocked(this, ai.uid, !v, Firewall.mobileBlocked(this, ai.uid)) })
+        row("Mobile data", null, switch(!Firewall.mobileBlocked(this, ai.uid), "Mobile data") { v -> Firewall.setBlocked(this, ai.uid, Firewall.wifiBlocked(this, ai.uid), !v) })
+        header("Sites it looked up")
+        if (!Firewall.monitoring(this)) { note("Turn on \u201cWatch what apps connect to\u201d to see them."); return }
+        val l = Firewall.lookups(ai.uid % 100000)
+        if (l.isEmpty()) note("None yet.")
+        l.take(100).forEach { x ->
+            row(x.name, (if (x.blocked) "Blocked, " else "") + "${x.count}\u00d7, " +
+                DateUtils.getRelativeTimeSpanString(x.last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS), null)
+        }
+    }
+
+    private fun small(t: String) = TextView(this).apply { text = t; textSize = 14f; typeface = font; setTextColor(0xFF8C8C8C.toInt()); setPadding(dp(8), 0, dp(2), 0) }
+
+    /** Bars of data per two hours, oldest on the left, in the selection blue. */
+    private class Graph(ctx: android.content.Context, val v: LongArray) : View(ctx) {
+        private val bar = android.graphics.Paint().apply { color = 0xFF2A86D8.toInt() }
+        private val base = android.graphics.Paint().apply { color = 0xFF5A5A5A.toInt() }
+        init { contentDescription = "Data per two hours" }
+        override fun onDraw(c: android.graphics.Canvas) {
+            val max = (v.maxOrNull() ?: 0L).coerceAtLeast(1L).toFloat()
+            val w = width.toFloat() / v.size; val h = height - 2f
+            v.forEachIndexed { i, b -> if (b > 0) c.drawRect(i * w + 1, h - h * b / max, (i + 1) * w - 1, h, bar) }
+            c.drawRect(0f, h, width.toFloat(), height.toFloat(), base)
+        }
+    }
+
+    private fun save(allowed: Boolean, l: List<String>) {
+        if (allowed) Shield.setAllowed(this, l) else Shield.setBlockedOwn(this, l)
+        background { Shield.build(this) }
+        build()
+    }
+
+    // ── pieces ──
+    private fun open(p: String) = startActivity(Intent(this, ShieldActivity::class.java).putExtra("page", p))
+    private fun background(work: () -> Unit) = Thread { runCatching(work); main.post { if (!isDestroyed) build() } }.start()
+    private fun label(pkg: String) = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun title(t: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(TextView(context).apply { text = t; setTextColor(Color.WHITE); textSize = 35f; typeface = light; setPadding(dp(16), dp(16), dp(16), dp(10)) })
+        addView(View(context).apply { setBackgroundColor(0xFF5A5A5A.toInt()) }, LinearLayout.LayoutParams(-1, maxOf(1, dp(1))).apply { marginStart = dp(16); marginEnd = dp(16) })
+    }
+
+    private fun header(t: String) = content.addView(TextView(this).apply {
+        text = t; textSize = 14f; typeface = bold; setTextColor(0xFF00A5E5.toInt()); setPadding(0, dp(20), 0, dp(8))
+    })
+
+    private fun note(t: String) = content.addView(TextView(this).apply {
+        text = t; textSize = 16f; typeface = font; setTextColor(0xFF8C8C8C.toInt()); setPadding(0, dp(6), 0, dp(10))
+    })
+
+    private fun switch(on: Boolean, label: String, set: (Boolean) -> Unit) = Switch(this).apply {
+        isChecked = on; contentDescription = "On: $label"; setOnCheckedChangeListener { _, v -> set(v) }
+    }
+
+    private fun row(title: String, sub: String?, end: View?, tap: (() -> Unit)? = null) = content.addView(LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(70); contentDescription = title
+        tap?.let { t -> setOnClickListener { t() } }
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(context).apply { text = title; textSize = 22f; typeface = bold; setTextColor(Color.WHITE) })
+            if (!sub.isNullOrEmpty()) addView(TextView(context).apply { text = sub; textSize = 16f; typeface = font; setTextColor(0xFF8C8C8C.toInt()) })
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        end?.let { addView(it) }
+    })
+}

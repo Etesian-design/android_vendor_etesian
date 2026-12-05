@@ -87,3 +87,8 @@ ifneq ($(wildcard vendor/etesian/mail/EtesianMail.apk),)
 PRODUCT_PACKAGES += \
     EtesianMail
 endif
+
+# Etesian Shield: ad and tracker blocking in the system resolver (system/netd patch), off until the user turns it on
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/etesian/sepolicy/private
+PRODUCT_COPY_FILES += vendor/etesian/sepolicy/etesian_shield.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/etesian_shield.rc
+PRODUCT_PACKAGES += EtesianShield

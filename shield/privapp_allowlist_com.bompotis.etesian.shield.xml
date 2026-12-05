@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Etesian Shield: the firewall's per-app rules and network use. -->
+<permissions>
+    <privapp-permissions package="com.bompotis.etesian.shield">
+        <permission name="android.permission.MANAGE_NETWORK_POLICY" />
+        <permission name="android.permission.READ_NETWORK_USAGE_HISTORY" />
+        <permission name="android.permission.PACKAGE_USAGE_STATS" />
+    </privapp-permissions>
+</permissions>

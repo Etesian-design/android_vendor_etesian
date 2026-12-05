@@ -1,0 +1,3 @@
+# Etesian Shield (the system uid) writes the blocklist, the exempt apps, and reads the counts.
+allow system_app etesian_dns_file:dir create_dir_perms;
+allow system_app etesian_dns_file:file create_file_perms;

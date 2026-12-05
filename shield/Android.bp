@@ -1,0 +1,24 @@
+// Etesian Shield: ad and tracker blocking in the system resolver (netd reads what this app writes in
+// /data/misc/etesian_dns), and later the firewall. Runs as the system uid, the only one allowed to write there.
+android_app {
+    name: "EtesianShield",
+    srcs: ["src/**/*.kt"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+    platform_apis: true,
+    certificate: "platform",
+    system_ext_specific: true,
+    privileged: true,
+    static_libs: ["androidx.core_core-ktx"],
+    required: ["privapp_allowlist_com.bompotis.etesian.shield.xml"],
+    optimize: {
+        enabled: false,
+    },
+}
+
+prebuilt_etc {
+    name: "privapp_allowlist_com.bompotis.etesian.shield.xml",
+    src: "privapp_allowlist_com.bompotis.etesian.shield.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}

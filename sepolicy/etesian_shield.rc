@@ -1,0 +1,4 @@
+# Etesian Shield's files (sepolicy/private/file_contexts). Empty until the user turns blocking on.
+on post-fs-data
+    mkdir /data/misc/etesian_dns 0770 system system
+    restorecon_recursive /data/misc/etesian_dns

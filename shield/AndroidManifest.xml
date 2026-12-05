@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.bompotis.etesian.shield"
+    android:sharedUserId="android.uid.system">
+
+    <!-- Who may switch protection on or off from outside (the first-boot wizard, Etesian Settings). -->
+    <permission
+        android:name="com.bompotis.etesian.shield.permission.CONTROL"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.MANAGE_NETWORK_POLICY" />
+    <uses-permission android:name="android.permission.READ_NETWORK_USAGE_HISTORY" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:label="Shield"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        android:supportsRtl="true">
+
+        <activity
+            android:name=".ShieldActivity"
+            android:exported="true"
+            android:label="Ad blocking">
+            <intent-filter>
+                <action android:name="com.bompotis.etesian.shield.SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- {"on": true|false}: the first-boot wizard's choice. -->
+        <receiver
+            android:name=".ControlReceiver"
+            android:exported="true"
+            android:permission="com.bompotis.etesian.shield.permission.CONTROL">
+            <intent-filter>
+                <action android:name="com.bompotis.etesian.shield.SET" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".NewAppReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_ADDED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".AllowReceiver" android:exported="false" />
+
+        <service
+            android:name=".UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
+</manifest>
