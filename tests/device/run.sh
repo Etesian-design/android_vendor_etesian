@@ -1,6 +1,10 @@
 #!/bin/bash
 # On-device regression tests for the Etesian ROM. Needs adb root. Usage: run.sh [test-name...]
 cd "$(dirname "$0")" && . ./lib.sh
+# System apps running from an update in /data (an old adb install) are not what the build has: tests would judge a
+# stale copy (2026-12-06: an old Settings showed "kB/s" for "LineageOS version"). Named so it's never a surprise.
+stale=$(command adb shell 'for p in $(pm list packages -s | cut -d: -f2); do pm path $p | grep -q "^package:/data/app" && echo $p; done' 2>/dev/null | tr -d '\r' | tr '\n' ' ')
+[ -n "$stale" ] && echo "NOTE: these system apps run an update from /data, not the build's copy: $stale(pm uninstall-system-updates <pkg>)"
 adb root >/dev/null 2>&1; sleep 2
 # Silent for the whole run: Do Not Disturb in total silence and the ringer silent (no ring, notification
 # or touch sounds even when a test turns Do Not Disturb off); both put back at the end or on Ctrl-C.

@@ -177,12 +177,35 @@ index 3cc0042f2bcc..175ffab17cf4 100644
      /** @hide */
      @Override
      public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
+diff --git a/core/java/android/widget/EditText.java b/core/java/android/widget/EditText.java
+index 2056e2254ecd..6282646eb1eb 100644
+--- a/core/java/android/widget/EditText.java
++++ b/core/java/android/widget/EditText.java
+@@ -231,6 +231,18 @@ public class EditText extends TextView {
+         super.setEllipsize(ellipsis);
+     }
+ 
++    private boolean mEtesianLook;
++
++    /** Etesian: every text field, whichever library drew it, as the N9's. */
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        if (!mEtesianLook) {
++            mEtesianLook = true;
++            com.android.internal.widget.EtesianFieldLook.apply(this);
++        }
++    }
++
+     @Override
+     public CharSequence getAccessibilityClassName() {
+         return EditText.class.getName();
 diff --git a/core/java/com/android/internal/widget/EtesianButtonLook.java b/core/java/com/android/internal/widget/EtesianButtonLook.java
 new file mode 100644
-index 000000000000..d32ff38e2fb0
+index 000000000000..84760551dddb
 --- /dev/null
 +++ b/core/java/com/android/internal/widget/EtesianButtonLook.java
-@@ -0,0 +1,227 @@
+@@ -0,0 +1,298 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 Etesian
 + * SPDX-License-Identifier: Apache-2.0
@@ -229,7 +252,7 @@ index 000000000000..d32ff38e2fb0
 +public final class EtesianButtonLook {
 +    private static final String TAG = "EtesianButton";
 +    static final int GREY = 0xFF2A2A2A, ACCENT = 0xFF4591FF;
-+    private static final float HEIGHT = 40f, TEXT_SP = 15f, PAD = 16f, SIDE_INSET = 2f;
++    private static final float HEIGHT = 40f, TEXT_SP = 15f, PAD = 16f, SIDE_INSET = 2f, DIALOG_W = 215f;
 +
 +    private EtesianButtonLook() {}
 +
@@ -240,16 +263,24 @@ index 000000000000..d32ff38e2fb0
 +        if (pkg != null && pkg.startsWith("com.bompotis.etesian")) return; // drawn in Etesian's look already
 +        final CharSequence text = b.getText();
 +        if (text == null || text.toString().trim().isEmpty()) return;
++        // A dialog's buttons (the framework's, AppCompat's and Material's all use these ids): text-only in Android, on
++        // the N9 lit, stacked and of one width, the main action (button1) on top in the accent.
++        final int id = b.getId();
++        final boolean dialog = id == android.R.id.button1 || id == android.R.id.button2 || id == android.R.id.button3;
 +        final Drawable bg = b.getBackground();
-+        if (bg == null || bg instanceof BitmapDrawable || bg instanceof NinePatchDrawable) return;
 +        final int kind;
-+        try {
-+            kind = classify(b, bg);
-+        } catch (RuntimeException e) {
-+            Log.w(TAG, "could not read " + b.getClass().getName(), e);
-+            return;
++        if (dialog) {
++            kind = id == android.R.id.button1 ? FILLED_COLOUR : FILLED_GREY;
++        } else {
++            if (bg == null || bg instanceof BitmapDrawable || bg instanceof NinePatchDrawable) return;
++            try {
++                kind = classify(b, bg);
++            } catch (RuntimeException e) {
++                Log.w(TAG, "could not read " + b.getClass().getName(), e);
++                return;
++            }
++            if (kind == PLAIN) return;
 +        }
-+        if (kind == PLAIN) return;
 +        final float d = b.getResources().getDisplayMetrics().density;
 +        final int base = kind == FILLED_COLOUR ? ACCENT : GREY;
 +        final int padV = b.getPaddingTop(), padB = b.getPaddingBottom();
@@ -270,7 +301,70 @@ index 000000000000..d32ff38e2fb0
 +        b.setTextColor(new ColorStateList(
 +                new int[][] {{-android.R.attr.state_enabled}, {android.R.attr.state_pressed}, {}},
 +                new int[] {0x80FFFFFF, kind == FILLED_COLOUR ? 0xB3FFFFFF : 0xFF8C8C8C, 0xFFFFFFFF}));
++        if (dialog) stack(b, d);
 +        b.refreshDrawableState();
++    }
++
++    /** The N9's dialog buttons: 215dp wide, one under the other, centred, a little apart. */
++    private static void stack(Button b, float d) {
++        b.setWidth(Math.round(DIALOG_W * d));
++        b.setMaxLines(2);
++        if (!(b.getParent() instanceof android.widget.LinearLayout)) return;
++        final android.widget.LinearLayout bar = (android.widget.LinearLayout) b.getParent();
++        // once per bar, after the dialog has set it up: every button of the bar is attached by then
++        if (!sArranged.add(bar)) return;
++        bar.post(() -> arrange(bar, d));
++    }
++
++    private static final java.util.Set<android.view.View> sArranged =
++            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
++
++    /**
++     * Stacks the bar: the main action (button1) on top, then the neutral one (button3), then the other (button2),
++     * centred, nothing else between them. ButtonBarLayout (the framework's and AppCompat's) is told it is stacked so
++     * it doesn't lay the buttons out side by side again.
++     */
++    private static void arrange(android.widget.LinearLayout bar, float d) {
++        for (Class<?> k = bar.getClass(); k != null && k != android.widget.LinearLayout.class; k = k.getSuperclass()) {
++            try {
++                final Method stacked = k.getDeclaredMethod("isStacked");
++                stacked.setAccessible(true);
++                if (Boolean.TRUE.equals(stacked.invoke(bar))) break;
++                final Method set = k.getDeclaredMethod("setStacked", boolean.class);
++                set.setAccessible(true);
++                set.invoke(bar, true);
++                break;
++            } catch (NoSuchMethodException e) {
++                // not on this class
++            } catch (ReflectiveOperationException | RuntimeException e) {
++                Log.w(TAG, "setStacked", e);
++                break;
++            }
++        }
++        final java.util.List<android.view.View> buttons = new java.util.ArrayList<>();
++        for (int want : new int[] {android.R.id.button1, android.R.id.button3, android.R.id.button2}) {
++            final android.view.View v = bar.findViewById(want);
++            if (v != null && v.getParent() == bar) buttons.add(v);
++        }
++        for (int i = 0; i < bar.getChildCount(); i++) {
++            final android.view.View c = bar.getChildAt(i);
++            if (!buttons.contains(c)) c.setVisibility(android.view.View.GONE); // spacers
++        }
++        for (android.view.View v : buttons) bar.removeView(v);
++        for (android.view.View v : buttons) {
++            final android.widget.LinearLayout.LayoutParams lp =
++                    new android.widget.LinearLayout.LayoutParams(Math.round(DIALOG_W * d),
++                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
++            lp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
++            lp.topMargin = lp.bottomMargin = Math.round(4 * d);
++            bar.addView(v, lp);
++        }
++        bar.setOrientation(android.widget.LinearLayout.VERTICAL);
++        bar.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
++        if (bar.getLayoutParams() != null) {
++            bar.getLayoutParams().width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
++            bar.setLayoutParams(bar.getLayoutParams());
++        }
 +    }
 +
 +    static final int PLAIN = 0, FILLED_GREY = 1, FILLED_COLOUR = 2, OUTLINED = 3;
@@ -403,6 +497,204 @@ index 000000000000..d32ff38e2fb0
 +        }
 +
 +        @Override public int getMinimumHeight() { return Math.round(HEIGHT * mD); }
++        @Override public void setAlpha(int a) { mAlpha = a; invalidateSelf(); }
++        @Override public void setColorFilter(ColorFilter cf) {}
++        @Override public void setTintList(ColorStateList tint) {}
++        @Override public void setTintMode(PorterDuff.Mode mode) {}
++        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
++    }
++}
+diff --git a/core/java/com/android/internal/widget/EtesianFieldLook.java b/core/java/com/android/internal/widget/EtesianFieldLook.java
+new file mode 100644
+index 000000000000..6d7f2452d37d
+--- /dev/null
++++ b/core/java/com/android/internal/widget/EtesianFieldLook.java
+@@ -0,0 +1,192 @@
++/*
++ * SPDX-FileCopyrightText: 2026 Etesian
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.internal.widget;
++
++import android.content.res.ColorStateList;
++import android.graphics.Bitmap;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.ColorFilter;
++import android.graphics.LinearGradient;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.PixelFormat;
++import android.graphics.PorterDuff;
++import android.graphics.Rect;
++import android.graphics.RectF;
++import android.graphics.Shader;
++import android.graphics.drawable.BitmapDrawable;
++import android.graphics.drawable.Drawable;
++import android.util.Log;
++import android.view.View;
++import android.view.ViewParent;
++import android.widget.EditText;
++
++import java.lang.reflect.Method;
++
++/**
++ * Etesian: the N9's text field for every text field on the phone, whichever library made it (the framework's
++ * underlined EditText, AppCompat's, Material's TextInputLayout boxes): from the design system (etesian-design
++ * HdTextField, .hd-sqf in base.css, docs/05-shape.md): squircle-half ends as tall as the field (40dp; a taller field
++ * keeps those corners), filled #161616 with the N9's inset shade along the top (6% black fading over 4dp), a 1dp edge
++ * of 22% white, 2dp #7FB0FF while typing; light white text, hints #C8C8C8. A field the app left without any
++ * background (one that looks like plain text), a picture, and everything in Etesian's own apps are left as they are.
++ */
++public final class EtesianFieldLook {
++    private static final String TAG = "EtesianField";
++    private static final float HEIGHT = 40f;
++
++    private EtesianFieldLook() {}
++
++    public static void apply(EditText e) {
++        final String pkg = e.getContext().getPackageName();
++        if (pkg != null && pkg.startsWith("com.bompotis.etesian")) return;
++        final float d = e.getResources().getDisplayMetrics().density;
++        // Material: the box is the TextInputLayout's; switch it off and draw the field on the EditText
++        final View box = materialBox(e);
++        if (box != null) {
++            call(box, "setBoxBackgroundMode", int.class, 0); // BOX_BACKGROUND_NONE
++        } else {
++            final Drawable bg = e.getBackground();
++            if (bg == null || bg instanceof BitmapDrawable || !drawsAnything(e, bg)) return;
++        }
++        final int padH = Math.round(HEIGHT * d / 3);
++        final int padV = Math.max(Math.round(8 * d), Math.min(e.getPaddingTop(), Math.round(12 * d)));
++        e.setBackground(new Field(d));
++        e.setBackgroundTintList(null);
++        call(e, "setSupportBackgroundTintList", ColorStateList.class, null);
++        e.setPaddingRelative(padH, padV, padH, padV);
++        e.setMinHeight(Math.round(HEIGHT * d));
++        e.setMinimumHeight(Math.round(HEIGHT * d));
++        e.setTextColor(new ColorStateList(new int[][] {{-android.R.attr.state_enabled}, {}},
++                new int[] {0x80FFFFFF, 0xFFFFFFFF}));
++        e.setHintTextColor(0xCCC8C8C8);
++        e.setHighlightColor(0x664591FF);
++    }
++
++    /** The Material TextInputLayout around [e] (one or two levels up), or null. */
++    private static View materialBox(EditText e) {
++        ViewParent p = e.getParent();
++        for (int i = 0; i < 3 && p instanceof View; i++, p = p.getParent()) {
++            for (Class<?> k = p.getClass(); k != null; k = k.getSuperclass()) {
++                if ("com.google.android.material.textfield.TextInputLayout".equals(k.getName())) return (View) p;
++            }
++        }
++        return null;
++    }
++
++    /** True when the app's background shows something (an underline, a box): not a field drawn as plain text. */
++    private static boolean drawsAnything(EditText e, Drawable bg) {
++        final float d = e.getResources().getDisplayMetrics().density;
++        final int w = Math.round(120 * d), h = Math.round(48 * d);
++        try {
++            final Drawable c = bg.getConstantState() != null
++                    ? bg.getConstantState().newDrawable(e.getResources()).mutate() : null;
++            if (c == null) return true;
++            c.setBounds(0, 0, w, h);
++            c.setState(new int[] {android.R.attr.state_enabled});
++            final Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
++            c.draw(new Canvas(bm));
++            boolean any = false;
++            for (int y = 0; y < h && !any; y += 2) {
++                for (int x = 0; x < w && !any; x += 4) any = Color.alpha(bm.getPixel(x, y)) > 60;
++            }
++            bm.recycle();
++            return any;
++        } catch (RuntimeException ex) {
++            Log.w(TAG, "could not read " + e.getClass().getName(), ex);
++            return false;
++        }
++    }
++
++    private static void call(Object o, String name, Class<?> type, Object arg) {
++        try {
++            final Method m = o.getClass().getMethod(name, type);
++            m.invoke(o, arg);
++        } catch (NoSuchMethodException ex) {
++            // not this library
++        } catch (ReflectiveOperationException ex) {
++            Log.w(TAG, name, ex);
++        }
++    }
++
++    /** The field: squircle-half corners of the 40dp field's size; the app's tints are ignored. */
++    static final class Field extends Drawable {
++        private final float mD;
++        private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG), mEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
++        private boolean mFocused, mEnabled = true;
++        private int mAlpha = 255;
++
++        Field(float d) {
++            mD = d;
++            mEdge.setStyle(Paint.Style.STROKE);
++        }
++
++        @Override
++        public void draw(Canvas canvas) {
++            final Rect b = getBounds();
++            final float ew = (mFocused ? 2f : 1f) * mD;
++            final RectF r = new RectF(b.left + ew / 2, b.top + ew / 2, b.right - ew / 2, b.bottom - ew / 2);
++            final Path p = shape(r, Math.min(HEIGHT * mD, r.height()));
++            final int a = mEnabled ? mAlpha : mAlpha / 2;
++            mFill.setShader(null);
++            mFill.setColor(0xFF161616);
++            mFill.setAlpha(a);
++            canvas.drawPath(p, mFill);
++            // the N9's inset: 6% black along the top, gone 4dp down
++            mFill.setShader(new LinearGradient(0, r.top, 0, r.top + 4 * mD, 0x0F000000, 0, Shader.TileMode.CLAMP));
++            canvas.drawPath(p, mFill);
++            mEdge.setStrokeWidth(ew);
++            mEdge.setColor(mFocused ? 0xFF7FB0FF : 0x38FFFFFF);
++            mEdge.setAlpha(mFocused ? a : a * 0x38 / 255);
++            canvas.drawPath(p, mEdge);
++        }
++
++        /**
++         * Squircle-half ends of height [h] (the field's own when 40dp; a taller field keeps 40dp corners and has
++         * straight sides between).
++         */
++        static Path shape(RectF r, float h) {
++            if (r.height() <= h + 0.5f) return EtesianSwitchLook.squircle(r.left, r.top, r.right, r.bottom);
++            // taller: the 40dp field's ends cut through their middle, the straight part stretched between
++            final Path top = EtesianSwitchLook.squircle(r.left, r.top, r.right, r.top + h);
++            final Path bottom = EtesianSwitchLook.squircle(r.left, r.bottom - h, r.right, r.bottom);
++            final Path mid = new Path();
++            mid.addRect(r.left, r.top + h / 2, r.right, r.bottom - h / 2, Path.Direction.CW);
++            top.op(bottom, Path.Op.UNION);
++            top.op(mid, Path.Op.UNION);
++            return top;
++        }
++
++        @Override public boolean isStateful() { return true; }
++
++        @Override
++        protected boolean onStateChange(int[] state) {
++            boolean focused = false, enabled = false;
++            for (int s : state) {
++                if (s == android.R.attr.state_focused) focused = true;
++                if (s == android.R.attr.state_enabled) enabled = true;
++            }
++            final boolean changed = focused != mFocused || enabled != mEnabled;
++            mFocused = focused;
++            mEnabled = enabled;
++            if (changed) invalidateSelf();
++            return changed;
++        }
++
++        @Override
++        public boolean getPadding(Rect padding) {
++            padding.set(0, 0, 0, 0);
++            return false;
++        }
++
 +        @Override public void setAlpha(int a) { mAlpha = a; invalidateSelf(); }
 +        @Override public void setColorFilter(ColorFilter cf) {}
 +        @Override public void setTintList(ColorStateList tint) {}
