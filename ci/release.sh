@@ -70,7 +70,7 @@ mkdir -p vendor/extra && echo "\$(call inherit-product, vendor/etesian/etesian.m
 # -O: folders get the time of the copy, so Soong lists a new folder (a kept old time hid it from its file globs).
 rsync -a -O --delete --exclude .git --exclude node_modules --exclude /n9-files --exclude /backups --exclude /notes --exclude /local --exclude /release \
     --filter "P /mail/EtesianMail.apk" --filter "P /mail/Android.bp" /etesian/ vendor/etesian/
-bash vendor/etesian/patches/apply.sh
+bash vendor/etesian/patches/apply.sh   # stops the build when a patch does not apply
 source build/envsetup.sh >/dev/null
 '"$LUNCH"' >/dev/null
 # LineageOS copies TARGET_BOOTANIMATION without tracking it as an input: drop the copy so a changed boot animation is picked up.

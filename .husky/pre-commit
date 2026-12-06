@@ -2,3 +2,6 @@
 for f in $(git diff --cached --name-only --diff-filter=ACM -- '*.sh'); do bash -n "$f" || exit 1; done
 yml=$(git diff --cached --name-only --diff-filter=ACM -- '.github/workflows/*.yml')
 [ -z "$yml" ] || python3 -c 'import sys, yaml; [yaml.safe_load(open(f)) for f in sys.argv[1:]]' $yml || exit 1
+# Every patch must apply to upstream LineageOS as it is now, or a release silently ships without it (v0.9.0 lost the
+# Updater, Gallery and setup wizard patches). On every commit, whatever it touches: upstream moves on its own.
+bash patches/check.sh || { echo "pre-commit: rebase the patch above onto upstream before committing" >&2; exit 1; }

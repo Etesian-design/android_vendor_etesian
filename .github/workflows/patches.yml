@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Etesian's patches must apply to upstream LineageOS as it is now: checked on every push, and daily, because upstream
+# moves between releases (v0.9.0 shipped without three patches that had stopped applying). GitHub's own runners: only
+# shallow, blobless clones of the patched projects are fetched.
+name: Patches
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      - name: Every patch applies to upstream
+        run: bash patches/check.sh --fresh --cache "$RUNNER_TEMP/upstream"
