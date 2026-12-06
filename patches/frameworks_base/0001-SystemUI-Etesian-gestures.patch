@@ -131,6 +131,29 @@ index 3dde2e46f72b..0bfdbfc55e9a 100644
          return mContext.getResources().getString(R.string.config_dozeComponent);
      }
  
+diff --git a/core/java/android/widget/Button.java b/core/java/android/widget/Button.java
+index 2864aaadfd0b..489c2e7b2292 100644
+--- a/core/java/android/widget/Button.java
++++ b/core/java/android/widget/Button.java
+@@ -193,6 +193,18 @@ public class Button extends TextView {
+         super(context, attrs, defStyleAttr, defStyleRes);
+     }
+ 
++    private boolean mEtesianLook;
++
++    /** Etesian: every labelled button, whichever library drew it, as the N9's (switches: CompoundButton). */
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        if (!mEtesianLook) {
++            mEtesianLook = true;
++            com.android.internal.widget.EtesianButtonLook.apply(this);
++        }
++    }
++
+     @Override
+     public CharSequence getAccessibilityClassName() {
+         return Button.class.getName();
 diff --git a/core/java/android/widget/CompoundButton.java b/core/java/android/widget/CompoundButton.java
 index 3cc0042f2bcc..175ffab17cf4 100644
 --- a/core/java/android/widget/CompoundButton.java
@@ -154,6 +177,239 @@ index 3cc0042f2bcc..175ffab17cf4 100644
      /** @hide */
      @Override
      public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
+diff --git a/core/java/com/android/internal/widget/EtesianButtonLook.java b/core/java/com/android/internal/widget/EtesianButtonLook.java
+new file mode 100644
+index 000000000000..d32ff38e2fb0
+--- /dev/null
++++ b/core/java/com/android/internal/widget/EtesianButtonLook.java
+@@ -0,0 +1,227 @@
++/*
++ * SPDX-FileCopyrightText: 2026 Etesian
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.internal.widget;
++
++import android.content.res.ColorStateList;
++import android.graphics.Bitmap;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.ColorFilter;
++import android.graphics.LinearGradient;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.PixelFormat;
++import android.graphics.PorterDuff;
++import android.graphics.Rect;
++import android.graphics.Shader;
++import android.graphics.Typeface;
++import android.graphics.drawable.BitmapDrawable;
++import android.graphics.drawable.Drawable;
++import android.graphics.drawable.NinePatchDrawable;
++import android.util.Log;
++import android.util.TypedValue;
++import android.widget.Button;
++import android.widget.CompoundButton;
++
++import java.lang.reflect.Method;
++
++/**
++ * Etesian: the N9's button for every button on the phone, whichever library made it (the framework's, AppCompat's,
++ * Material's MaterialButton, the setup wizard's footer buttons): from the design system (etesian-design HdButton,
++ * docs/05-shape.md): squircle-half ends (n = 2.8, as the switches and icons), lit from the top (base +10% white at the
++ * top, the base at the middle, -12% at the bottom, a rim of -30% and a light line inside the top edge of +40% white),
++ * 40dp tall, a bold 15sp label, white; pressed, the light leaves (bottom to base) and the label greys (#8C8C8C);
++ * disabled at half strength. Dark mode's grey base #2A2A2A; a button the app drew in a colour (its main action) takes
++ * the accent #4591FF; an outlined one becomes grey (the N9 has none); a text-only one (dialog buttons, calculator
++ * keys, links), a picture and anything without a label are left as they are, as is everything in Etesian's own apps.
++ *
++ * <p>What a button is meant to be is read from the background the app gave it, drawn once off screen, so no
++ * library's internals are needed.
++ */
++public final class EtesianButtonLook {
++    private static final String TAG = "EtesianButton";
++    static final int GREY = 0xFF2A2A2A, ACCENT = 0xFF4591FF;
++    private static final float HEIGHT = 40f, TEXT_SP = 15f, PAD = 16f, SIDE_INSET = 2f;
++
++    private EtesianButtonLook() {}
++
++    /** Gives [b] the N9 look if it is a labelled button with a filled or outlined background. */
++    public static void apply(Button b) {
++        if (b instanceof CompoundButton) return; // switches, check boxes, radio buttons: their own looks
++        final String pkg = b.getContext().getPackageName();
++        if (pkg != null && pkg.startsWith("com.bompotis.etesian")) return; // drawn in Etesian's look already
++        final CharSequence text = b.getText();
++        if (text == null || text.toString().trim().isEmpty()) return;
++        final Drawable bg = b.getBackground();
++        if (bg == null || bg instanceof BitmapDrawable || bg instanceof NinePatchDrawable) return;
++        final int kind;
++        try {
++            kind = classify(b, bg);
++        } catch (RuntimeException e) {
++            Log.w(TAG, "could not read " + b.getClass().getName(), e);
++            return;
++        }
++        if (kind == PLAIN) return;
++        final float d = b.getResources().getDisplayMetrics().density;
++        final int base = kind == FILLED_COLOUR ? ACCENT : GREY;
++        final int padV = b.getPaddingTop(), padB = b.getPaddingBottom();
++        final int padS = Math.max(b.getPaddingStart(), Math.round(PAD * d));
++        final int padE = Math.max(b.getPaddingEnd(), Math.round(PAD * d));
++        b.setBackground(new Lit(d, base));
++        b.setBackgroundTintList(null);
++        call(b, "setSupportBackgroundTintList", ColorStateList.class, null); // AppCompat's own tint
++        b.setPaddingRelative(padS, padV, padE, padB);
++        b.setStateListAnimator(null); // the N9's buttons don't lift
++        b.setElevation(0);
++        b.setTranslationZ(0);
++        b.setAllCaps(false);
++        b.setTypeface(Typeface.create(b.getTypeface(), Typeface.BOLD));
++        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP);
++        b.setMinHeight(Math.round(HEIGHT * d));
++        b.setMinimumHeight(Math.round(HEIGHT * d));
++        b.setTextColor(new ColorStateList(
++                new int[][] {{-android.R.attr.state_enabled}, {android.R.attr.state_pressed}, {}},
++                new int[] {0x80FFFFFF, kind == FILLED_COLOUR ? 0xB3FFFFFF : 0xFF8C8C8C, 0xFFFFFFFF}));
++        b.refreshDrawableState();
++    }
++
++    static final int PLAIN = 0, FILLED_GREY = 1, FILLED_COLOUR = 2, OUTLINED = 3;
++
++    /** Draws the app's background (enabled, not pressed) off screen and reads what it is. */
++    static int classify(Button b, Drawable bg) {
++        final float d = b.getResources().getDisplayMetrics().density;
++        final int w = Math.round(120 * d), h = Math.round(48 * d);
++        final Drawable c = bg.getConstantState() != null ? bg.getConstantState().newDrawable(b.getResources()).mutate() : bg;
++        final Rect old = c == bg ? new Rect(bg.getBounds()) : null;
++        final int[] oldState = bg.getState();
++        c.setBounds(0, 0, w, h);
++        c.setState(new int[] {android.R.attr.state_enabled});
++        if (c != bg && b.getBackgroundTintList() != null) c.setTintList(b.getBackgroundTintList());
++        final Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
++        c.draw(new Canvas(bm));
++        if (old != null) { bg.setBounds(old); bg.setState(oldState); }
++        // the middle row, between 25% and 75% of the width
++        long a = 0, r = 0, g = 0, bl = 0;
++        int n = 0;
++        for (int x = w / 4; x < w * 3 / 4; x++) {
++            final int p = bm.getPixel(x, h / 2);
++            final int al = Color.alpha(p);
++            a += al;
++            if (al > 0) { r += Color.red(p); g += Color.green(p); bl += Color.blue(p); n++; }
++        }
++        final int count = w / 2;
++        if (a / count >= 80 && n > 0) {
++            final int R = (int) (r / n), G = (int) (g / n), B = (int) (bl / n);
++            final int chroma = Math.max(R, Math.max(G, B)) - Math.min(R, Math.min(G, B));
++            bm.recycle();
++            return chroma > 40 ? FILLED_COLOUR : FILLED_GREY;
++        }
++        // see-through in the middle: an outline if the top edge is drawn above the middle
++        boolean edge = false;
++        for (int y = 0; y < h / 2 - 2 && !edge; y++) edge = Color.alpha(bm.getPixel(w / 2, y)) > 120;
++        bm.recycle();
++        return edge ? OUTLINED : PLAIN;
++    }
++
++    private static void call(Object o, String name, Class<?> type, Object arg) {
++        try {
++            final Method m = o.getClass().getMethod(name, type);
++            m.invoke(o, arg);
++        } catch (NoSuchMethodException e) {
++            // not this library
++        } catch (ReflectiveOperationException e) {
++            Log.w(TAG, name, e);
++        }
++    }
++
++    static int mix(int c, int with, float f) {
++        return Color.rgb(Math.round(Color.red(c) * (1 - f) + Color.red(with) * f),
++                Math.round(Color.green(c) * (1 - f) + Color.green(with) * f),
++                Math.round(Color.blue(c) * (1 - f) + Color.blue(with) * f));
++    }
++
++    /** The lit squircle-ended button. Tints and colour filters the app sets are ignored: the colours are Etesian's. */
++    static final class Lit extends Drawable {
++        private final float mD;
++        private final int mTop, mBase, mBot, mRim, mRimTop;
++        private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG), mLine = new Paint(Paint.ANTI_ALIAS_FLAG);
++        private boolean mPressed, mEnabled = true;
++        private int mAlpha = 255;
++
++        Lit(float d, int base) {
++            mD = d;
++            mBase = base;
++            mTop = mix(base, Color.WHITE, 0.10f);
++            mBot = mix(base, Color.BLACK, 0.12f);
++            mRim = mix(base, Color.BLACK, 0.30f);
++            mRimTop = mix(base, Color.WHITE, 0.40f);
++            mLine.setStyle(Paint.Style.STROKE);
++            mLine.setStrokeWidth(Math.max(1f, d));
++        }
++
++        @Override
++        public void draw(Canvas canvas) {
++            final Rect bd = getBounds();
++            final float hMax = HEIGHT * mD;
++            // a 48dp touch target keeps a 40dp button in its middle; a taller one (two lines) fills it
++            final float h = bd.height() <= 56 * mD ? Math.min(bd.height(), hMax) : bd.height();
++            final float t = bd.top + (bd.height() - h) / 2, bt = t + h;
++            final float l = bd.left + SIDE_INSET * mD, r = bd.right - SIDE_INSET * mD;
++            if (r - l < h) return;
++            final int alpha = mEnabled ? mAlpha : mAlpha / 2;
++            final Path p = EtesianSwitchLook.squircle(l, t, r, bt);
++            mFill.setShader(mPressed
++                    ? new LinearGradient(0, t, 0, bt, mBot, mBase, Shader.TileMode.CLAMP)
++                    : new LinearGradient(0, t, 0, bt, new int[] {mTop, mBase, mBot}, new float[] {0, .5f, 1},
++                            Shader.TileMode.CLAMP));
++            mFill.setAlpha(alpha);
++            canvas.drawPath(p, mFill);
++            if (!mPressed) {
++                // the light along the top edge: the outline moved down a pixel, kept inside the button's top part
++                final int save = canvas.save();
++                canvas.clipPath(p);
++                canvas.clipRect(l, t, r, t + h / 3);
++                final Path in = EtesianSwitchLook.squircle(l, t + mD, r, bt + mD);
++                mLine.setColor(mRimTop);
++                mLine.setAlpha(alpha * 3 / 4);
++                canvas.drawPath(in, mLine);
++                canvas.restoreToCount(save);
++            }
++            mLine.setColor(mRim);
++            mLine.setAlpha(alpha);
++            canvas.drawPath(p, mLine);
++        }
++
++        @Override public boolean isStateful() { return true; }
++
++        @Override
++        protected boolean onStateChange(int[] state) {
++            boolean pressed = false, enabled = false;
++            for (int s : state) {
++                if (s == android.R.attr.state_pressed) pressed = true;
++                if (s == android.R.attr.state_enabled) enabled = true;
++            }
++            final boolean changed = pressed != mPressed || enabled != mEnabled;
++            mPressed = pressed;
++            mEnabled = enabled;
++            if (changed) invalidateSelf();
++            return changed;
++        }
++
++        @Override
++        public boolean getPadding(Rect padding) {
++            padding.set(0, 0, 0, 0);
++            return false;
++        }
++
++        @Override public int getMinimumHeight() { return Math.round(HEIGHT * mD); }
++        @Override public void setAlpha(int a) { mAlpha = a; invalidateSelf(); }
++        @Override public void setColorFilter(ColorFilter cf) {}
++        @Override public void setTintList(ColorStateList tint) {}
++        @Override public void setTintMode(PorterDuff.Mode mode) {}
++        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
++    }
++}
 diff --git a/core/java/com/android/internal/widget/EtesianSwitchLook.java b/core/java/com/android/internal/widget/EtesianSwitchLook.java
 new file mode 100644
 index 000000000000..83430415f18b

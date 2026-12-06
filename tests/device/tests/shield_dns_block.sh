@@ -9,6 +9,8 @@ P=/data/data/$SH/shared_prefs/shield.xml
 resolves() { local o; o=$(sh_ ping -c1 -W1 "$1" 2>&1); grep -q "^PING " <<< "$o"; }
 unknown() { local o; o=$(sh_ ping -c1 -W1 "$1" 2>&1); grep -q "unknown host" <<< "$o"; }
 SUID=$(sh_ id -u)
+# after a reboot Wi-Fi may still be connecting: wait for the network before judging what resolves
+for i in $(seq 15); do resolves example.com && break; sleep 2; done
 prefs0=$(sh_ cat $P 2>/dev/null)
 check "off by default: no blocklist for netd" '[ "$(sh_ ls $D/blocklist 2>/dev/null)" = "" ] || grep -q "name=\"on\" value=\"true\"" <<< "$prefs0"'
 check "the folder is netd's to read (SELinux)" 'sh_ ls -Z -d $D | grep -q etesian_dns_file'
