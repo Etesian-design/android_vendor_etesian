@@ -58,7 +58,7 @@ index e1feb1a..26a0bb3 100644
      }
  }
 diff --git a/app/src/main/java/org/lineageos/glimpse/ViewActivity.kt b/app/src/main/java/org/lineageos/glimpse/ViewActivity.kt
-index 599b59b..5435cee 100644
+index 14ec576..328e9e5 100644
 --- a/app/src/main/java/org/lineageos/glimpse/ViewActivity.kt
 +++ b/app/src/main/java/org/lineageos/glimpse/ViewActivity.kt
 @@ -33,9 +33,11 @@ import androidx.viewpager2.widget.ViewPager2
@@ -73,15 +73,16 @@ index 599b59b..5435cee 100644
  import org.lineageos.glimpse.datasources.MediaError
  import org.lineageos.glimpse.ext.buildEditIntent
  import org.lineageos.glimpse.ext.buildShareIntent
-@@ -43,7 +45,6 @@ import org.lineageos.glimpse.ext.buildUseAsIntent
+@@ -43,8 +45,6 @@ import org.lineageos.glimpse.ext.buildUseAsIntent
  import org.lineageos.glimpse.ext.createDeleteRequest
  import org.lineageos.glimpse.ext.createFavoriteRequest
  import org.lineageos.glimpse.ext.createTrashRequest
+-import org.lineageos.glimpse.ext.createWriteRequest
 -import org.lineageos.glimpse.ext.fade
  import org.lineageos.glimpse.ext.setBarsVisibility
  import org.lineageos.glimpse.models.Album
  import org.lineageos.glimpse.models.AlbumType
-@@ -70,16 +71,15 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -71,16 +71,15 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
      private val intentsViewModel by viewModels<IntentsViewModel>()
  
      // Views
@@ -100,7 +101,7 @@ index 599b59b..5435cee 100644
      private val viewPager by lazy { findViewById<ViewPager2>(R.id.viewPager) }
  
      // System services
-@@ -87,6 +87,9 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -88,6 +87,9 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
  
      private var lastVideoUriPlayed: Uri? = null
  
@@ -110,7 +111,7 @@ index 599b59b..5435cee 100644
      // Adapter
      private val mediaViewerAdapter by lazy {
          MediaViewerAdapter(
-@@ -183,6 +186,11 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -195,6 +197,11 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
          // Enable edge-to-edge
          enableEdgeToEdge()
  
@@ -122,7 +123,7 @@ index 599b59b..5435cee 100644
          // We only want to show this activity on top of the keyguard if we're being launched with
          // the ACTION_REVIEW_SECURE intent and the system is currently locked.
          if (keyguardManager.isKeyguardLocked && intent.action == MediaStore.ACTION_REVIEW_SECURE) {
-@@ -213,33 +221,12 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -225,33 +232,12 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
          // Attach the adapter to the view pager
          viewPager.adapter = mediaViewerAdapter
  
@@ -160,19 +161,15 @@ index 599b59b..5435cee 100644
          }
  
          favoriteButton.setOnClickListener {
-@@ -265,19 +252,6 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -277,15 +263,6 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
              }
          }
  
 -        adjustButton.setOnClickListener {
 -            viewModel.displayedMedia.value?.let {
 -                dismissKeyguardAndRun {
--                    startActivity(
--                        Intent.createChooser(
--                            buildEditIntent(it),
--                            null
--                        )
--                    )
+-                    lastProcessedMedia = it
+-                    editUriContract.launch(contentResolver.createWriteRequest(it.uri))
 -                }
 -            }
 -        }
@@ -180,7 +177,7 @@ index 599b59b..5435cee 100644
          deleteButton.setOnClickListener {
              viewModel.displayedMedia.value?.let {
                  dismissKeyguardAndRun {
-@@ -320,6 +294,10 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -328,6 +305,10 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
      override fun onResume() {
          super.onResume()
  
@@ -191,7 +188,7 @@ index 599b59b..5435cee 100644
          viewModel.play()
      }
  
-@@ -420,8 +398,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -428,8 +409,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
  
              launch {
                  viewModel.fullscreenMode.collectLatest { fullscreenMode ->
@@ -202,7 +199,7 @@ index 599b59b..5435cee 100644
  
                      window.setBarsVisibility(systemBars = !fullscreenMode)
  
-@@ -436,8 +414,10 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -444,8 +425,10 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                  viewModel.displayedMedia.collectLatest { displayedMedia ->
                      // Update date and time text
                      displayedMedia?.also {
@@ -215,7 +212,7 @@ index 599b59b..5435cee 100644
                      } ?: run {
                          toolbar.title = ""
                          toolbar.subtitle = ""
-@@ -453,8 +433,6 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -461,8 +444,6 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                          }
                      )
  
@@ -224,7 +221,7 @@ index 599b59b..5435cee 100644
  
                      // Update delete button
                      val isTrashed = displayedMedia?.isTrashed ?: false
-@@ -474,6 +452,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -482,6 +463,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
  
                      // Reset motion photo toggle button
                      viewModel.toggleMotionPhotoEnabled(false)
@@ -233,7 +230,7 @@ index 599b59b..5435cee 100644
                  }
              }
  
-@@ -505,10 +485,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -513,10 +496,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
              }
  
              launch {
@@ -246,7 +243,7 @@ index 599b59b..5435cee 100644
              }
  
              launch {
-@@ -516,11 +494,10 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -524,11 +505,10 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
                      // Update favorite button
                      favoriteButton.isVisible = !readOnly
  
@@ -260,7 +257,7 @@ index 599b59b..5435cee 100644
                  }
              }
          }
-@@ -567,6 +544,156 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -575,6 +555,156 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
          )
      }
  
@@ -417,7 +414,7 @@ index 599b59b..5435cee 100644
      private fun updateSheetsHeight() {
          appBarLayout.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
          bottomSheetLinearLayout.measure(
-@@ -599,6 +726,13 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
+@@ -607,6 +737,13 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
      companion object {
          private val LOG_TAG = ViewActivity::class.simpleName!!
  

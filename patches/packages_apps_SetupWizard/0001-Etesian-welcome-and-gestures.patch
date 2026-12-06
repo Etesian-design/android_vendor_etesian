@@ -24,7 +24,7 @@ index 79f47ed..c0036ce 100644
      <uses-permission android:name="android.permission.WRITE_SETTINGS" />
      <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 diff --git a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
-index 9c3e5ef..0ae7f69 100644
+index 2c716dc..8e2461f 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
 +++ b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
 @@ -13,7 +13,15 @@ import android.os.Bundle
@@ -43,7 +43,7 @@ index 9c3e5ef..0ae7f69 100644
  import androidx.activity.OnBackPressedCallback
  import androidx.activity.result.ActivityResult
  import androidx.activity.result.ActivityResultLauncher
-@@ -54,6 +62,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -55,6 +63,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
          if (installFooterBar && template.hasFooterBar) {
              setupFooterBar()
          }
@@ -51,7 +51,7 @@ index 9c3e5ef..0ae7f69 100644
          onBackPressedDispatcher.addCallback(
              this,
              object : OnBackPressedCallback(true) {
-@@ -80,6 +89,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -81,6 +90,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
      }
  
      override fun onResume() {
@@ -59,7 +59,7 @@ index 9c3e5ef..0ae7f69 100644
          if (LOGV) logActivityState("onResume")
          super.onResume()
      }
-@@ -160,8 +170,76 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -161,8 +171,76 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
          }
      }
  
@@ -136,7 +136,7 @@ index 9c3e5ef..0ae7f69 100644
      }
  
      protected open fun onNextPressed() {
-@@ -248,9 +326,8 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -250,9 +328,8 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
          if (findViewById<View>(R.id.setup_wizard_layout) == null) {
              return
          }
@@ -5564,11 +5564,11 @@ index 86c0dbd..d9d34c2 100644
      <string name="services_help_improve_cm">Ayudar a ameyorar <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
      <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> pente l\'unviu los datos de diagnósticu y d\'usu a <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Esta información nun se pue usar pa identificate mas val p\'agabitar a los desendolcadores pa que trabayen en coses como la duración de la batería, el rindimientu de les aplicaciones y les funciones nueves de <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
 diff --git a/app/src/main/res/values-az/strings.xml b/app/src/main/res/values-az/strings.xml
-index 220ddda..5814c6d 100644
+index 538ee7e..a260513 100644
 --- a/app/src/main/res/values-az/strings.xml
 +++ b/app/src/main/res/values-az/strings.xml
 @@ -56,7 +56,6 @@
-     <string name="update_recovery_warning">Quraşdırma bitən kimi Geri qaytarma rejimi güncəllənəcək. Sağlam qalmasını istəyirsinizsə, bu özəlliyi sıradan çıxardın.</string>
+     <string name="update_recovery_warning">Qurulum bitən kimi Geri qaytarma rejimi güncəllənəcək. Sağlam qalmasını istəyirsinizsə, bu özəlliyi sıradan çıxardın.</string>
      <string name="update_recovery_setting">ƏS ilə birgə Lineage Geri qaytarma rejimini də güncəllə</string>
      <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
 -    <string name="setup_services">LineageOS özəllikləri</string>
@@ -5776,7 +5776,7 @@ index 3d8705d..b23a943 100644
      <string name="services_os_nav_keys_label"><b>Usar las teclas de navegación en pantalla</b> en vez de las teclas físicas.</string>
  </resources>
 diff --git a/app/src/main/res/values-es/strings.xml b/app/src/main/res/values-es/strings.xml
-index 0d7fb79..e423361 100644
+index c220164..e6b2635 100644
 --- a/app/src/main/res/values-es/strings.xml
 +++ b/app/src/main/res/values-es/strings.xml
 @@ -56,7 +56,6 @@
@@ -5787,7 +5787,7 @@ index 0d7fb79..e423361 100644
      <string name="services_pp_explanation">Estos servicios sirven para extender las capacidades de tu dispositivo. Los datos se utilizarán de acuerdo a la política de privacidad de <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
      <string name="services_find_privacy_policy">Puedes leer la política de privacidad en otro dispositivo visitando:</string>
      <string name="services_help_improve_cm">Ayuda a mejorar <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
-@@ -77,7 +76,6 @@
+@@ -76,7 +75,6 @@
      <string name="light">Claro</string>
      <string name="pure_black_theme">Usar fondo negro puro</string>
      <string name="theme_preview">Vista previa del tema</string>
@@ -5840,17 +5840,17 @@ index 93ff14b..b8993ad 100644
      <string name="services_os_nav_keys_label"><b>Käytä näytön navigointipalkkia</b> fyysisten näppäinten sijaan.</string>
  </resources>
 diff --git a/app/src/main/res/values-fr/strings.xml b/app/src/main/res/values-fr/strings.xml
-index 04f9af9..c6351b9 100644
+index c2837d1..2ccf678 100644
 --- a/app/src/main/res/values-fr/strings.xml
 +++ b/app/src/main/res/values-fr/strings.xml
-@@ -48,7 +48,6 @@
+@@ -56,7 +56,6 @@
      <string name="update_recovery_warning">La récupération sera mise à jour dès que vous aurez terminé la configuration. Si vous souhaitez la garder intacte, veuillez désactiver cette fonctionnalité.</string>
      <string name="update_recovery_setting">Mettre à jour Lineage Recovery en même temps que le système d\'exploitation</string>
      <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
 -    <string name="setup_services">Fonctionnalités de LineageOS</string>
      <string name="services_pp_explanation">Ces services fonctionnent pour étendre les fonctionnalités de votre appareil. Les données seront utilisées conformément à la politique de confidentialité de <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Vous pouvez lire la politique de confidentialité sur un autre appareil en visitant :</string>
      <string name="services_help_improve_cm">Contribuer à l\'amélioration de <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
-     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> en envoyant automatiquement des données de diagnostic et d\'utilisation à <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Cette information ne peut pas être utilisée pour vous identifier et est d\'une grande aide aux équipes travaillant sur des sujets tels que la durée de vie de la batterie, les performances des applications, et de nouvelles fonctionnalités de <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
 diff --git a/app/src/main/res/values-fur-rIT/strings.xml b/app/src/main/res/values-fur-rIT/strings.xml
 index 58e249d..81ba6e4 100644
 --- a/app/src/main/res/values-fur-rIT/strings.xml
@@ -5984,17 +5984,17 @@ index dfbe42c..5ed7ab9 100644
      <string name="press_center_to_go_home">Ýttu á miðjuhnappinn til að fara á heimaskjá</string>
  </resources>
 diff --git a/app/src/main/res/values-it/strings.xml b/app/src/main/res/values-it/strings.xml
-index d516af6..db8a7c7 100644
+index de12397..3ee2b31 100644
 --- a/app/src/main/res/values-it/strings.xml
 +++ b/app/src/main/res/values-it/strings.xml
-@@ -36,7 +36,6 @@
+@@ -56,7 +56,6 @@
      <string name="update_recovery_warning">La recovery verrà aggiornata non appena terminerai la configurazione. Se desideri mantenerla intatta, disabilita questa funzione.</string>
      <string name="update_recovery_setting">Aggiorna la recovery Lineage insieme al sistema operativo</string>
      <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
 -    <string name="setup_services">Funzioni LineageOS</string>
      <string name="services_pp_explanation">Questi servizi funzionano per estendere le funzionalità del tuo dispositivo. I dati saranno utilizzati in conformità con l\'informativa sulla privacy di <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Puoi leggere l\'informativa sulla privacy su un altro dispositivo visitando:</string>
      <string name="services_help_improve_cm">Contribuisci a migliorare <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
-     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> inviando automaticamente dati diagnostici e di consumo agli svilupatori di <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Queste informazioni non possono essere utilizzate per identificare te ma danno una mano ai team che lavorano su cose come la durata della batteria, performance delle app e nuove funzioni di <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
 diff --git a/app/src/main/res/values-iw/strings.xml b/app/src/main/res/values-iw/strings.xml
 index 7d4ea03..01f72d8 100644
 --- a/app/src/main/res/values-iw/strings.xml
@@ -6118,17 +6118,17 @@ index 4747705..1bd5616 100644
      <string name="services_help_improve_cm">Help mee met het verbeteren van <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
      <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> door automatisch diagnose- en verbruiksgegevens te verzenden naar  <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Deze informatie kan niet gebruikt worden om u te identificeren en helpt de teams om te werken aan zaken zoals levensduur van de accu, app-prestaties en nieuwe <xliff:g id="name" example="LineageOS">%3$s</xliff:g> features.</string>
 diff --git a/app/src/main/res/values-nn-rNO/strings.xml b/app/src/main/res/values-nn-rNO/strings.xml
-index fd30e3f..b5a786c 100644
+index c884145..26c120f 100644
 --- a/app/src/main/res/values-nn-rNO/strings.xml
 +++ b/app/src/main/res/values-nn-rNO/strings.xml
-@@ -36,7 +36,6 @@
+@@ -56,7 +56,6 @@
      <string name="update_recovery_warning">Recovery vert oppdatert så snart du er ferdig med oppsettet. Slå av denne funksjonen om du vil halda på noverande versjon.</string>
      <string name="update_recovery_setting">Oppdater Lineage Recovery saman med operativsystemet</string>
      <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
 -    <string name="setup_services">LineageOS-funksjonar</string>
      <string name="services_pp_explanation">Desse tenestene utvidar kva eininga di kan gjera. Data vert brukt i samsvar med personvernreglane til <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Du kan lesa retningslinjene for personvern på ei anna eining ved å gå til:</string>
      <string name="services_help_improve_cm">Hjelp til med å gjera <xliff:g id="name" example="LineageOS">%s</xliff:g> betre</string>
-     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> ved å senda diagnose- og brukdata til <xliff:g id="name" example="LineageOS">%2$s</xliff:g> automatisk. Informasjonen kan ikkje brukast til å identifisera deg, men hjelper utviklarane med ting som batteritid, app-yting og nye <xliff:g id="name" example="LineageOS">%3$s</xliff:g>-funksjonar.</string>
 diff --git a/app/src/main/res/values-pl/strings.xml b/app/src/main/res/values-pl/strings.xml
 index fb5a073..ec7a8e6 100644
 --- a/app/src/main/res/values-pl/strings.xml
@@ -6274,10 +6274,10 @@ index 149febb..89e244a 100644
      <string name="press_center_to_go_home">Pritisnite sredinski gumb za domov</string>
  </resources>
 diff --git a/app/src/main/res/values-sq/strings.xml b/app/src/main/res/values-sq/strings.xml
-index 25420d6..0198096 100644
+index 22c1832..2c4cced 100644
 --- a/app/src/main/res/values-sq/strings.xml
 +++ b/app/src/main/res/values-sq/strings.xml
-@@ -36,7 +36,6 @@
+@@ -51,7 +51,6 @@
      <string name="update_recovery_warning">Rikuperimi do të përditësohet sapo të keni mbaruar konfigurimin. Nëse dëshironi ta mbani të paprekur, mbylleni këtë veçori.</string>
      <string name="update_recovery_setting">Përditësoni rikuperimin Lineage krahas OS</string>
      <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
