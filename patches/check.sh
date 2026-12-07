@@ -43,5 +43,21 @@ for dir in "$HERE"/*/; do
     done
     rm -f "$idx"
 done
+# A new file in a project's source tree that none of its patches carries would be lost by the release (2026-12-07: a
+# regenerated SetupWizard patch dropped its logo and animations; it still applied, but didn't build). Regenerate with
+# patches/regen.sh, which includes new files. Skipped where there is no source tree (CI).
+TOP="$(cd "$HERE/../../.." && pwd)"
+for dir in "$HERE"/*/; do
+    proj=$(basename "$dir"); [ "$proj" = tools ] && continue
+    ls "$dir"*.patch >/dev/null 2>&1 || continue
+    tree="$TOP/${proj//_//}"; [ -d "$tree/.git" ] || [ -f "$tree/.git" ] || continue
+    while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        grep -qF "diff --git a/$f b/$f" "$dir"*.patch || {
+            echo "NOT IN A PATCH: ${proj//_//}/$f is new in the source tree (patches/regen.sh $proj)" >&2; failed=1; }
+    done < <(git -C "$tree" ls-files --others --exclude-standard 2>/dev/null; \
+             git -C "$tree" diff --name-only --diff-filter=A HEAD 2>/dev/null)
+done
+
 [ $failed = 0 ] && echo "every patch applies to upstream $BRANCH"
 exit $failed

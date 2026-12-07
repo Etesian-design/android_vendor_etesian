@@ -11,10 +11,10 @@ index 636155a..570a6e5 100644
  
      libs: ["telephony-common"],
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 79f47ed..c0036ce 100644
+index 79f47ed..cc07392 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -10,6 +10,8 @@
+@@ -10,9 +10,12 @@
      android:sharedUserId="android.uid.system">
  
      <uses-permission android:name="android.permission.CHANGE_CONFIGURATION" />
@@ -23,6 +23,92 @@ index 79f47ed..c0036ce 100644
      <uses-permission android:name="android.permission.STATUS_BAR" />
      <uses-permission android:name="android.permission.WRITE_SETTINGS" />
      <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
++    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+     <uses-permission android:name="android.permission.SET_TIME_ZONE" />
+     <uses-permission android:name="android.permission.SET_TIME" />
+     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+@@ -316,6 +319,17 @@
+             </intent-filter>
+         </activity>
+ 
++        <!-- Etesian: its colours and font before setup shows (EtesianLook) -->
++        <receiver
++            android:name=".EtesianLook$BootReceiver"
++            android:directBootAware="true"
++            android:exported="false">
++            <intent-filter>
++                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
++                <action android:name="android.intent.action.BOOT_COMPLETED" />
++            </intent-filter>
++        </receiver>
++
+         <receiver
+             android:name=".receiver.PartnerReceiver"
+             android:exported="true">
+diff --git a/app/src/main/java/org/lineageos/setupwizard/EtesianLook.kt b/app/src/main/java/org/lineageos/setupwizard/EtesianLook.kt
+new file mode 100644
+index 0000000..e5aa5af
+--- /dev/null
++++ b/app/src/main/java/org/lineageos/setupwizard/EtesianLook.kt
+@@ -0,0 +1,46 @@
++/*
++ * SPDX-FileCopyrightText: 2026 Etesian
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.setupwizard
++
++import android.content.BroadcastReceiver
++import android.content.Context
++import android.content.Intent
++import android.provider.Settings
++import org.json.JSONObject
++
++/**
++ * Etesian: its colours and font from the very first boot, so setup (Google's pages too, with GApps: they follow the
++ * system palette) is drawn in them; the launcher applied them only after setup (N9Defaults). Only before setup is
++ * finished, and only what isn't chosen yet.
++ */
++object EtesianLook {
++    private const val KEY = "theme_customization_overlay_packages"
++    private const val FONT = "com.bompotis.etesian.overlay.font.nokiapure"
++
++    fun applyFirstBoot(ctx: Context) {
++        val cr = ctx.contentResolver
++        if (Settings.Global.getInt(cr, Settings.Global.DEVICE_PROVISIONED, 0) != 0) return
++        val json = runCatching { JSONObject(Settings.Secure.getString(cr, KEY) ?: "{}") }.getOrDefault(JSONObject())
++        val before = json.toString()
++        if (!json.has("android.theme.customization.system_palette")) {
++            // the N9's blue, as the launcher's N9Defaults sets it
++            json.put("android.theme.customization.system_palette", "FF00A5E5")
++            json.put("android.theme.customization.accent_color", "FF00A5E5")
++            json.put("android.theme.customization.color_source", "preset")
++            json.put("android.theme.customization.theme_style", "CONTENT")
++        }
++        if (!json.has("android.theme.customization.font") &&
++            runCatching { ctx.packageManager.getPackageInfo(FONT, 0) }.isSuccess) {
++            json.put("android.theme.customization.font", FONT)
++        }
++        if (json.toString() != before) runCatching { Settings.Secure.putString(cr, KEY, json.toString()) }
++    }
++
++    /** At boot (before setup shows, with or without GApps). */
++    class BootReceiver : BroadcastReceiver() {
++        override fun onReceive(ctx: Context, intent: Intent) = applyFirstBoot(ctx)
++    }
++}
+diff --git a/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt b/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
+index 95056e1..c4f3ce7 100644
+--- a/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
++++ b/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
+@@ -56,6 +56,7 @@ class SetupWizardApp : Application() {
+             Log.v(TAG, "onCreate()")
+         }
+         statusBarManager = SetupWizardUtils.disableStatusBar(this)
++        EtesianLook.applyFirstBoot(this) // Etesian: colours and font from the first page
+         handler.postDelayed(radioTimeoutRunnable, RADIO_READY_TIMEOUT.toLong())
+         if (SetupWizardUtils.hasGMS(this)) {
+             SetupWizardUtils.disableHome(this)
 diff --git a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
 index 2c716dc..8e2461f 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt

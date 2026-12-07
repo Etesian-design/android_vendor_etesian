@@ -200,6 +200,27 @@ index 2056e2254ecd..6282646eb1eb 100644
      @Override
      public CharSequence getAccessibilityClassName() {
          return EditText.class.getName();
+diff --git a/core/java/android/widget/ProgressBar.java b/core/java/android/widget/ProgressBar.java
+index 2a8a92882310..040cf46696f5 100644
+--- a/core/java/android/widget/ProgressBar.java
++++ b/core/java/android/widget/ProgressBar.java
+@@ -2313,9 +2313,16 @@ public class ProgressBar extends View {
+         setSecondaryProgress(ss.secondaryProgress);
+     }
+ 
++    private boolean mEtesianLook;
++
+     @Override
+     protected void onAttachedToWindow() {
+         super.onAttachedToWindow();
++        // Etesian: every slider and bar, whichever library drew it, as the N9's (once)
++        if (!mEtesianLook) {
++            mEtesianLook = true;
++            com.android.internal.widget.EtesianControlLook.apply(this);
++        }
+         if (mIndeterminate) {
+             startAnimation();
+         }
 diff --git a/core/java/com/android/internal/widget/EtesianButtonLook.java b/core/java/com/android/internal/widget/EtesianButtonLook.java
 new file mode 100644
 index 000000000000..84760551dddb
@@ -504,6 +525,278 @@ index 000000000000..84760551dddb
 +        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
 +    }
 +}
+diff --git a/core/java/com/android/internal/widget/EtesianControlLook.java b/core/java/com/android/internal/widget/EtesianControlLook.java
+new file mode 100644
+index 000000000000..41d6ecf6d021
+--- /dev/null
++++ b/core/java/com/android/internal/widget/EtesianControlLook.java
+@@ -0,0 +1,266 @@
++/*
++ * SPDX-FileCopyrightText: 2026 Etesian
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.internal.widget;
++
++import android.content.res.ColorStateList;
++import android.graphics.Canvas;
++import android.graphics.ColorFilter;
++import android.graphics.LinearGradient;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.PixelFormat;
++import android.graphics.PorterDuff;
++import android.graphics.Rect;
++import android.graphics.Shader;
++import android.graphics.drawable.Drawable;
++import android.util.Log;
++import android.view.View;
++import android.widget.AbsSeekBar;
++import android.widget.CheckBox;
++import android.widget.CompoundButton;
++import android.widget.ProgressBar;
++import android.widget.RadioButton;
++
++import java.lang.reflect.Method;
++
++/**
++ * Etesian: the N9's check boxes, radio buttons, sliders and progress bars for every app, whichever library made them
++ * (the framework's, AppCompat's, Material's MaterialCheckBox / MaterialRadioButton / LinearProgressIndicator, all built
++ * on these classes). From the design system (etesian-design HdCheckBox, HdRadioButton, HdSlider, HdProgressBar):
++ * <ul>
++ * <li>check box: a 28dp squircle (n = 2.8), its 2dp rim #C8C8C8 over #161616; checked, rim and fill the accent #4591FF
++ * with a white tick (M5 12.5 l4.5 4.5 L19 7 on 24, 3 wide, round);
++ * <li>radio button: the same squircle; checked, an accent rim and a 12dp accent squircle in it;
++ * <li>slider: a 4dp groove, 1dp corners, #3A3A3A shaded inside (50% black along its top), filled with the accent to the
++ * thumb; the thumb a 30dp white squircle lit from the top (#FFF, #F1F1F2, #D6D6D9) on a soft shadow;
++ * <li>progress bar: a 6dp pill, 16% white, filled with the accent. Spinners (no bar) are left alone.
++ * </ul>
++ * Material's chips (a CheckBox underneath), SystemUI (its own Etesian looks) and Etesian's own apps are left alone.
++ */
++public final class EtesianControlLook {
++    private static final String TAG = "EtesianControl";
++    static final int ACCENT = 0xFF4591FF;
++    private static final float BOX = 28f, RIM = 2f;
++
++    private EtesianControlLook() {}
++
++    private static boolean skip(View v) {
++        final String pkg = v.getContext().getPackageName();
++        if (pkg == null) return false;
++        return pkg.startsWith("com.bompotis.etesian") || pkg.equals("com.android.systemui");
++    }
++
++    private static boolean isA(Object o, String className) {
++        for (Class<?> k = o.getClass(); k != null; k = k.getSuperclass()) {
++            if (className.equals(k.getName())) return true;
++        }
++        return false;
++    }
++
++    /** Check boxes and radio buttons (switches have EtesianSwitchLook). */
++    public static void apply(CompoundButton b) {
++        if (skip(b) || isA(b, "com.google.android.material.chip.Chip")) return;
++        final boolean radio = b instanceof RadioButton;
++        if (!radio && !(b instanceof CheckBox)) return;
++        final float d = b.getResources().getDisplayMetrics().density;
++        b.setButtonTintList(null);
++        call(b, "setSupportButtonTintList", ColorStateList.class, null); // AppCompat
++        call(b, "setButtonIconDrawable", Drawable.class, null);          // MaterialCheckBox's own tick
++        call(b, "setUseMaterialThemeColors", boolean.class, false);       // Material: no theme tint
++        b.setButtonDrawable(new Box(d, radio));
++        b.refreshDrawableState();
++    }
++
++    /** Sliders and bars. */
++    public static void apply(ProgressBar p) {
++        if (skip(p)) return;
++        final float d = p.getResources().getDisplayMetrics().density;
++        try {
++            if (p instanceof AbsSeekBar) {
++                final AbsSeekBar s = (AbsSeekBar) p;
++                s.setProgressTintList(null);
++                s.setProgressBackgroundTintList(null);
++                s.setSecondaryProgressTintList(null);
++                s.setThumbTintList(null);
++                s.setSplitTrack(false);
++                s.setProgressDrawable(new Bar(d, 4f, true));
++                s.setThumb(new Thumb(d));
++                s.setThumbOffset(0);
++                s.setMinHeight(Math.round(32 * d));
++                s.setMaxHeight(Math.round(32 * d));
++            } else if (p.getProgressDrawable() != null && !p.isIndeterminate()) {
++                p.setProgressTintList(null);
++                p.setProgressBackgroundTintList(null);
++                p.setProgressDrawable(new Bar(d, 6f, false));
++            } else {
++                return; // a spinner, or a bar that only ever runs (left as it is)
++            }
++            p.refreshDrawableState();
++        } catch (RuntimeException e) {
++            Log.w(TAG, "could not restyle " + p.getClass().getName(), e);
++        }
++    }
++
++    private static void call(Object o, String name, Class<?> type, Object arg) {
++        try {
++            final Method m = o.getClass().getMethod(name, type);
++            m.invoke(o, arg);
++        } catch (NoSuchMethodException e) {
++            // not this library
++        } catch (ReflectiveOperationException e) {
++            Log.w(TAG, name, e);
++        }
++    }
++
++    private abstract static class Base extends Drawable {
++        final float mD;
++        final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++        boolean mOn, mEnabled = true, mPressed;
++        int mAlpha = 255;
++
++        Base(float d) { mD = d; }
++
++        @Override public boolean isStateful() { return true; }
++
++        @Override
++        protected boolean onStateChange(int[] state) {
++            boolean on = false, en = false, pr = false;
++            for (int s : state) {
++                if (s == android.R.attr.state_checked) on = true;
++                if (s == android.R.attr.state_enabled) en = true;
++                if (s == android.R.attr.state_pressed) pr = true;
++            }
++            final boolean changed = on != mOn || en != mEnabled || pr != mPressed;
++            mOn = on;
++            mEnabled = en;
++            mPressed = pr;
++            if (changed) invalidateSelf();
++            return changed;
++        }
++
++        int alpha() { return mEnabled ? mAlpha : mAlpha / 2; }
++        @Override public void setAlpha(int a) { mAlpha = a; invalidateSelf(); }
++        @Override public void setColorFilter(ColorFilter cf) {}
++        @Override public void setTintList(ColorStateList tint) {}
++        @Override public void setTintMode(PorterDuff.Mode mode) {}
++        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
++    }
++
++    /** A check box or radio button's 28dp squircle (with 6dp around it, as the framework's own art has). */
++    static final class Box extends Base {
++        private final boolean mRadio;
++
++        Box(float d, boolean radio) { super(d); mRadio = radio; }
++
++        @Override public int getIntrinsicWidth() { return Math.round((BOX + 12) * mD); }
++        @Override public int getIntrinsicHeight() { return Math.round((BOX + 12) * mD); }
++
++        @Override
++        public void draw(Canvas c) {
++            final Rect b = getBounds();
++            final float s = BOX * mD, l = b.exactCenterX() - s / 2, t = b.exactCenterY() - s / 2;
++            final int a = alpha();
++            mPaint.setStyle(Paint.Style.FILL);
++            mPaint.setColor(mOn ? ACCENT : 0xFFC8C8C8);
++            mPaint.setAlpha(a);
++            c.drawPath(EtesianSwitchLook.squircle(l, t, l + s, t + s), mPaint);
++            final float r = RIM * mD;
++            mPaint.setColor(mOn && !mRadio ? ACCENT : 0xFF161616);
++            mPaint.setAlpha(a);
++            c.drawPath(EtesianSwitchLook.squircle(l + r, t + r, l + s - r, t + s - r), mPaint);
++            if (!mOn) return;
++            if (mRadio) {
++                final float m = 12 * mD, ml = b.exactCenterX() - m / 2, mt = b.exactCenterY() - m / 2;
++                mPaint.setColor(ACCENT);
++                mPaint.setAlpha(a);
++                c.drawPath(EtesianSwitchLook.squircle(ml, mt, ml + m, mt + m), mPaint);
++            } else {
++                final float u = s / 24f;
++                final Path tick = new Path();
++                tick.moveTo(l + 5 * u, t + 12.5f * u);
++                tick.lineTo(l + 9.5f * u, t + 17 * u);
++                tick.lineTo(l + 19 * u, t + 7 * u);
++                mPaint.setStyle(Paint.Style.STROKE);
++                mPaint.setStrokeWidth(3 * u);
++                mPaint.setStrokeCap(Paint.Cap.ROUND);
++                mPaint.setStrokeJoin(Paint.Join.ROUND);
++                mPaint.setColor(0xFFFFFFFF);
++                mPaint.setAlpha(a);
++                c.drawPath(tick, mPaint);
++            }
++        }
++    }
++
++    /**
++     * A slider's groove (4dp, 1dp corners, #3A3A3A shaded inside) or a progress bar (6dp pill, 16% white), filled with
++     * the accent to the level the widget sets (0 to 10000).
++     */
++    static final class Bar extends Base {
++        private final float mThick;
++        private final boolean mGroove;
++
++        Bar(float d, float thick, boolean groove) { super(d); mThick = thick; mGroove = groove; }
++
++        @Override public int getIntrinsicHeight() { return Math.round(mThick * mD); }
++
++        @Override
++        protected boolean onLevelChange(int level) { invalidateSelf(); return true; }
++
++        @Override
++        public void draw(Canvas c) {
++            final Rect b = getBounds();
++            final float h = mThick * mD, t = b.exactCenterY() - h / 2;
++            final float rad = mGroove ? mD : h / 2;
++            final int a = alpha();
++            mPaint.setShader(null);
++            mPaint.setColor(mGroove ? 0xFF3A3A3A : 0x29FFFFFF);
++            mPaint.setAlpha(mGroove ? a : a * 0x29 / 255);
++            c.drawRoundRect(b.left, t, b.right, t + h, rad, rad, mPaint);
++            final float x = b.left + b.width() * getLevel() / 10000f;
++            if (x > b.left) {
++                mPaint.setColor(ACCENT);
++                mPaint.setAlpha(a);
++                c.drawRoundRect(b.left, t, Math.max(x, b.left + 2 * rad), t + h, rad, rad, mPaint);
++            }
++            if (mGroove) {
++                // the groove's inset: dark along its top
++                mPaint.setShader(new LinearGradient(0, t, 0, t + h, 0x80000000, 0, Shader.TileMode.CLAMP));
++                mPaint.setAlpha(a);
++                c.drawRoundRect(b.left, t, b.right, t + h, rad, rad, mPaint);
++                mPaint.setShader(null);
++            }
++        }
++    }
++
++    /** The slider's thumb: a 30dp white squircle lit from the top, on a soft shadow 4 dp below. */
++    static final class Thumb extends Base {
++        private final Paint mShadow = new Paint(Paint.ANTI_ALIAS_FLAG);
++
++        Thumb(float d) {
++            super(d);
++            mShadow.setColor(0x80000000);
++            mShadow.setMaskFilter(new android.graphics.BlurMaskFilter(2.5f * d, android.graphics.BlurMaskFilter.Blur.NORMAL));
++        }
++
++        @Override public int getIntrinsicWidth() { return Math.round(30 * mD); }
++        @Override public int getIntrinsicHeight() { return Math.round(30 * mD); }
++
++        @Override
++        public void draw(Canvas c) {
++            final Rect b = getBounds();
++            final float s = 30 * mD * (mPressed ? 1.06f : 1f);
++            final float l = b.exactCenterX() - s / 2, t = b.exactCenterY() - s / 2;
++            final int a = alpha();
++            mShadow.setAlpha(a / 2);
++            c.drawPath(EtesianSwitchLook.squircle(l, t + 2 * mD, l + s, t + s + 2 * mD), mShadow);
++            mPaint.setShader(new LinearGradient(0, t, 0, t + s, new int[] {0xFFFFFFFF, 0xFFF1F1F2, 0xFFD6D6D9},
++                    new float[] {0, .5f, 1}, Shader.TileMode.CLAMP));
++            mPaint.setAlpha(a);
++            c.drawPath(EtesianSwitchLook.squircle(l, t, l + s, t + s), mPaint);
++            mPaint.setShader(null);
++        }
++    }
++}
 diff --git a/core/java/com/android/internal/widget/EtesianFieldLook.java b/core/java/com/android/internal/widget/EtesianFieldLook.java
 new file mode 100644
 index 000000000000..6d7f2452d37d
@@ -704,10 +997,10 @@ index 000000000000..6d7f2452d37d
 +}
 diff --git a/core/java/com/android/internal/widget/EtesianSwitchLook.java b/core/java/com/android/internal/widget/EtesianSwitchLook.java
 new file mode 100644
-index 000000000000..83430415f18b
+index 000000000000..765252e7dc00
 --- /dev/null
 +++ b/core/java/com/android/internal/widget/EtesianSwitchLook.java
-@@ -0,0 +1,195 @@
+@@ -0,0 +1,198 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 Etesian
 + * SPDX-License-Identifier: Apache-2.0
@@ -762,7 +1055,10 @@ index 000000000000..83430415f18b
 +        }
 +        Class<?> k = b.getClass();
 +        while (k != null && !"androidx.appcompat.widget.SwitchCompat".equals(k.getName())) k = k.getSuperclass();
-+        if (k == null) return;
++        if (k == null) {
++            EtesianControlLook.apply(b); // check boxes and radio buttons
++            return;
++        }
 +        try {
 +            call(b, "setThumbTintList", ColorStateList.class, null);
 +            call(b, "setTrackTintList", ColorStateList.class, null);
