@@ -11,10 +11,10 @@ index 636155a..570a6e5 100644
  
      libs: ["telephony-common"],
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 79f47ed..cc07392 100644
+index 79f47ed..b1e8171 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -10,9 +10,12 @@
+@@ -10,9 +10,14 @@
      android:sharedUserId="android.uid.system">
  
      <uses-permission android:name="android.permission.CHANGE_CONFIGURATION" />
@@ -24,10 +24,12 @@ index 79f47ed..cc07392 100644
      <uses-permission android:name="android.permission.WRITE_SETTINGS" />
      <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 +    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
++    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
++    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
      <uses-permission android:name="android.permission.SET_TIME_ZONE" />
      <uses-permission android:name="android.permission.SET_TIME" />
      <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-@@ -316,6 +319,17 @@
+@@ -316,6 +321,17 @@
              </intent-filter>
          </activity>
  
@@ -110,7 +112,7 @@ index 95056e1..c4f3ce7 100644
          if (SetupWizardUtils.hasGMS(this)) {
              SetupWizardUtils.disableHome(this)
 diff --git a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
-index 2c716dc..8e2461f 100644
+index 2c716dc..1714567 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
 +++ b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
 @@ -13,7 +13,15 @@ import android.os.Bundle
@@ -145,7 +147,7 @@ index 2c716dc..8e2461f 100644
          if (LOGV) logActivityState("onResume")
          super.onResume()
      }
-@@ -161,8 +171,76 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -161,8 +171,78 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
          }
      }
  
@@ -167,7 +169,9 @@ index 2c716dc..8e2461f 100644
 +        val finishPage = this is org.lineageos.setupwizard.FinishActivity
 +        if (!finishPage) pager = EtesianSwipePager(
 +            page,
-+            canGoNext = { nextFooterButton?.isEnabled ?: true },
++            // a page that offers Skip can always be swiped on (it skips): the SIM page had Next greyed out without a
++            // SIM and the swipe did nothing (2026-12-08)
++            canGoNext = { showSkipButton || (nextFooterButton?.isEnabled ?: true) },
 +            onNext = {
 +                if (showSkipButton) onSkipPressed() else onNextPressed()
 +                overridePendingTransition(R.anim.etesian_in_from_right, R.anim.etesian_stay)
@@ -222,7 +226,7 @@ index 2c716dc..8e2461f 100644
      }
  
      protected open fun onNextPressed() {
-@@ -250,9 +328,8 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -250,9 +330,8 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
          if (findViewById<View>(R.id.setup_wizard_layout) == null) {
              return
          }
@@ -422,7 +426,7 @@ index 0000000..a74bef4
 +    })
 +}
 diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
-index 7e68e96..ba89881 100644
+index 7e68e96..1842dc2 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
 +++ b/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
 @@ -6,6 +6,7 @@
@@ -433,16 +437,17 @@ index 7e68e96..ba89881 100644
  import android.content.Context
  import android.os.Bundle
  import android.os.UserHandle
-@@ -22,6 +23,8 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -22,6 +23,9 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
  
      private val metricsItem by lazy { toggle(R.id.metrics_item) }
      private val navKeysItem by lazy { toggle(R.id.nav_keys_item) }
 +    private val adblockItem by lazy { toggle(R.id.etesian_adblock_item) }
 +    private val firewallItem by lazy { toggle(R.id.etesian_firewall_item) }
++    private val weatherItem by lazy { toggle(R.id.etesian_weather_item) }
  
      private var supportsKeyDisabler = false
  
-@@ -29,7 +32,31 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -29,7 +33,41 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
          super.onCreate(savedInstanceState)
  
          val osName = getString(R.string.os_name)
@@ -468,14 +473,24 @@ index 7e68e96..ba89881 100644
 +            SetupWizardApp.settingsBundle.putBoolean(KEY_FIREWALL, isChecked)
 +            sendBroadcast(android.content.Intent("com.bompotis.etesian.shield.SET").setPackage(SHIELD).putExtra("monitor", isChecked))
 +        }
-+        if (!shield && !isKeyDisablerSupported(this)) {
++        // Weather for where the phone is (owner 2026-12-08): off unless chosen, so leaving it is the skip. The place is
++        // found once here and handed to the launcher, which never reads the location on its own.
++        val launcher = packageManager.resolveActivity(
++            android.content.Intent(android.content.Intent.ACTION_MAIN).setPackage(LAUNCHER), 0) != null
++        weatherItem.isVisible = launcher
++        weatherItem.isChecked = SetupWizardApp.settingsBundle.getBoolean(KEY_WEATHER, false)
++        weatherItem.setOnCheckedChangeListener { isChecked ->
++            SetupWizardApp.settingsBundle.putBoolean(KEY_WEATHER, isChecked)
++            if (isChecked) locateForWeather()
++        }
++        if (!shield && !launcher && !isKeyDisablerSupported(this)) {
 +            finishAction(RESULT_SKIP)
 +            return
 +        }
  
          val metricsHelpImproveLineage = getString(R.string.services_help_improve_cm, osName)
          metricsItem.summary =
-@@ -72,8 +99,7 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -72,8 +110,7 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
  
      private fun updateMetricsOption() {
          val myPageBundle = SetupWizardApp.settingsBundle
@@ -485,11 +500,39 @@ index 7e68e96..ba89881 100644
          metricsItem.isChecked = metricsChecked
          myPageBundle.putBoolean(KEY_SEND_METRICS, metricsChecked)
      }
-@@ -100,7 +126,11 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -99,8 +136,39 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+         }
      }
  
++    /** One reading, network first (GPS only where there's nothing else), handed to the launcher. */
++    private fun locateForWeather() {
++        val lm = getSystemService(android.location.LocationManager::class.java)
++        if (!lm.isLocationEnabled) {
++            android.widget.Toast.makeText(this, R.string.etesian_weather_no_location, android.widget.Toast.LENGTH_LONG).show()
++            weatherItem.isChecked = false
++            SetupWizardApp.settingsBundle.putBoolean(KEY_WEATHER, false)
++            return
++        }
++        val app = applicationContext
++        fun give(l: android.location.Location) = app.sendBroadcast(
++            android.content.Intent("com.bompotis.etesian.launcher.WEATHER_FIX").setPackage(LAUNCHER)
++                .putExtra("lat", l.latitude).putExtra("lon", l.longitude))
++        val recent = lm.allProviders.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
++            .filter { System.currentTimeMillis() - it.time < 10 * 60_000L }.maxByOrNull { it.time }
++        if (recent != null) { give(recent); return }
++        val provider = listOf(android.location.LocationManager.FUSED_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER,
++            android.location.LocationManager.GPS_PROVIDER)
++            .firstOrNull { lm.allProviders.contains(it) && runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) } ?: return
++        runCatching {
++            val req = android.location.LocationRequest.Builder(0L).setDurationMillis(60_000L).build()
++            lm.getCurrentLocation(provider, req, null, app.mainExecutor) { l -> if (l != null) give(l) }
++        }
++    }
++
      companion object {
 -        private fun isKeyDisablerSupported(context: Context): Boolean {
++        private const val LAUNCHER = "com.bompotis.etesian.launcher"
++        private const val KEY_WEATHER = "etesian_weather"
 +        private const val SHIELD = "com.bompotis.etesian.shield"
 +        private const val KEY_ADBLOCK = "etesian_adblock"
 +        private const val KEY_FIREWALL = "etesian_firewall"
@@ -6526,7 +6569,7 @@ index a264d61..3a8db69 100644
 +    <dimen name="etesian_welcome_logo">160dp</dimen>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index ed0a970..cf91340 100644
+index ed0a970..1945a3a 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -6,7 +6,7 @@
@@ -6547,7 +6590,7 @@ index ed0a970..cf91340 100644
      <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
      <string name="services_find_privacy_policy">You can read the privacy policy on another device by visiting:</string>
      <string name="services_privacy_policy_uri" translatable="false"><b>https://lineageos.org/legal</b></string>
-@@ -112,7 +112,19 @@
+@@ -112,7 +112,22 @@
      <string name="theme_preview">Theme preview</string>
  
      <!-- Finish Screen -->
@@ -6563,16 +6606,19 @@ index ed0a970..cf91340 100644
 +    <string name="etesian_firewall_title">Watch what apps connect to</string>
 +    <string name="etesian_firewall_summary">See the data and sites each app uses, and new apps start blocked until you allow them. Kept on the phone.</string>
 +    <string name="etesian_adblock_summary">For every app, in the phone\'s own DNS, without a VPN. You can change this later in Settings, System, Ad blocking and firewall.</string>
++    <string name="etesian_weather_title">Weather for where you are</string>
++    <string name="etesian_weather_summary">Finds the phone\'s place once, now; it isn\'t followed. Leave off to skip: the weather shows NO DATA until you choose a place in the home screen settings, Weather location.</string>
++    <string name="etesian_weather_no_location">Location is off: turn it on to find the place, or choose one later in Settings.</string>
 +    <string name="etesian_swipe_to_continue">Swipe left to continue</string>
 +    <string name="etesian_swipe_to_finish">Swipe left to start using your phone</string>
 +    <string name="etesian_toolbar">Show the toolbar</string>
 +    <string name="etesian_welcome_built_on">Built on LineageOS</string>
  </resources>
 diff --git a/app/src/main/res/xml/lineage_settings_items.xml b/app/src/main/res/xml/lineage_settings_items.xml
-index 63caa36..756b45c 100644
+index 63caa36..cf6085b 100644
 --- a/app/src/main/res/xml/lineage_settings_items.xml
 +++ b/app/src/main/res/xml/lineage_settings_items.xml
-@@ -10,6 +10,18 @@
+@@ -10,6 +10,24 @@
          android:layout="@layout/setup_items_switch"
          android:title="@string/services_metrics_title" />
  
@@ -6587,6 +6633,12 @@ index 63caa36..756b45c 100644
 +        android:layout="@layout/setup_items_switch"
 +        android:title="@string/etesian_firewall_title"
 +        android:summary="@string/etesian_firewall_summary" />
++
++    <SwitchItem
++        android:id="@+id/etesian_weather_item"
++        android:layout="@layout/setup_items_switch"
++        android:title="@string/etesian_weather_title"
++        android:summary="@string/etesian_weather_summary" />
 +
      <SwitchItem
          android:id="@+id/nav_keys_item"

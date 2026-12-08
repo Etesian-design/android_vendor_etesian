@@ -132,14 +132,45 @@ index 3dde2e46f72b..0bfdbfc55e9a 100644
      }
  
 diff --git a/core/java/android/widget/Button.java b/core/java/android/widget/Button.java
-index 2864aaadfd0b..489c2e7b2292 100644
+index 2864aaadfd0b..a640214f2b47 100644
 --- a/core/java/android/widget/Button.java
 +++ b/core/java/android/widget/Button.java
-@@ -193,6 +193,18 @@ public class Button extends TextView {
+@@ -24,6 +24,7 @@ import android.app.compat.CompatChanges;
+ import android.compat.annotation.ChangeId;
+ import android.compat.annotation.EnabledSince;
+ import android.content.Context;
++import android.content.res.ColorStateList;
+ import android.content.pm.PackageManager;
+ import android.util.AttributeSet;
+ import android.view.InputDevice;
+@@ -193,6 +194,41 @@ public class Button extends TextView {
          super(context, attrs, defStyleAttr, defStyleRes);
      }
  
 +    private boolean mEtesianLook;
++    private ColorStateList mEtesianTextColors;
++
++    /**
++     * Etesian: the text colours of the look EtesianButtonLook drew; the app's later colours are ignored, as they were
++     * for its own background (2026-12-08: the setup design's footer set dark text on the accent button).
++     * @hide
++     */
++    public void setEtesianTextColors(ColorStateList colors) {
++        mEtesianTextColors = colors;
++        super.setTextColor(colors);
++    }
++
++    @Override
++    public void setTextColor(int color) {
++        if (mEtesianTextColors != null) return;
++        super.setTextColor(color);
++    }
++
++    @Override
++    public void setTextColor(ColorStateList colors) {
++        if (mEtesianTextColors != null && colors != mEtesianTextColors) return;
++        super.setTextColor(colors);
++    }
 +
 +    /** Etesian: every labelled button, whichever library drew it, as the N9's (switches: CompoundButton). */
 +    @Override
@@ -223,10 +254,10 @@ index 2a8a92882310..040cf46696f5 100644
          }
 diff --git a/core/java/com/android/internal/widget/EtesianButtonLook.java b/core/java/com/android/internal/widget/EtesianButtonLook.java
 new file mode 100644
-index 000000000000..84760551dddb
+index 000000000000..da717f954999
 --- /dev/null
 +++ b/core/java/com/android/internal/widget/EtesianButtonLook.java
-@@ -0,0 +1,298 @@
+@@ -0,0 +1,332 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 Etesian
 + * SPDX-License-Identifier: Apache-2.0
@@ -252,6 +283,8 @@ index 000000000000..84760551dddb
 +import android.graphics.drawable.NinePatchDrawable;
 +import android.util.Log;
 +import android.util.TypedValue;
++import android.view.View;
++import android.view.ViewParent;
 +import android.widget.Button;
 +import android.widget.CompoundButton;
 +
@@ -278,12 +311,36 @@ index 000000000000..84760551dddb
 +    private EtesianButtonLook() {}
 +
 +    /** Gives [b] the N9 look if it is a labelled button with a filled or outlined background. */
++    private static boolean isMaterialButton(View v) {
++        for (Class<?> k = v.getClass(); k != null && k != Object.class; k = k.getSuperclass()) {
++            if ("com.google.android.material.button.MaterialButton".equals(k.getName())) return true;
++        }
++        return false;
++    }
++
++    private static boolean inMaterialGroup(View v) {
++        ViewParent p = v.getParent();
++        for (int i = 0; i < 2 && p != null; i++, p = p.getParent()) {
++            for (Class<?> k = p.getClass(); k != null && k != Object.class; k = k.getSuperclass()) {
++                final String n = k.getName();
++                if (n.startsWith("com.google.android.material.button.") && (n.endsWith("Group") || n.endsWith("SplitButton"))) {
++                    return true;
++                }
++            }
++        }
++        return false;
++    }
++
 +    public static void apply(Button b) {
 +        if (b instanceof CompoundButton) return; // switches, check boxes, radio buttons: their own looks
 +        final String pkg = b.getContext().getPackageName();
 +        if (pkg != null && pkg.startsWith("com.bompotis.etesian")) return; // drawn in Etesian's look already
 +        final CharSequence text = b.getText();
 +        if (text == null || text.toString().trim().isEmpty()) return;
++        // Material's button groups (MaterialButtonToggleGroup, MaterialButtonGroup, split buttons) reshape their buttons
++        // on every measure and throw when a button's background isn't Material's own (2026-12-08: the setup wizard's
++        // theme page crashed in a loop, Light / Dark being such a group). Those buttons keep Material's look.
++        if (inMaterialGroup(b)) return;
 +        // A dialog's buttons (the framework's, AppCompat's and Material's all use these ids): text-only in Android, on
 +        // the N9 lit, stacked and of one width, the main action (button1) on top in the accent.
 +        final int id = b.getId();
@@ -307,9 +364,17 @@ index 000000000000..84760551dddb
 +        final int padV = b.getPaddingTop(), padB = b.getPaddingBottom();
 +        final int padS = Math.max(b.getPaddingStart(), Math.round(PAD * d));
 +        final int padE = Math.max(b.getPaddingEnd(), Math.round(PAD * d));
-+        b.setBackground(new Lit(d, base));
-+        b.setBackgroundTintList(null);
-+        call(b, "setSupportBackgroundTintList", ColorStateList.class, null); // AppCompat's own tint
++        if (isMaterialButton(b)) {
++            // Material's buttons throw when apps read or set their shape over a background that isn't Material's own,
++            // so theirs stays: the N9's colour and round ends through Material's own settings (no lighting).
++            b.setBackgroundTintList(ColorStateList.valueOf(base));
++            call(b, "setCornerRadius", int.class, Math.round(HEIGHT * d / 2));
++            call(b, "setStrokeWidth", int.class, 0);
++        } else {
++            b.setBackground(new Lit(d, base));
++            b.setBackgroundTintList(null);
++            call(b, "setSupportBackgroundTintList", ColorStateList.class, null); // AppCompat's own tint
++        }
 +        b.setPaddingRelative(padS, padV, padE, padB);
 +        b.setStateListAnimator(null); // the N9's buttons don't lift
 +        b.setElevation(0);
@@ -319,7 +384,7 @@ index 000000000000..84760551dddb
 +        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP);
 +        b.setMinHeight(Math.round(HEIGHT * d));
 +        b.setMinimumHeight(Math.round(HEIGHT * d));
-+        b.setTextColor(new ColorStateList(
++        b.setEtesianTextColors(new ColorStateList(
 +                new int[][] {{-android.R.attr.state_enabled}, {android.R.attr.state_pressed}, {}},
 +                new int[] {0x80FFFFFF, kind == FILLED_COLOUR ? 0xB3FFFFFF : 0xFF8C8C8C, 0xFFFFFFFF}));
 +        if (dialog) stack(b, d);
@@ -4701,10 +4766,19 @@ index 26c5a40aad4a..34302df4d8e3 100644
          prepareDialog();
  
 diff --git a/packages/SystemUI/src/com/android/systemui/globalactions/ShutdownUi.java b/packages/SystemUI/src/com/android/systemui/globalactions/ShutdownUi.java
-index 0194c43d0e53..3742f4e260f9 100644
+index 0194c43d0e53..17f6879a8c57 100644
 --- a/packages/SystemUI/src/com/android/systemui/globalactions/ShutdownUi.java
 +++ b/packages/SystemUI/src/com/android/systemui/globalactions/ShutdownUi.java
-@@ -105,7 +105,16 @@ public class ShutdownUi {
+@@ -64,6 +64,8 @@ public class ShutdownUi {
+      * @return Shutdown dialog.
+      */
+     public Dialog showShutdownUi(boolean isReboot, String reason, boolean rebootCustom) {
++        // Etesian: no toolbar over the restarting / shutting down screen
++        com.android.systemui.navigationbar.views.EtesianBottomBar.hideForShutdown();
+         ScrimDrawable background = new ScrimDrawable();
+ 
+         final Dialog d = new Dialog(mContext,
+@@ -105,7 +107,16 @@ public class ShutdownUi {
                  mContext.getTheme());
  
          ProgressBar bar = d.findViewById(R.id.progress);
@@ -5633,10 +5707,10 @@ index 1b985d20cf78..df88a8a4b86b 100644
      @Override
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/views/EtesianBottomBar.java b/packages/SystemUI/src/com/android/systemui/navigationbar/views/EtesianBottomBar.java
 new file mode 100644
-index 000000000000..e9175c4cd2f6
+index 000000000000..c117fa75d5b6
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/views/EtesianBottomBar.java
-@@ -0,0 +1,979 @@
+@@ -0,0 +1,1001 @@
 +/*
 + * Etesian: the N9 toolbar shown in the navigation bar window.
 + */
@@ -5872,8 +5946,30 @@ index 000000000000..e9175c4cd2f6
 +        this(context, false);
 +    }
 +
++    /** Every bar (one per display and orientation), for [hideForShutdown]. */
++    private static final java.util.Set<EtesianBottomBar> sBars =
++            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
++
++    /**
++     * The phone is restarting or shutting down: the bar goes for good (owner 2026-12-08: Back stayed on the
++     * "Restarting..." screen, where it does nothing).
++     */
++    public static void hideForShutdown() {
++        for (EtesianBottomBar b : new java.util.ArrayList<>(sBars)) {
++            b.post(() -> { b.setVisibility(GONE); b.mShutdown = true; });
++        }
++    }
++
++    private boolean mShutdown;
++
++    @Override
++    public void setVisibility(int visibility) {
++        super.setVisibility(mShutdown ? GONE : visibility);
++    }
++
 +    public EtesianBottomBar(Context context, boolean vertical) {
 +        super(context);
++        sBars.add(this);
 +        mVertical = vertical;
 +        setOrientation(vertical ? VERTICAL : HORIZONTAL);
 +        setGravity(Gravity.CENTER_VERTICAL);

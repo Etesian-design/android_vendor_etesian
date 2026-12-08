@@ -358,7 +358,10 @@ public final class EtesianToolbar {
                     EtesianToolbarView.barHeightPx(mActivity), Gravity.BOTTOM));
             // The decor pads its children for the navigation bar in some apps (Calendar): the bar
             // then sat a bar's height above the bottom, over an empty strip (2026-11-04).
-            decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitBottom(decor));
+            decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                fitBottom(decor);
+                applyShown();
+            });
             mView.requestApplyInsets();
         }
         applyShown();
@@ -408,11 +411,32 @@ public final class EtesianToolbar {
 
     private boolean mSliding;
 
+    /**
+     * Whether the page is a setup-style one (the setup wizard's design, as Settings' Erase all data, the wizard's
+     * Internet page or the updater's restart screen use): it has its own Back at the top and its own buttons at the
+     * bottom, so the bar would only repeat them and take space (owner 2026-12-08; it also drew with a black Back cell
+     * there).
+     */
+    private static boolean hasOwnBack(View v) {
+        if (v.getVisibility() != View.VISIBLE) return false;
+        for (Class<?> k = v.getClass(); k != null && k != Object.class; k = k.getSuperclass()) {
+            if (k.getName().equals("com.google.android.setupcompat.PartnerCustomizationLayout")) return true;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            final android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (!(g.getChildAt(i) instanceof EtesianToolbarView) && hasOwnBack(g.getChildAt(i))) return true;
+            }
+        }
+        return false;
+    }
+
     /** Puts the bar where it belongs now (not while it slides). */
     private void applyShown() {
         if (mView == null || mSliding) return;
         final boolean show = mView.getLayoutParams().height > 0
-                && (mShown != null ? mShown : mNavVisible);
+                && (mShown != null ? mShown : mNavVisible)
+                && !hasOwnBack(mView.getRootView());
         mView.setTranslationY(show ? 0f : mView.getLayoutParams().height);
         mView.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
     }
