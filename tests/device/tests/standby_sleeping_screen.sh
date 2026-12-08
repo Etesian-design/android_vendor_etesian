@@ -52,10 +52,11 @@ check "a new message plays the rings' animation" '[ "$a" != "$b" ]'
 sleep 7; R=($(look 2)); echo "       blobs: before the message $before, after ${R[0]}"
 check "then shows big, in dots, with rings" '[ "${R[0]}" -ge $(( before + 60 )) ]'
 # Owner 2026-12-04: Symbian's dotted icons moved now and then to catch the eye. While unread, each minute's update
-# pulses the rings for two seconds (logged, and seen as the screen changing during it); off, it rests.
-pulse() { sh_ logcat -c; for _ in $(seq 1 75); do sh_ logcat -d -s EtesianStandby:I | grep -q "alert pulse 2000ms" && return 0; sleep 1; done; return 1; }
-pulse; p=$?; a=$(adb exec-out screencap -p | md5sum); sleep 0.4; b=$(adb exec-out screencap -p | md5sum)
-check "unread: the rings pulse again within the minute" '[ $p = 0 ] && [ "$a" != "$b" ]'
+# pulses the rings, for half a second since 2026-12-08 (owner: was two; too short for screenshots to catch, so read from
+# the log); off, it rests.
+pulse() { sh_ logcat -c; for _ in $(seq 1 75); do sh_ logcat -d -s EtesianStandby:I | grep -q "alert pulse 500ms" && return 0; sleep 1; done; return 1; }
+pulse; p=$?
+check "unread: the rings pulse again within the minute, for half a second" '[ $p = 0 ]'
 cfg "{$base,\"alerts\":true,\"alertRemind\":false,\"alertApps\":[\"$LAUNCHER\"]}"; sleep 1
 pulse; p=$?
 check "with the reminder off, no pulse" '[ $p = 1 ]'
