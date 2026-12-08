@@ -1,15 +1,15 @@
 [
  {
-  "datetime": 1796722956,
+  "datetime": 1796752818,
   "type": "UNOFFICIAL",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "files": [
    {
-    "filename": "etesian-0.11.0-guacamoleg.zip",
-    "sha256": "eb028fe62137127160e5d4227deec69c2a6513cc09d74f7a5807da92bc3342c1",
-    "size": 1365160543,
-    "url": "https://github.com/Etesian-design/android_vendor_etesian/releases/download/v0.11.0/etesian-0.11.0-guacamoleg.zip",
-    "ota_property_files": "payload_metadata.bin:3974:141674,payload.bin:3974:1365153579,payload_properties.txt:1365157611:156,apex_info.pb:1886:1357,care_map.pb:3290:637,metadata:69:708,metadata.pb:845:993",
+    "filename": "etesian-0.11.1-guacamoleg.zip",
+    "sha256": "5c79fe1fc09e1d2651d236e234a64bc515cde0220746ce33f6d6e59ed4c35a99",
+    "size": 1365230392,
+    "url": "https://github.com/Etesian-design/android_vendor_etesian/releases/download/v0.11.1/etesian-0.11.1-guacamoleg.zip",
+    "ota_property_files": "payload_metadata.bin:3974:141674,payload.bin:3974:1365223428,payload_properties.txt:1365227460:156,apex_info.pb:1886:1357,care_map.pb:3290:637,metadata:69:708,metadata.pb:845:993",
     "os_sdk_level": 37,
     "os_patch_level": "2026-12-01"
    }
