@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Local manifest for ci/release.sh: the Sony Xperia 1 (griffin), not a LineageOS device. Its own manifest
+     (manifest/griffin.xml in it) brings the trees and blobs it builds on. -->
+<manifest>
+  <project name="memphisx/android_device_sony_griffin" path="device/sony/griffin" remote="github" revision="lineage-24.0" />
+</manifest>
