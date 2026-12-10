@@ -4447,6 +4447,44 @@ index b20339cefef0..282896775eec 100644
  import androidx.compose.material3.SwitchDefaults
  import androidx.compose.material3.Text
  import androidx.compose.runtime.Composable
+diff --git a/packages/SystemUI/src/com/android/systemui/classifier/FalsingCollectorImpl.java b/packages/SystemUI/src/com/android/systemui/classifier/FalsingCollectorImpl.java
+index d408a242e577..5c34067f90ac 100644
+--- a/packages/SystemUI/src/com/android/systemui/classifier/FalsingCollectorImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/classifier/FalsingCollectorImpl.java
+@@ -142,6 +142,12 @@ class FalsingCollectorImpl implements FalsingCollector {
+                         mFalsingDataProvider.setJustUnlockedWithFace(true);
+                     }
+                 }
++
++                // Etesian: its standby screen (a dream) starting or stopping; see shouldBeRegisteredToSensors.
++                @Override
++                public void onDreamingStateChanged(boolean dreaming) {
++                    updateSessionActive();
++                }
+             };
+ 
+ 
+@@ -463,6 +469,7 @@ class FalsingCollectorImpl implements FalsingCollector {
+         return mScreenOn
+                 && (mState == StatusBarState.KEYGUARD)
+                 && !mShowingAod
++                && !mKeyguardUpdateMonitor.isDreaming()
+                 && !mShowingCommunalHub;
+     }
+ 
+@@ -482,7 +489,11 @@ class FalsingCollectorImpl implements FalsingCollector {
+                 && isKeyguardShowing()
+                 && isKeyguardOccluded();
+ 
+-        return mScreenOn && !mShowingAod && (isKeyguard || isShadeOverOccludedKeyguard);
++        // Etesian: nor over its standby screen, a dream in the doze display state that stands in for the always-on
++        // display: the wake-up proximity sensor held all night woke the CPU continuously (2026-12-10: the Pro1-X never
++        // slept, 1,951 mAh in 18 hours).
++        return mScreenOn && !mShowingAod && !mKeyguardUpdateMonitor.isDreaming()
++                && (isKeyguard || isShadeOverOccludedKeyguard);
+     }
+ 
+     private void updateSensorRegistration() {
 diff --git a/packages/SystemUI/src/com/android/systemui/clipboardoverlay/ClipboardListener.java b/packages/SystemUI/src/com/android/systemui/clipboardoverlay/ClipboardListener.java
 index a6eea297bb94..b329e27d4a9a 100644
 --- a/packages/SystemUI/src/com/android/systemui/clipboardoverlay/ClipboardListener.java
@@ -5598,6 +5636,29 @@ index d27d6efddac0..a049f2335540 100644
      override val deviceEntryParentViewAlpha: Flow<Float> =
          transitionAnimation.sharedFlowWithShade(
              duration = 600.milliseconds,
+diff --git a/packages/SystemUI/src/com/android/systemui/lowlight/LowLightBehaviorCoreStartable.kt b/packages/SystemUI/src/com/android/systemui/lowlight/LowLightBehaviorCoreStartable.kt
+index 565fa97fe0c9..11c37121303a 100644
+--- a/packages/SystemUI/src/com/android/systemui/lowlight/LowLightBehaviorCoreStartable.kt
++++ b/packages/SystemUI/src/com/android/systemui/lowlight/LowLightBehaviorCoreStartable.kt
+@@ -223,7 +223,9 @@ constructor(
+     }
+ 
+     override fun start() {
+-        if (!Flags.lowLightDreamBehavior()) {
++        // Etesian: its own standby screen replaces the low-light dream; the light sensor this tracks stayed on all
++        // night under it (2026-12-10: battery).
++        if (!Flags.lowLightDreamBehavior() || ETESIAN_NO_LOW_LIGHT) {
+             return
+         }
+ 
+@@ -244,6 +246,7 @@ constructor(
+     }
+ 
+     companion object {
++        private const val ETESIAN_NO_LOW_LIGHT = true
+         private const val TAG = "LowLightBehaviorCoreStartable"
+ 
+         @VisibleForTesting const val DREAM_STATE_DEBOUNCE_DURATION_MS = 100
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBarControllerImpl.java b/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBarControllerImpl.java
 index 3cb8771cfd45..5896d0549943 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBarControllerImpl.java
@@ -6713,7 +6774,7 @@ index 000000000000..c117fa75d5b6
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
-index 75a441c0de2d..402ac3665b3d 100644
+index 75a441c0de2d..6b87d685a571 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
 @@ -76,6 +76,9 @@ import android.os.Handler;
@@ -6737,7 +6798,7 @@ index 75a441c0de2d..402ac3665b3d 100644
      private MotionEvent mCurrentDownEvent;
  
      private @WindowVisibleState int mNavigationBarWindowState = WINDOW_STATE_SHOWING;
-@@ -714,6 +721,31 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -714,6 +721,36 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
          mView.setVisibility(
                  mStatusBarKeyguardViewManager.isNavBarVisible() ? View.VISIBLE : View.INVISIBLE);
  
@@ -6749,6 +6810,11 @@ index 75a441c0de2d..402ac3665b3d 100644
 +        mEtesianBarEnabled = EtesianBottomBar.isEnabled(mContext);
 +        applyEtesianBarVisibility();
 +        mKeyguardStateController.addCallback(mEtesianKeyguardCallback);
++        final android.content.IntentFilter dreamFilter = new android.content.IntentFilter();
++        dreamFilter.addAction(android.content.Intent.ACTION_DREAMING_STARTED);
++        dreamFilter.addAction(android.content.Intent.ACTION_DREAMING_STOPPED);
++        mContext.registerReceiver(mEtesianDreamReceiver, dreamFilter, null, mHandler,
++                Context.RECEIVER_EXPORTED);
 +        mEtesianBar.setOnHomeChanged(() -> repositionNavigationBar(mCurrentRotation));
 +        mEtesianObserver = new ContentObserver(mHandler) {
 +            @Override
@@ -6769,7 +6835,7 @@ index 75a441c0de2d..402ac3665b3d 100644
          if (DEBUG) Log.v(TAG, "addNavigationBar: about to add " + mView);
  
          try {
-@@ -789,6 +821,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -789,6 +826,12 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
              }
              mNavigationModeController.removeListener(mModeChangedListener);
              mEdgeBackGestureHandler.setStateChangeCallback(null);
@@ -6778,10 +6844,11 @@ index 75a441c0de2d..402ac3665b3d 100644
 +                mEtesianObserver = null;
 +            }
 +            mKeyguardStateController.removeCallback(mEtesianKeyguardCallback);
++            mContext.unregisterReceiver(mEtesianDreamReceiver);
  
              mNavBarHelper.removeNavTaskStateUpdater(mNavbarTaskbarStateUpdater);
              mNotificationShadeDepthController.removeListener(mDepthListener);
-@@ -1290,6 +1327,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1290,6 +1333,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
          if (displayId != mDisplayId) {
              return;
          }
@@ -6789,7 +6856,7 @@ index 75a441c0de2d..402ac3665b3d 100644
          // Navigation bar flags are in both state1 and state2.
          final int masked = state1 & (StatusBarManager.DISABLE_HOME
                  | StatusBarManager.DISABLE_RECENT
-@@ -1327,11 +1365,78 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1327,11 +1371,90 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                  || (mDisabledFlags1 & StatusBarManager.DISABLE_SEARCH) != 0;
      }
  
@@ -6802,14 +6869,26 @@ index 75a441c0de2d..402ac3665b3d 100644
 +                }
 +            };
 +
++    /**
++     * The standby screen (a dream) starting or stopping. Before setup is finished there is no lock screen, so the
++     * keyguard callback alone never hid the toolbar over it (2026-12-10: the setup wizard's toolbar over standby).
++     */
++    private final android.content.BroadcastReceiver mEtesianDreamReceiver =
++            new android.content.BroadcastReceiver() {
++                @Override
++                public void onReceive(Context context, android.content.Intent intent) {
++                    applyEtesianBarVisibility();
++                }
++            };
++
 +    private void applyEtesianBarVisibility() {
 +        if (mEtesianBar == null) return;
-+        // A dream (the standby screen) occludes the lock screen but is still locked: no toolbar.
++        // No toolbar over the lock screen, nor over the standby screen (a dream), with or without a lock screen.
 +        final android.app.DreamManager dreams = mContext.getSystemService(
 +                android.app.DreamManager.class);
-+        final boolean locked = mKeyguardStateController.isShowing()
-+                && (!mKeyguardStateController.isOccluded()
-+                        || (dreams != null && dreams.isDreaming()));
++        final boolean locked = (mKeyguardStateController.isShowing()
++                        && !mKeyguardStateController.isOccluded())
++                || (dreams != null && dreams.isDreaming());
 +        mEtesianBar.setVisibility(!mEtesianBarEnabled ? View.GONE
 +                : locked || mImeVisible ? View.INVISIBLE : View.VISIBLE);
 +        // Nor the stock buttons under it (the toolbar covers them otherwise).
@@ -6868,7 +6947,7 @@ index 75a441c0de2d..402ac3665b3d 100644
          mWindowManager.updateViewLayout(mFrame, getBarLayoutParams(rotation));
      }
  
-@@ -1575,7 +1680,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1575,7 +1698,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                      } else if (v.getId() == btnId1) {
                          ButtonDispatcher button = btnId2 == R.id.recent_apps
                                  ? mView.getRecentsButton() : mView.getHomeButton();
@@ -6881,7 +6960,7 @@ index 75a441c0de2d..402ac3665b3d 100644
                              // If we aren't pressing recents/home right now then they presses
                              // won't be together, so send the standard long-press action.
                              sendBackLongPress = true;
-@@ -1777,6 +1886,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1777,6 +1904,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
          int width = WindowManager.LayoutParams.MATCH_PARENT;
          int height = WindowManager.LayoutParams.MATCH_PARENT;
          int insetsHeight = -1;
@@ -6889,7 +6968,7 @@ index 75a441c0de2d..402ac3665b3d 100644
          int gravity = Gravity.BOTTOM;
          boolean navBarCanMove = true;
          final Context userContext = mUserContextProvider.createCurrentUserContext(mContext);
-@@ -1786,7 +1896,17 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1786,7 +1914,17 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                      && userContext.getResources().getBoolean(
                      com.android.internal.R.bool.config_navBarCanMove);
          }
@@ -6908,7 +6987,7 @@ index 75a441c0de2d..402ac3665b3d 100644
              height = userContext.getResources().getDimensionPixelSize(
                      com.android.internal.R.dimen.navigation_bar_frame_height);
              insetsHeight = userContext.getResources().getDimensionPixelSize(
-@@ -1823,6 +1943,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1823,6 +1961,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                          | WindowManager.LayoutParams.FLAG_SLIPPERY,
                  PixelFormat.TRANSLUCENT);
          lp.gravity = gravity;
@@ -6920,7 +6999,7 @@ index 75a441c0de2d..402ac3665b3d 100644
          lp.providedInsets = getInsetsFrameProvider(insetsHeight, userContext);
  
          lp.token = new Binder();
-@@ -1840,7 +1965,8 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1840,7 +1983,8 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
      private InsetsFrameProvider[] getInsetsFrameProvider(int insetsHeight, Context userContext) {
          final InsetsFrameProvider navBarProvider =
                  new InsetsFrameProvider(mInsetsSourceOwner, 0, WindowInsets.Type.navigationBars());
@@ -6930,7 +7009,7 @@ index 75a441c0de2d..402ac3665b3d 100644
              navBarProvider.setInsetsSize(Insets.of(0, 0, 0, insetsHeight));
          }
          final boolean needsScrim = userContext.getResources().getBoolean(
-@@ -1851,7 +1977,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1851,7 +1995,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                  mInsetsSourceOwner, 0, WindowInsets.Type.tappableElement());
          final boolean tapThrough = userContext.getResources().getBoolean(
                  com.android.internal.R.bool.config_navBarTapThrough);
@@ -6939,7 +7018,7 @@ index 75a441c0de2d..402ac3665b3d 100644
              tappableElementProvider.setInsetsSize(Insets.NONE);
          }
  
-@@ -1894,6 +2020,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1894,6 +2038,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
                  public void onUserChanged(int newUser, @NonNull Context userContext) {
                      // The accessibility settings may be different for the new user
                      updateAccessibilityStateFlags();
@@ -6947,7 +7026,7 @@ index 75a441c0de2d..402ac3665b3d 100644
                  }
              };
  
-@@ -1920,9 +2047,21 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1920,9 +2065,21 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
              if (backDismissIme != oldBackDismissIme) {
                  mView.onBackDismissImeChanged(backDismissIme);
              }
