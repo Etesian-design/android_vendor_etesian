@@ -59,6 +59,11 @@ jobs:
         env:
           ETESIAN_KEYS_PASS: ${{ secrets.ETESIAN_KEYS_PASS }}
         run: printf %s "$ETESIAN_KEYS_PASS" | ci/release.sh guacamole "${{ steps.next.outputs.version }}"
+      - name: Build and sign, Xperia 1
+        if: steps.next.outputs.version != ''
+        env:
+          ETESIAN_KEYS_PASS: ${{ secrets.ETESIAN_KEYS_PASS }}
+        run: printf %s "$ETESIAN_KEYS_PASS" | ci/release.sh griffin "${{ steps.next.outputs.version }}"
       - name: Release
         id: semrel
         if: steps.next.outputs.version != ''
