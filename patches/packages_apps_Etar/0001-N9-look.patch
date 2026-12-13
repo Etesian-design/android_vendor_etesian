@@ -1,5 +1,5 @@
 diff --git a/app/Android.bp b/app/Android.bp
-index 17758075..19a16215 100644
+index e426df14..871cf6f9 100644
 --- a/app/Android.bp
 +++ b/app/Android.bp
 @@ -42,6 +42,12 @@ android_app {
@@ -16,10 +16,10 @@ index 17758075..19a16215 100644
  
      optimize: {
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 55386dc6..a92195ff 100644
+index 76419a20..5892f69c 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -229,20 +229,20 @@
+@@ -238,20 +238,20 @@
              android:name="com.android.calendar.alerts.AlertActivity"
              android:excludeFromRecents="true"
              android:launchMode="singleInstance"
@@ -44,7 +44,7 @@ index 55386dc6..a92195ff 100644
          <receiver android:name="com.android.calendar.alerts.AlertReceiver"
              android:exported="true">
 diff --git a/app/src/main/java/com/android/calendar/AllInOneActivity.java b/app/src/main/java/com/android/calendar/AllInOneActivity.java
-index f55d7948..604239b6 100644
+index 82066790..b02ae72d 100644
 --- a/app/src/main/java/com/android/calendar/AllInOneActivity.java
 +++ b/app/src/main/java/com/android/calendar/AllInOneActivity.java
 @@ -17,6 +17,7 @@
@@ -72,7 +72,7 @@ index f55d7948..604239b6 100644
  import android.view.accessibility.AccessibilityEvent;
  import android.widget.LinearLayout;
  import android.widget.RelativeLayout;
-@@ -110,6 +114,9 @@ import ws.xsoh.etar.databinding.DateRangeTitleBinding;
+@@ -116,6 +120,9 @@ import ws.xsoh.etar.databinding.DateRangeTitleBinding;
  
  public class AllInOneActivity extends AbstractCalendarActivity implements EventHandler,
          OnSharedPreferenceChangeListener, SearchView.OnQueryTextListener, SearchView.OnSuggestionListener, NavigationView.OnNavigationItemSelectedListener {
@@ -82,7 +82,7 @@ index f55d7948..604239b6 100644
      private static final String TAG = "AllInOneActivity";
      private static final boolean DEBUG = false;
      private static final String EVENT_INFO_FRAGMENT_TAG = "EventInfoFragment";
-@@ -349,6 +356,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
+@@ -359,6 +366,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
          // setContentView must be called before configureActionBar
          binding = AllInOneMaterialBinding.inflate(getLayoutInflater());
          setContentView(binding.getRoot());
@@ -90,7 +90,7 @@ index f55d7948..604239b6 100644
  
  
          mDrawerLayout = binding.drawerLayout;
-@@ -366,6 +374,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
+@@ -376,6 +384,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
          setupToolbar(viewType);
          setupNavDrawer();
          setupFloatingActionButton();
@@ -98,7 +98,7 @@ index f55d7948..604239b6 100644
  
          mHomeTime = binding.include.homeTime;
          mMiniMonth = binding.include.miniMonth;
-@@ -503,12 +512,158 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
+@@ -513,12 +522,158 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
          }
          setSupportActionBar(mToolbar);
  
@@ -260,7 +260,7 @@ index f55d7948..604239b6 100644
      }
  
      public void openDrawer() {
-@@ -583,6 +738,9 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
+@@ -593,6 +748,9 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
      @Override
      protected void onResume() {
          super.onResume();
@@ -270,7 +270,7 @@ index f55d7948..604239b6 100644
  
          // Check if the upgrade code has ever been run. If not, force a sync just this one time.
          Utils.trySyncAndDisableUpgradeReceiver(this);
-@@ -832,6 +990,14 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
+@@ -843,6 +1001,14 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
              item.setVisible(true);
          }
  
@@ -285,7 +285,7 @@ index f55d7948..604239b6 100644
          mSearchMenu = menu.findItem(R.id.action_search);
          mSearchView = (SearchView) menu.findItem(R.id.action_search).getActionView();
          if (mSearchView != null) {
-@@ -892,6 +1058,26 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
+@@ -934,6 +1100,26 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
          if (itemId == R.id.action_refresh) {
              mController.refreshCalendars();
              return true;
@@ -312,7 +312,7 @@ index f55d7948..604239b6 100644
          } else if (itemId == R.id.action_today) {
              t = new Time(mTimeZone);
              t.set(System.currentTimeMillis());
-@@ -932,6 +1118,8 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
+@@ -983,6 +1169,8 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
              startActivity(intent);
          } else if (itemId == R.id.action_info) {
              checkAndRequestDisablingDoze();
@@ -321,7 +321,7 @@ index f55d7948..604239b6 100644
          } else {
                  return mExtensions.handleItemSelected(item, this);
          }
-@@ -1084,6 +1272,8 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
+@@ -1136,6 +1324,8 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
                  }
                  break;
          }
@@ -331,7 +331,7 @@ index f55d7948..604239b6 100644
          // current view.
          if (mCalendarToolbarHandler != null) {
 diff --git a/app/src/main/java/com/android/calendar/DayView.java b/app/src/main/java/com/android/calendar/DayView.java
-index 3f8f4079..9ee87f13 100644
+index 3945ebcb..1d625571 100644
 --- a/app/src/main/java/com/android/calendar/DayView.java
 +++ b/app/src/main/java/com/android/calendar/DayView.java
 @@ -30,6 +30,7 @@ import android.content.res.Resources;
@@ -361,7 +361,7 @@ index 3f8f4079..9ee87f13 100644
      private static int mNewEventHintColor;
      private static int mCalendarHourLabelColor;
      private static int mMoreAlldayEventsTextAlpha = MORE_EVENTS_MAX_ALPHA;
-@@ -832,6 +838,10 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
+@@ -833,6 +839,10 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
          mCalendarDateBannerTextColor = DynamicThemeKt.getColor(mContext, "calendar_date_banner_text_color");
          mFutureBgColorRes = DynamicThemeKt.getColor(mContext, "calendar_future_bg_color");
          mBgColor = DynamicThemeKt.getColor(mContext, "calendar_hour_background");
@@ -372,7 +372,7 @@ index 3f8f4079..9ee87f13 100644
          mCalendarHourLabelColor = DynamicThemeKt.getColor(mContext, "calendar_hour_label");
          mCalendarGridAreaSelected = DynamicThemeKt.getColor(mContext, "calendar_grid_area_selected");
          mCalendarGridLineInnerHorizontalColor = DynamicThemeKt.getColor(mContext, "calendar_grid_line_inner_horizontal_color");
-@@ -1148,6 +1158,24 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
+@@ -1149,6 +1159,24 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
  
          mController.sendEvent(this, EventType.UPDATE_TITLE, start, end, null, -1, ViewType.CURRENT,
                  formatFlags, null, null);
@@ -397,7 +397,7 @@ index 3f8f4079..9ee87f13 100644
      }
  
      /**
-@@ -2385,6 +2413,16 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
+@@ -2386,6 +2414,16 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
          if (mNumDays == 1 && ONE_DAY_HEADER_HEIGHT == 0) {
              return;
          }
@@ -414,7 +414,7 @@ index 3f8f4079..9ee87f13 100644
  
          p.setTypeface(mBold);
          p.setTextAlign(Paint.Align.RIGHT);
-@@ -2401,11 +2439,8 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
+@@ -2402,11 +2440,8 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
  
              int color = mCalendarDateBannerTextColor;
              if (mNumDays == 1) {
@@ -428,7 +428,7 @@ index 3f8f4079..9ee87f13 100644
              } else {
                  final int column = day % 7;
                  if (Utils.isSaturday(column, mFirstDayOfWeek)) {
-@@ -2668,64 +2703,52 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
+@@ -2669,64 +2704,52 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
       * @param canvas
       * @param p
       */
@@ -572,10 +572,10 @@ index 0cc4fb7c..4fe362a5 100644
                  true, mObserver);
      }
 diff --git a/app/src/main/java/com/android/calendar/EventInfoFragment.java b/app/src/main/java/com/android/calendar/EventInfoFragment.java
-index e4082016..891bb600 100644
+index 5ef0fad8..2d17e754 100644
 --- a/app/src/main/java/com/android/calendar/EventInfoFragment.java
 +++ b/app/src/main/java/com/android/calendar/EventInfoFragment.java
-@@ -1568,7 +1568,7 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
+@@ -1579,7 +1579,7 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
          String description = mEventCursor.getString(EVENT_INDEX_DESCRIPTION);
          String rRule = mEventCursor.getString(EVENT_INDEX_RRULE);
  
@@ -584,7 +584,7 @@ index e4082016..891bb600 100644
  
          // What
          if (eventName != null) {
-@@ -1614,8 +1614,8 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
+@@ -1636,8 +1636,8 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
              final TextView textView = mWhere;
              if (textView != null) {
                  textView.setAutoLinkMask(0);
@@ -595,7 +595,7 @@ index e4082016..891bb600 100644
                  textView.setTextColor(textColor);
                  textView.setLinkTextColor(textColor);
                  textView.setText(location.trim());
-@@ -1690,7 +1690,7 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
+@@ -1712,7 +1712,7 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
              displayedDatetime += "  " + displayedTimezone;
              SpannableStringBuilder sb = new SpannableStringBuilder(displayedDatetime);
              ForegroundColorSpan transparentColorSpan = new ForegroundColorSpan(
@@ -604,7 +604,7 @@ index e4082016..891bb600 100644
                              context.getResources().getColor(R.color.event_info_headline_transparent_color), mCurrentColor));
              sb.setSpan(transparentColorSpan, timezoneIndex, displayedDatetime.length(),
                      Spannable.SPAN_INCLUSIVE_INCLUSIVE);
-@@ -1701,20 +1701,20 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
+@@ -1723,20 +1723,20 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
      private void updateAdaptiveTextAndIconColors() {
          if (Utils.getSharedPreference(mContext, GeneralPreferences.KEY_REAL_EVENT_COLORS, false)) {
              // TextViews
@@ -628,7 +628,7 @@ index e4082016..891bb600 100644
                  ((ImageButton) mView.findViewById(R.id.edit)).setColorFilter(color);
                  ((ImageButton) mView.findViewById(R.id.delete)).setColorFilter(color);
                  ((ImageButton) mView.findViewById(R.id.change_color)).setColorFilter(color);
-@@ -2133,13 +2133,37 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
+@@ -2155,13 +2155,37 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
          if (textView == null)
              return;
  
@@ -668,7 +668,7 @@ index e4082016..891bb600 100644
      private void setVisibilityCommon(View view, int id, int visibility) {
          View v = view.findViewById(id);
          if (v != null) {
-@@ -2399,7 +2423,7 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
+@@ -2411,7 +2435,7 @@ public class EventInfoFragment extends DialogFragment implements OnCheckedChange
      public void onColorSelected(int color) {
          mCurrentColor = color;
          mCurrentColorKey = mDisplayColorKeyMap.get(color);
@@ -678,10 +678,10 @@ index e4082016..891bb600 100644
          updateAdaptiveTextAndIconColors();
  
 diff --git a/app/src/main/java/com/android/calendar/Utils.java b/app/src/main/java/com/android/calendar/Utils.java
-index 3c188947..a2f13127 100644
+index 9ce48471..86f0fadb 100644
 --- a/app/src/main/java/com/android/calendar/Utils.java
 +++ b/app/src/main/java/com/android/calendar/Utils.java
-@@ -281,6 +281,11 @@ public class Utils {
+@@ -287,6 +287,11 @@ public class Utils {
              }
          }
  
@@ -694,7 +694,7 @@ index 3c188947..a2f13127 100644
          int defaultStart = Integer.parseInt(prefs.getString(GeneralPreferences.KEY_DEFAULT_START,
                  GeneralPreferences.DEFAULT_DEFAULT_START));
 diff --git a/app/src/main/java/com/android/calendar/agenda/AgendaAdapter.java b/app/src/main/java/com/android/calendar/agenda/AgendaAdapter.java
-index 7534835d..c2a0bd2d 100644
+index 278bbd85..a9d6ff00 100644
 --- a/app/src/main/java/com/android/calendar/agenda/AgendaAdapter.java
 +++ b/app/src/main/java/com/android/calendar/agenda/AgendaAdapter.java
 @@ -130,15 +130,7 @@ public class AgendaAdapter extends ResourceCursorAdapter {
@@ -1091,7 +1091,7 @@ index caea2585..12ff3e5d 100644
  
          mEditFragment = (EditEventFragment) getSupportFragmentManager().findFragmentById(R.id.body_frame);
 diff --git a/app/src/main/java/com/android/calendar/event/EditEventView.java b/app/src/main/java/com/android/calendar/event/EditEventView.java
-index 482b3ac0..3eab34b7 100644
+index 342eb0a1..4bb1bc6b 100644
 --- a/app/src/main/java/com/android/calendar/event/EditEventView.java
 +++ b/app/src/main/java/com/android/calendar/event/EditEventView.java
 @@ -141,6 +141,9 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
@@ -1104,7 +1104,7 @@ index 482b3ac0..3eab34b7 100644
      View mTimezoneRow;
      TextView mStartTimeHome;
      TextView mStartDateHome;
-@@ -276,6 +279,14 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
+@@ -279,6 +282,14 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
  
          mColorPicker = view.findViewById(R.id.change_color);
  
@@ -1119,7 +1119,7 @@ index 482b3ac0..3eab34b7 100644
          mTitleTextView.setTag(mTitleTextView.getBackground());
          mLocationTextView.setTag(mLocationTextView.getBackground());
          mLocationAdapter = new EventLocationAdapter(activity);
-@@ -823,8 +834,31 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
+@@ -865,8 +876,31 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
       *
       * @param model The event model to pull the data from
       */
@@ -1151,7 +1151,7 @@ index 482b3ac0..3eab34b7 100644
  
          // Need to close the autocomplete adapter to prevent leaking cursors.
          if (mAddressAdapter != null && mAddressAdapter instanceof EmailAddressAdapter) {
-@@ -1438,6 +1472,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
+@@ -1474,6 +1508,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
  
              mStartTimeButton.setVisibility(View.GONE);
              mEndTimeButton.setVisibility(View.GONE);
@@ -1159,7 +1159,7 @@ index 482b3ac0..3eab34b7 100644
              mTimezoneRow.setVisibility(View.GONE);
          } else {
              if (mEndTime.getHour() == 0 && mEndTime.getMinute() == 0) {
-@@ -1451,6 +1486,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
+@@ -1487,6 +1522,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
              }
              mStartTimeButton.setVisibility(View.VISIBLE);
              mEndTimeButton.setVisibility(View.VISIBLE);
@@ -1348,7 +1348,7 @@ index 5e2f2417..6e623fc8 100644
 +    }
  }
 diff --git a/app/src/main/java/com/android/calendar/month/MonthWeekEventsView.java b/app/src/main/java/com/android/calendar/month/MonthWeekEventsView.java
-index 8394eb5a..fc55b88c 100644
+index e20ffe40..8f0c84c1 100644
 --- a/app/src/main/java/com/android/calendar/month/MonthWeekEventsView.java
 +++ b/app/src/main/java/com/android/calendar/month/MonthWeekEventsView.java
 @@ -137,6 +137,14 @@ public class MonthWeekEventsView extends SimpleWeekView {
@@ -1569,10 +1569,10 @@ index 8394eb5a..fc55b88c 100644
                  mMonthNumPaint.setFakeBoldText(isBold = false);
              }
 diff --git a/app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt b/app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt
-index 76d75643..4715cb0c 100644
+index 96cfaf41..6f2dbaa1 100644
 --- a/app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt
 +++ b/app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt
-@@ -559,7 +559,7 @@ class GeneralPreferences : PreferenceFragmentCompat(),
+@@ -560,7 +560,7 @@ class GeneralPreferences : PreferenceFragmentCompat(),
          const val WEEK_START_FRIDAY = "6"
          const val WEEK_START_SATURDAY = "7"
          // Default preference values
@@ -2733,7 +2733,7 @@ index 05faef58..7f7b568f 100644
 +    </LinearLayout>
  </FrameLayout>
 diff --git a/app/src/main/res/layout/edit_event_all.xml b/app/src/main/res/layout/edit_event_all.xml
-index 4cee6585..6b737b79 100644
+index ce2e10ad..03afab87 100644
 --- a/app/src/main/res/layout/edit_event_all.xml
 +++ b/app/src/main/res/layout/edit_event_all.xml
 @@ -20,10 +20,99 @@
@@ -2870,7 +2870,7 @@ index 4cee6585..6b737b79 100644
  
          <ImageView
              android:id="@+id/calendar_selector_group_icon"
-@@ -157,62 +229,9 @@
+@@ -158,62 +230,9 @@
  
          <!-- FROM - Read/write version which launches the date/time pickers -->
  
@@ -2933,7 +2933,7 @@ index 4cee6585..6b737b79 100644
  
          <!-- TIME ZONE - Read/write version with button to launch picker -->
          <ImageView
-@@ -238,7 +257,7 @@
+@@ -239,7 +258,7 @@
              android:paddingHorizontal="12dp"
              app:layout_constraintEnd_toEndOf="parent"
              app:layout_constraintStart_toEndOf="@+id/timezone_icon"
@@ -2942,7 +2942,7 @@ index 4cee6585..6b737b79 100644
  
          <View
              android:id="@+id/view7"
-@@ -390,37 +409,7 @@
+@@ -391,37 +410,7 @@
          </com.google.android.material.textfield.TextInputLayout>
  
          <!-- WHERE -->
@@ -2980,7 +2980,7 @@ index 4cee6585..6b737b79 100644
  
          <!-- Description -->
          <ImageView
-@@ -440,8 +429,9 @@
+@@ -441,8 +430,9 @@
              android:layout_marginStart="12dp"
              android:layout_marginEnd="24dp"
              app:layout_constraintEnd_toEndOf="parent"
@@ -2991,7 +2991,7 @@ index 4cee6585..6b737b79 100644
  
              <EditText
                  android:id="@+id/description"
-@@ -639,6 +629,7 @@
+@@ -678,6 +668,7 @@
              app:layout_constraintTop_toTopOf="@+id/visibility_icon" />
  
      </androidx.constraintlayout.widget.ConstraintLayout>
@@ -3072,7 +3072,7 @@ index bad5ca70..a51979b7 100644
 +        android:textColor="@android:color/white" />
  </LinearLayout>
 diff --git a/app/src/main/res/layout/event_info.xml b/app/src/main/res/layout/event_info.xml
-index f82cc265..91a46eea 100644
+index 050beee4..bcedfbc6 100644
 --- a/app/src/main/res/layout/event_info.xml
 +++ b/app/src/main/res/layout/event_info.xml
 @@ -72,12 +72,15 @@
@@ -3093,7 +3093,7 @@ index f82cc265..91a46eea 100644
                  <!-- Calendar Owner -->
                  <LinearLayout
 diff --git a/app/src/main/res/layout/event_info_headline.xml b/app/src/main/res/layout/event_info_headline.xml
-index a7b02fc1..c13bb00a 100644
+index a47cffe0..8f654866 100644
 --- a/app/src/main/res/layout/event_info_headline.xml
 +++ b/app/src/main/res/layout/event_info_headline.xml
 @@ -22,9 +22,9 @@
@@ -3124,9 +3124,9 @@ index a7b02fc1..c13bb00a 100644
 -        android:textSize="14sp" />
 +        android:textSize="18sp" />
  
-     <!-- WHERE -->
- 
-@@ -119,6 +119,6 @@
+     <!-- STATUS - only shown for tentative and canceled events -->
+     <TextView
+@@ -130,6 +130,6 @@
          android:textColor="@color/event_info_headline_color"
          android:textColorLink="@color/event_info_headline_link_color"
          android:textIsSelectable="true"
@@ -3400,13 +3400,13 @@ index 6c2b0c35..02086853 100644
          android:id="@+id/action_goto"
          android:alphabeticShortcut="g"
 diff --git a/app/src/main/res/menu/all_in_one_title_bar.xml b/app/src/main/res/menu/all_in_one_title_bar.xml
-index 1901acd0..1fcba1c4 100644
+index fb8221a4..e2714705 100644
 --- a/app/src/main/res/menu/all_in_one_title_bar.xml
 +++ b/app/src/main/res/menu/all_in_one_title_bar.xml
-@@ -18,20 +18,32 @@
- <menu
-     xmlns:android="http://schemas.android.com/apk/res/android"
-     xmlns:app="http://schemas.android.com/apk/res-auto">
+@@ -40,20 +40,32 @@
+         android:title="@string/day_view"
+         android:visible="false"
+         app:showAsAction="ifRoom" />
 +    <item
 +        android:id="@+id/action_previous"
 +        android:icon="@drawable/n9_ic_previous"
@@ -3717,10 +3717,10 @@ index 5944da83..49a947bf 100644
 +    <bool name="n9_compact_month">false</bool>
  </resources>
 diff --git a/app/src/main/res/values/colors.xml b/app/src/main/res/values/colors.xml
-index b07bb31c..78457f28 100644
+index c0e05431..c69cb9e4 100644
 --- a/app/src/main/res/values/colors.xml
 +++ b/app/src/main/res/values/colors.xml
-@@ -19,80 +19,92 @@
+@@ -19,82 +19,94 @@
  -->
  <resources>
  
@@ -3810,11 +3810,13 @@ index b07bb31c..78457f28 100644
 -    <color name="month_week_num_color">#41c3b1</color>
 -    <color name="month_day_names_color">#757575</color>
 -    <color name="month_today_number">#FF555555</color>
--    <color name="month_event_color">#FF333333</color>
 +    <color name="month_day_number_other">#FFAAAAAA</color>
 +    <color name="month_week_num_color">#8C8C8C</color>
 +    <color name="month_day_names_color">#FF6E6E6E</color>
 +    <color name="month_today_number">#FFFFFFFF</color>
+     <color name="month_widget_today_bg">#FF3F51B5</color>
+     <color name="month_widget_today_text">#FFFFFFFF</color>
+-    <color name="month_event_color">#FF333333</color>
 +    <color name="month_event_color">#FF191919</color>
      <color name="month_event_extra_color">#FF666666</color>
      <color name="month_event_other_color">#FF666666</color>
@@ -3850,7 +3852,7 @@ index b07bb31c..78457f28 100644
      <color name="calendar_hidden">#ff808080</color>
      <color name="calendar_secondary_visible">#ff323232</color>
      <color name="calendar_secondary_hidden">#ff808080</color>
-@@ -104,19 +116,19 @@
+@@ -106,19 +118,19 @@
      <!-- Text color of declined events in agenda view -->
      <color name="agenda_item_declined_color">#66333333</color>
      <!-- Text color of non-declined events in agenda view -->
@@ -3877,7 +3879,7 @@ index b07bb31c..78457f28 100644
      <!-- Color of the event location's text in an agenda item  -->
      <color name="agenda_item_where_declined_text_color">#66666666</color>
      <!-- Color of text in the calendar view selection menu -->
-@@ -124,37 +136,37 @@
+@@ -126,37 +138,37 @@
      <!-- Light color of text in the calendar view selection menu -->
      <color name="calendar_view_switch_menu_text_color_light">#FF888888</color>
      <!-- Color of the separator between items in the agenda list -->
@@ -3931,7 +3933,7 @@ index b07bb31c..78457f28 100644
  
      <color name="text_shadow_color">#4D000000</color>
  
-@@ -181,11 +193,11 @@
+@@ -183,11 +195,11 @@
      <color name="appwidget_no_events">#ffffffff</color>
      <color name="appwidget_scrollbar">#99A5A5A5</color>
  
@@ -3945,7 +3947,7 @@ index b07bb31c..78457f28 100644
      <color name="chips_dropdown_background_pressed">#ededed</color>
  
      <color name="autocomplete_divider_color">#cccccc</color>
-@@ -196,10 +208,10 @@
+@@ -198,10 +210,10 @@
  
      <color name="chips_dropdown_text_default">#ffffff</color>
      <color name="chips_dropdown_text_activated">@android:color/white</color>
@@ -3958,7 +3960,7 @@ index b07bb31c..78457f28 100644
  
      <!--
          Black (AMOLED) Color Theme
-@@ -438,4 +450,28 @@
+@@ -444,4 +456,28 @@
          <item>#FFCC770C</item>
      </array>
  
@@ -4047,10 +4049,10 @@ index 3aa0343b..9b6cc689 100644
 +    <string name="n9_agenda_today">Today - <xliff:g id="date">%1$s</xliff:g></string>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 7bd47cfa..3a164d12 100644
+index ef1e782c..e2d122e1 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -138,7 +138,7 @@
+@@ -137,7 +137,7 @@
      <string name="goto_today">"Today"</string>
      <!-- This is a label on a menu item. Pressing this menu
           item opens new dialog shown the date that the user wants to go. -->
@@ -4323,7 +4325,7 @@ index 14c041b9..49e94170 100644
          <item name="calendarSpinnerDisabledTextColor">@color/calendar_item_disabled</item>
      </style>
 diff --git a/app/src/main/res/xml/general_preferences.xml b/app/src/main/res/xml/general_preferences.xml
-index b9daf297..c8f777df 100644
+index 6c74d1f2..e0ea2cd9 100644
 --- a/app/src/main/res/xml/general_preferences.xml
 +++ b/app/src/main/res/xml/general_preferences.xml
 @@ -33,7 +33,7 @@
@@ -4350,10 +4352,10 @@ index c2ca135b..3e166a57 100644
          break missingId;
        }
 diff --git a/app/src_aosp/main/java/ws/xsoh/etar/databinding/EditEventAllBinding.java b/app/src_aosp/main/java/ws/xsoh/etar/databinding/EditEventAllBinding.java
-index f1d37086..35311895 100644
+index 66686824..35311895 100644
 --- a/app/src_aosp/main/java/ws/xsoh/etar/databinding/EditEventAllBinding.java
 +++ b/app/src_aosp/main/java/ws/xsoh/etar/databinding/EditEventAllBinding.java
-@@ -1,341 +1,30 @@
+@@ -1,354 +1,30 @@
  // Generated by view binder compiler. Do not edit!
 +// Etesian: edit_event_all was restructured (N9 inline fields); nothing reads this binding's
 +// fields, so only the root is bound.
@@ -4446,6 +4448,12 @@ index f1d37086..35311895 100644
 -
 -  @NonNull
 -  public final TextView endTimeHomeTz;
+-
+-  @NonNull
+-  public final Spinner eventStatus;
+-
+-  @NonNull
+-  public final ImageView eventStatusIcon;
 -
 -  @NonNull
 -  public final LinearLayout fromRowHomeTz;
@@ -4574,6 +4582,9 @@ index f1d37086..35311895 100644
 -  public final View view7;
 -
 -  @NonNull
+-  public final View viewEventStatus;
+-
+-  @NonNull
 -  public final Spinner visibility;
 -
 -  @NonNull
@@ -4603,6 +4614,7 @@ index f1d37086..35311895 100644
 -      @NonNull ImageView descriptionIcon, @NonNull TextInputLayout descriptionRow,
 -      @NonNull ConstraintLayout editEventAll, @NonNull Button endDate,
 -      @NonNull TextView endDateHomeTz, @NonNull Button endTime, @NonNull TextView endTimeHomeTz,
+-      @NonNull Spinner eventStatus, @NonNull ImageView eventStatusIcon,
 -      @NonNull LinearLayout fromRowHomeTz, @NonNull ImageView imageView,
 -      @NonNull MaterialSwitch isAllDay, @NonNull TextView isAllDayLabel,
 -      @NonNull AutoCompleteTextView location, @NonNull TextView organizer,
@@ -4619,9 +4631,9 @@ index f1d37086..35311895 100644
 -      @NonNull TextInputEditText title, @NonNull LinearLayout toRowHomeTz, @NonNull EditText url,
 -      @NonNull ImageView urlIcon, @NonNull TextInputLayout urlRow, @NonNull View view,
 -      @NonNull View view1, @NonNull View view2, @NonNull View view3, @NonNull View view4,
--      @NonNull View view5, @NonNull View view6, @NonNull View view7, @NonNull Spinner visibility,
--      @NonNull ImageView visibilityIcon, @NonNull TextView when, @NonNull TextView whenLabel,
--      @NonNull LinearLayout whenRow, @NonNull ImageView whereIcon,
+-      @NonNull View view5, @NonNull View view6, @NonNull View view7, @NonNull View viewEventStatus,
+-      @NonNull Spinner visibility, @NonNull ImageView visibilityIcon, @NonNull TextView when,
+-      @NonNull TextView whenLabel, @NonNull LinearLayout whenRow, @NonNull ImageView whereIcon,
 -      @NonNull TextInputLayout whereRow) {
 +  private EditEventAllBinding(@NonNull View rootView) {
      this.rootView = rootView;
@@ -4643,6 +4655,8 @@ index f1d37086..35311895 100644
 -    this.endDateHomeTz = endDateHomeTz;
 -    this.endTime = endTime;
 -    this.endTimeHomeTz = endTimeHomeTz;
+-    this.eventStatus = eventStatus;
+-    this.eventStatusIcon = eventStatusIcon;
 -    this.fromRowHomeTz = fromRowHomeTz;
 -    this.imageView = imageView;
 -    this.isAllDay = isAllDay;
@@ -4685,6 +4699,7 @@ index f1d37086..35311895 100644
 -    this.view5 = view5;
 -    this.view6 = view6;
 -    this.view7 = view7;
+-    this.viewEventStatus = viewEventStatus;
 -    this.visibility = visibility;
 -    this.visibilityIcon = visibilityIcon;
 -    this.when = when;
@@ -4701,7 +4716,7 @@ index f1d37086..35311895 100644
      return rootView;
    }
  
-@@ -356,425 +45,9 @@ public final class EditEventAllBinding implements ViewBinding {
+@@ -369,444 +45,9 @@ public final class EditEventAllBinding implements ViewBinding {
  
    @NonNull
    public static EditEventAllBinding bind(@NonNull View rootView) {
@@ -4814,6 +4829,18 @@ index f1d37086..35311895 100644
 -      id = R.id.end_time_home_tz;
 -      TextView endTimeHomeTz = ViewBindings.findChildViewById(rootView, id);
 -      if (endTimeHomeTz == null) {
+-        break missingId;
+-      }
+-
+-      id = R.id.event_status;
+-      Spinner eventStatus = ViewBindings.findChildViewById(rootView, id);
+-      if (eventStatus == null) {
+-        break missingId;
+-      }
+-
+-      id = R.id.event_status_icon;
+-      ImageView eventStatusIcon = ViewBindings.findChildViewById(rootView, id);
+-      if (eventStatusIcon == null) {
 -        break missingId;
 -      }
 -
@@ -5069,6 +5096,12 @@ index f1d37086..35311895 100644
 -        break missingId;
 -      }
 -
+-      id = R.id.view_event_status;
+-      View viewEventStatus = ViewBindings.findChildViewById(rootView, id);
+-      if (viewEventStatus == null) {
+-        break missingId;
+-      }
+-
 -      id = R.id.visibility;
 -      Spinner visibility = ViewBindings.findChildViewById(rootView, id);
 -      if (visibility == null) {
@@ -5114,14 +5147,15 @@ index f1d37086..35311895 100644
 -      return new EditEventAllBinding((LinearLayout) rootView, addAttendeesGroup, addAttendeesRow,
 -          attendees, attendeesIcon, availability, availabilityIcon, calendarSelectorGroupBackground,
 -          calendarSelectorGroupIcon, calendarsSpinner, changeColor, description, descriptionIcon,
--          descriptionRow, editEventAll, endDate, endDateHomeTz, endTime, endTimeHomeTz,
--          fromRowHomeTz, imageView, isAllDay, isAllDayLabel, location, organizer, organizerLabel,
--          organizerRow, reminderAdd, reminderIcon, reminderItemsContainer, responseGroup,
--          responseLabel, responseMaybe, responseNo, responseRow, responseValue, responseYes, rrule,
--          rruleIcon, startDate, startDateHomeTz, startTime, startTimeHomeTz, timezoneButton,
--          timezoneButtonRow, timezoneIcon, timezoneTextView, timezoneTextviewRow, title,
--          toRowHomeTz, url, urlIcon, urlRow, view, view1, view2, view3, view4, view5, view6, view7,
--          visibility, visibilityIcon, when, whenLabel, whenRow, whereIcon, whereRow);
+-          descriptionRow, editEventAll, endDate, endDateHomeTz, endTime, endTimeHomeTz, eventStatus,
+-          eventStatusIcon, fromRowHomeTz, imageView, isAllDay, isAllDayLabel, location, organizer,
+-          organizerLabel, organizerRow, reminderAdd, reminderIcon, reminderItemsContainer,
+-          responseGroup, responseLabel, responseMaybe, responseNo, responseRow, responseValue,
+-          responseYes, rrule, rruleIcon, startDate, startDateHomeTz, startTime, startTimeHomeTz,
+-          timezoneButton, timezoneButtonRow, timezoneIcon, timezoneTextView, timezoneTextviewRow,
+-          title, toRowHomeTz, url, urlIcon, urlRow, view, view1, view2, view3, view4, view5, view6,
+-          view7, viewEventStatus, visibility, visibilityIcon, when, whenLabel, whenRow, whereIcon,
+-          whereRow);
 +    if (rootView == null) {
 +      throw new NullPointerException("rootView");
      }
