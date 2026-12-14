@@ -1,0 +1,63 @@
+diff --git a/services/core/java/com/android/server/input/KeyGestureController.java b/services/core/java/com/android/server/input/KeyGestureController.java
+index 48f3247b2..ddea59cce 100644
+--- a/services/core/java/com/android/server/input/KeyGestureController.java
++++ b/services/core/java/com/android/server/input/KeyGestureController.java
+@@ -234,6 +234,8 @@ final class KeyGestureController {
+     private boolean mPendingMetaAction;
+     private boolean mPendingCapsLockToggle;
+     private boolean mPendingHideRecentSwitcher;
++    // Etesian (PC): Super+Tab is the desktop's window switcher, held open by Super as Alt+Tab is by Alt.
++    private boolean mRecentSwitcherOnMeta;
+ 
+     // Platform behaviors
+     private boolean mHasFeatureWatch;
+@@ -752,6 +754,21 @@ final class KeyGestureController {
+         final int deviceId = event.getDeviceId();
+         final boolean firstDown = down && repeatCount == 0;
+ 
++        // Etesian: Super+Tab (Shift going back) starts the window switcher and Super's release ends it, as Alt+Tab. The
++        // Tabs after the first go to the switcher, which has the focus.
++        if (firstDown && keyCode == KeyEvent.KEYCODE_TAB && KeyEvent.metaStateHasModifiers(
++                event.getModifiers() & ~KeyEvent.META_SHIFT_MASK, KeyEvent.META_META_ON)) {
++            mPendingMetaAction = false;
++            if (mPendingHideRecentSwitcher) return false;
++            mPendingHideRecentSwitcher = true;
++            mRecentSwitcherOnMeta = true;
++            handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
++                    KeyGestureEvent.KEY_GESTURE_TYPE_RECENT_APPS_SWITCHER,
++                    KeyGestureEvent.ACTION_GESTURE_START, displayId,
++                    focusedToken, /* flags = */0, /* appLaunchData = */null);
++            return true;
++        }
++
+         // Handle system shortcuts that should not be captured by the focused window
+         if (firstDown) {
+             InputGestureData systemShortcut = mInputGestureManager.getSystemShortcutForKeyEvent(
+@@ -1018,6 +1035,18 @@ final class KeyGestureController {
+                         mPendingMetaAction = true;
+                     }
+                 } else {
++                    // Etesian: letting go of Super ends Super+Tab, choosing the window picked.
++                    if (mPendingHideRecentSwitcher && mRecentSwitcherOnMeta) {
++                        mPendingHideRecentSwitcher = false;
++                        mRecentSwitcherOnMeta = false;
++                        mPendingMetaAction = false;
++                        handleKeyGesture(deviceId, new int[]{KeyEvent.KEYCODE_TAB},
++                                KeyEvent.META_META_ON,
++                                KeyGestureEvent.KEY_GESTURE_TYPE_RECENT_APPS_SWITCHER,
++                                KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
++                                focusedToken, /* flags = */0, /* appLaunchData = */null);
++                        return true;
++                    }
+                     // Toggle Caps Lock on META-ALT.
+                     if (mPendingCapsLockToggle) {
+                         mPendingCapsLockToggle = false;
+@@ -1067,7 +1096,7 @@ final class KeyGestureController {
+                         mPendingCapsLockToggle = false;
+                     }
+                 } else {
+-                    if (mPendingHideRecentSwitcher) {
++                    if (mPendingHideRecentSwitcher && !mRecentSwitcherOnMeta) {
+                         mPendingHideRecentSwitcher = false;
+                         handleKeyGesture(deviceId, new int[]{KeyEvent.KEYCODE_TAB},
+                                 KeyEvent.META_ALT_ON,
