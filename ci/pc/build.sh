@@ -4,6 +4,8 @@
 # live ISO with test keys, for trying in a virtual machine or from a USB stick. Not a release (yet).
 #
 #   ci/pc/build.sh [OUT_DIR]       (default ~/ci/pc/out)
+#   PC_QUICK=1 ci/pc/build.sh      a rebuild after a full one: no reset, sync, kernel, firmware or installclean again,
+#                                  only what changed (Etesian, patches not applied yet) goes into the system image
 #
 # The tree lives in the Docker volume pc-src (about 300 GB, on the big disk), ccache in pc-ccache, the Secure Boot key pair
 # the kernel and GRUB are signed with in pc-keys. The image is ci/pc/Dockerfile (Fedora 45, as the PC tree's README builds).
@@ -25,14 +27,17 @@ fi
 docker image inspect etesian-pc-builder >/dev/null 2>&1 || docker build -t etesian-pc-builder -f "$ETESIAN/ci/pc/Dockerfile" "$ETESIAN/ci/pc"
 
 docker run --rm -i --name etesian-pc-build \
-    -e USE_CCACHE=1 -e CCACHE_EXEC=/usr/bin/ccache -e CCACHE_DIR=/ccache -e PC_SECUREBOOT_KEYS=/pckeys \
+    -e USE_CCACHE=1 -e CCACHE_EXEC=/usr/bin/ccache -e CCACHE_DIR=/ccache -e PC_SECUREBOOT_KEYS=/pckeys -e PC_QUICK="${PC_QUICK:-}" \
     -v pc-src:/src -v pc-ccache:/ccache -v pc-keys:/pckeys -v "$ETESIAN:/etesian:ro" -v /lib/firmware:/lib/firmware:ro \
     -v "$OUT:/out" etesian-pc-builder bash -eo pipefail -c '
 cd /src
 ccache -M 60G >/dev/null
-repo forall -c "git am --abort 2>/dev/null; git reset -q --hard && git clean -fdq -e /subprojects" || true
-cp /etesian/manifest/etesian.xml .repo/local_manifests/etesian.xml
-repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync
+# A full build starts from a clean, synced tree; a quick one builds the tree as it is, adding only patches not in it yet.
+if [ -z "$PC_QUICK" ]; then
+    repo forall -c "git am --abort 2>/dev/null; git reset -q --hard && git clean -fdq -e /subprojects" || true
+    cp /etesian/manifest/etesian.xml .repo/local_manifests/etesian.xml
+    repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync
+fi
 # The PC tree'"'"'s patches for projects it does not fork. Its apply.sh finds patches already in a project by their subject in
 # git log, which a shallow sync (--depth=1) does not have: here a patch is skipped when its change is already in the files.
 for patch in $(cd device/pc/pc_x86_64/patches && find . -name "*.patch" | sort); do
@@ -51,12 +56,14 @@ rsync -a -O --delete --exclude .git --exclude node_modules --exclude /n9-files -
     --exclude "/launcher/app/build" --filter "P /mail/EtesianMail.apk" --filter "P /mail/Android.bp" /etesian/ vendor/etesian/
 ETESIAN_PATCH_VARIANT=pc bash vendor/etesian/patches/apply.sh
 
-# The PC tree'"'"'s host steps (its README, "Building everything in one command").
-[ -f /pckeys/pc-secureboot.key ] || device/pc/pc_x86_64/secureboot/make_keys.sh
-device/pc/pc_x86_64/secureboot/fetch_shim.sh
-device/pc/pc_x86_64/kernel/stage_firmware.sh
-device/pc/pc_x86_64/kernel/build_kernel.sh
-device/pc/pc_x86_64/a11y/fetch_a11y.sh || echo "a11y apps not fetched: the build goes on without them"
+# The PC tree'"'"'s host steps (its README, "Building everything in one command"). A quick rebuild keeps the last ones.
+if [ -z "$PC_QUICK" ]; then
+    [ -f /pckeys/pc-secureboot.key ] || device/pc/pc_x86_64/secureboot/make_keys.sh
+    device/pc/pc_x86_64/secureboot/fetch_shim.sh
+    device/pc/pc_x86_64/kernel/stage_firmware.sh
+    device/pc/pc_x86_64/kernel/build_kernel.sh
+    device/pc/pc_x86_64/a11y/fetch_a11y.sh || echo "a11y apps not fetched: the build goes on without them"
+fi
 # Mesa 26'"'"'s Intel drivers and NVK precompile their shaders with host tools built from the same Mesa (LLVM 22).
 if [ ! -x prebuilts/mesa-build-deps/mesa_clc ] || [ ! -x prebuilts/mesa-build-deps/vtn_bindgen2 ]; then
     rm -rf /tmp/mesa-host
@@ -72,7 +79,7 @@ fi
 export PATH=/src/prebuilts/jdk/jdk21/linux-x86/bin:$PATH
 source build/envsetup.sh >/dev/null
 lunch lineage_pc_x86_64-cp2a-userdebug >/dev/null
-m installclean >/dev/null
+[ -n "$PC_QUICK" ] || m installclean >/dev/null
 GOGC=50 m -j$(nproc) systemimage
 python3 device/pc/pc_x86_64/iso/build_iso.py --system out/target/product/pc_x86_64/system.img out/etesian-pc.iso
 cp out/etesian-pc.iso /out/  # build_iso.py hard-links system.img, so it works beside it
