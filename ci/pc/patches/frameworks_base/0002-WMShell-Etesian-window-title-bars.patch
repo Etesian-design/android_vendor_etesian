@@ -1,0 +1,78 @@
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/viewholder/AppHeaderViewHolder.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/viewholder/AppHeaderViewHolder.kt
+index 747f5f782..2b22b8351 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/viewholder/AppHeaderViewHolder.kt
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/viewholder/AppHeaderViewHolder.kt
+@@ -24,6 +24,7 @@ import android.content.res.Configuration
+ import android.graphics.Bitmap
+ import android.graphics.Color
+ import android.graphics.Rect
++import android.graphics.drawable.GradientDrawable
+ import android.os.Bundle
+ import android.view.LayoutInflater
+ import android.view.MotionEvent
+@@ -572,7 +573,7 @@ class AppHeaderViewHolder(
+         isCaptionVisible: Boolean,
+     ) {
+         val header = fillHeaderInfo(taskInfo, hasGlobalFocus)
+-        val headerStyle = getHeaderStyle(header)
++        val headerStyle = etesianHeaderStyle(header) ?: getHeaderStyle(header)
+ 
+         if (DesktopModeFlags.ENABLE_DESKTOP_APP_HANDLE_ANIMATION.isTrue()) {
+             setCaptionVisibility(isCaptionVisible)
+@@ -585,6 +586,12 @@ class AppHeaderViewHolder(
+             is HeaderStyle.Background.Opaque -> {
+                 captionView.setBackgroundColor(headerStyle.background.color)
+             }
++            is HeaderStyle.Background.Chrome -> {
++                captionView.background = GradientDrawable(
++                    GradientDrawable.Orientation.TOP_BOTTOM,
++                    intArrayOf(headerStyle.background.top, headerStyle.background.bottom),
++                )
++            }
+             HeaderStyle.Background.Transparent -> {
+                 captionView.setBackgroundColor(Color.TRANSPARENT)
+             }
+@@ -635,7 +642,7 @@ class AppHeaderViewHolder(
+         // Maximize button.
+         maximizeButtonView.apply {
+             setAnimationTints(
+-                darkMode = header.appTheme == Theme.DARK,
++                darkMode = header.type == Header.Type.DEFAULT || header.appTheme == Theme.DARK,
+                 iconForegroundColor = colorStateList,
+                 baseForegroundColor = foregroundColor,
+                 backgroundDrawable =
+@@ -787,6 +794,25 @@ class AppHeaderViewHolder(
+         inFullImmersiveState: Boolean,
+     ): Boolean = inFullImmersiveState || isTaskMaximized
+ 
++    /**
++     * Etesian: every app's title bar is the shell's chrome (the web shell's XWindow bar), dark with white controls, not
++     * the app's own colours; an inactive window's bar dims toward the page and its controls fade to half.
++     */
++    private fun etesianHeaderStyle(header: Header): HeaderStyle? {
++        if (header.type != Header.Type.DEFAULT) return null
++        return if (header.isFocused) {
++            HeaderStyle(
++                HeaderStyle.Background.Chrome(0xFF3A3A3A.toInt(), 0xFF141414.toInt()),
++                HeaderStyle.Foreground(Color.WHITE, 255),
++            )
++        } else {
++            HeaderStyle(
++                HeaderStyle.Background.Chrome(0xFF4E4E4E.toInt(), 0xFF2D2D2D.toInt()),
++                HeaderStyle.Foreground(Color.WHITE, 128),
++            )
++        }
++    }
++
+     private fun getHeaderStyle(header: Header): HeaderStyle {
+         return HeaderStyle(
+             background = getHeaderBackground(header),
+@@ -919,6 +945,8 @@ class AppHeaderViewHolder(
+             data object Transparent : Background()
+ 
+             data class Opaque(@ColorInt val color: Int) : Background()
++
++            data class Chrome(@ColorInt val top: Int, @ColorInt val bottom: Int) : Background()
+         }
+     }
+ 
