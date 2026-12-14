@@ -1,0 +1,18 @@
+[
+ {
+  "datetime": 1797204642,
+  "type": "UNOFFICIAL",
+  "version": "0.12.0",
+  "files": [
+   {
+    "filename": "etesian-0.12.0-griffin.zip",
+    "sha256": "8f02badc1e457e00da3f65c4dd9687baa234511e2aabfab9e4304abe931675c9",
+    "size": 1281389633,
+    "url": "https://github.com/Etesian-design/android_vendor_etesian/releases/download/v0.12.0/etesian-0.12.0-griffin.zip",
+    "ota_property_files": "payload_metadata.bin:4521:134790,payload.bin:4521:1281382122,payload_properties.txt:1281386701:156,apex_info.pb:2077:1414,care_map.pb:3538:936,metadata:69:678,metadata.pb:815:1214",
+    "os_sdk_level": 37,
+    "os_patch_level": "2026-12-01"
+   }
+  ]
+ }
+]

@@ -1,15 +1,15 @@
 [
  {
-  "datetime": 1796749168,
+  "datetime": 1797193462,
   "type": "UNOFFICIAL",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "files": [
    {
-    "filename": "etesian-0.11.1-pro1x.zip",
-    "sha256": "d2c0a51ba277daf980ffe49df00cb7cfaf1670621c8059d9234d398977949ab2",
-    "size": 1234638409,
-    "url": "https://github.com/Etesian-design/android_vendor_etesian/releases/download/v0.11.1/etesian-0.11.1-pro1x.zip",
-    "ota_property_files": "payload_metadata.bin:4296:124850,payload.bin:4296:1234631123,payload_properties.txt:1234635477:156,apex_info.pb:1934:1414,care_map.pb:3395:854,metadata:69:692,metadata.pb:829:1057",
+    "filename": "etesian-0.12.0-pro1x.zip",
+    "sha256": "9dad882dde9bd2da1977ec74b4a5c3cd3fdce8a14cf7b6b327e9c3925d40f35b",
+    "size": 1235729003,
+    "url": "https://github.com/Etesian-design/android_vendor_etesian/releases/download/v0.12.0/etesian-0.12.0-pro1x.zip",
+    "ota_property_files": "payload_metadata.bin:4296:124901,payload.bin:4296:1235721717,payload_properties.txt:1235726071:156,apex_info.pb:1934:1414,care_map.pb:3395:854,metadata:69:692,metadata.pb:829:1057",
     "os_sdk_level": 37,
     "os_patch_level": "2026-12-01"
    }
