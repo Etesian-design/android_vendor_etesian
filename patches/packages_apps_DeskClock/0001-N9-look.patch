@@ -1204,8 +1204,8 @@ index 148f568f0..e772881c2 100644
                  app:layout_constraintStart_toStartOf="parent"
                  app:layout_constraintTop_toBottomOf="@+id/fab"
                  app:layout_constraintVertical_bias="0.35"
--                android:backgroundTint="?attr/colorSecondary"
--                android:tint="?attr/colorOnSecondary"/>
+-                app:backgroundTint="?attr/colorSecondary"
+-                app:tint="?attr/colorOnSecondary"/>
 +                android:background="@drawable/n9_pill_light"
 +                android:scaleType="center"
 +                android:stateListAnimator="@null"
@@ -1248,8 +1248,8 @@ index 148f568f0..e772881c2 100644
                  app:layout_constraintStart_toStartOf="parent"
                  app:layout_constraintTop_toTopOf="parent"
                  app:layout_constraintVertical_bias="0.65"
--                android:backgroundTint="?attr/colorSecondary"
--                android:tint="?attr/colorOnSecondary"/>
+-                app:backgroundTint="?attr/colorSecondary"
+-                app:tint="?attr/colorOnSecondary"/>
 +                android:background="@drawable/n9_pill_light"
 +                android:scaleType="center"
 +                android:stateListAnimator="@null"
