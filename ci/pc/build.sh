@@ -38,9 +38,9 @@ if [ -z "$PC_QUICK" ]; then
     cp /etesian/manifest/etesian.xml .repo/local_manifests/etesian.xml
     repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync
 fi
-# The PC tree'"'"'s patches for projects it does not fork. Its apply.sh finds patches already in a project by their subject in
+# The PC tree'"'"'s patches for projects it does not fork (a quick rebuild has them from the full one). Its apply.sh finds patches already in a project by their subject in
 # git log, which a shallow sync (--depth=1) does not have: here a patch is skipped when its change is already in the files.
-for patch in $(cd device/pc/pc_x86_64/patches && find . -name "*.patch" | sort); do
+[ -n "$PC_QUICK" ] || for patch in $(cd device/pc/pc_x86_64/patches && find . -name "*.patch" | sort); do
     project=$(dirname "${patch#./}")
     if git -C "$project" apply --check -R "/src/device/pc/pc_x86_64/patches/${patch#./}" 2>/dev/null; then
         echo "$project: already has $(basename "$patch")"
