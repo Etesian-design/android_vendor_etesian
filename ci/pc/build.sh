@@ -38,7 +38,7 @@ if [ -z "$PC_QUICK" ]; then
     cp /etesian/manifest/etesian.xml .repo/local_manifests/etesian.xml
     repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync
 else
-    # Back to the manifest's revisions from what is already fetched: the last build's patch commits go.
+    # Back to the manifest revisions from what is already fetched: the patch commits of the last build go.
     repo sync -l -d -j8
 fi
 # The PC tree'"'"'s patches for projects it does not fork. Its apply.sh finds patches already in a project by their subject in
