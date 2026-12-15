@@ -69,7 +69,9 @@ final class EtesianToolbarView extends LinearLayout {
             0xFF2A86D8, Color.WHITE);
 
     private final Paint mFillPaint = new Paint();
-    private final int mButtonSize;
+    private int mButtonSize;
+    /** Drawn as a desktop window's title bar ([bindHeader]), not the phone's bottom bar. */
+    private boolean mHeaderMode;
     private Theme mTheme = N9_LIGHT;
 
     EtesianToolbarView(Context context) {
@@ -143,6 +145,43 @@ final class EtesianToolbarView extends LinearLayout {
         }
     }
 
+    /**
+     * The window's title bar on a desktop (etesian-design, The desktop: the app's toolbar is the title bar): Back at
+     * the left after the system's app chip, the actions at the right, then a divider before the system's minimise,
+     * maximise and close. [padStart]/[padEnd] keep clear of what the system draws there.
+     */
+    void bindHeader(Theme theme, boolean back, List<EtesianToolbar.Item> items, EtesianToolbar.Listener listener,
+            Runnable onBack, int heightPx, int padStart, int padEnd, CharSequence title) {
+        mTheme = theme;
+        mHeaderMode = true;
+        mButtonSize = Math.max(dp(20), heightPx - dp(8));
+        removeAllViews();
+        setPadding(padStart, 0, padEnd, 0);
+        if (back) addView(backButton(onBack), new LayoutParams(heightPx + dp(4), LayoutParams.MATCH_PARENT));
+        // The title, in the bar's light type; it gives way to the actions when the window is narrow.
+        final TextView name = new TextView(getContext());
+        name.setText(title);
+        name.setTextColor(theme.icon);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setGravity(Gravity.CENTER_VERTICAL);
+        name.setPadding(dp(8), 0, dp(8), 0);
+        addView(name, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+        for (EtesianToolbar.Item item : items) {
+            addView(cell(item, listener), new LayoutParams(heightPx + dp(8), LayoutParams.MATCH_PARENT));
+        }
+        if (!items.isEmpty()) {
+            final View divider = new View(getContext());
+            divider.setBackgroundColor(theme.stroke);
+            final LayoutParams lp = new LayoutParams(Math.max(1, dp(1)), heightPx / 2);
+            lp.leftMargin = dp(8);
+            addView(divider, lp);
+        }
+        invalidate();
+        post(this::requestLayout);
+    }
+
     /** Back: the N9's rounded button. */
     private View backButton(Runnable onBack) {
         final ImageView back = new ImageView(getContext());
@@ -183,7 +222,8 @@ final class EtesianToolbarView extends LinearLayout {
                     new SquircleDrawable(new int[] {mTheme.selected, mTheme.selected}, 0, 0, mButtonSize));
             target.setBackground(press);
         }
-        target.addView(icon, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER));
+        final int iconPx = mHeaderMode ? Math.round(mButtonSize * 0.62f) : dp(30);
+        target.addView(icon, new FrameLayout.LayoutParams(iconPx, iconPx, Gravity.CENTER));
         if (!TextUtils.isEmpty(item.mBadge)) {
             final TextView b = new TextView(getContext());
             b.setText(item.mBadge);
@@ -256,6 +296,13 @@ final class EtesianToolbarView extends LinearLayout {
                 Shader.TileMode.CLAMP));
         canvas.drawRect(0, 0, getWidth(), getHeight(), mFillPaint);
         mFillPaint.setShader(null);
+        if (mHeaderMode) {
+            // A title bar's edge is at its foot, against the page.
+            mFillPaint.setColor(mTheme.edge);
+            canvas.drawRect(0, getHeight() - line, getWidth(), getHeight(), mFillPaint);
+            super.onDraw(canvas);
+            return;
+        }
         mFillPaint.setColor(mTheme.edge);
         canvas.drawRect(0, 0, getWidth(), line, mFillPaint);
         mFillPaint.setColor(mTheme.highlight);
