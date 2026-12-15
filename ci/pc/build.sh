@@ -4,8 +4,8 @@
 # live ISO with test keys, for trying in a virtual machine or from a USB stick. Not a release (yet).
 #
 #   ci/pc/build.sh [OUT_DIR]       (default ~/ci/pc/out)
-#   PC_QUICK=1 ci/pc/build.sh      a rebuild after a full one: no sync, kernel, firmware or installclean again; the
-#                                  tree is still reset and patched afresh, so Etesian's changes all go in
+#   PC_QUICK=1 ci/pc/build.sh      a rebuild after a full one: no kernel, firmware or installclean again; the tree is
+#                                  still synced and patched afresh, so every change goes in
 #
 # The tree lives in the Docker volume pc-src (about 300 GB, on the big disk), ccache in pc-ccache, the Secure Boot key pair
 # the kernel and GRUB are signed with in pc-keys. The image is ci/pc/Dockerfile (Fedora 45, as the PC tree's README builds).
@@ -32,15 +32,10 @@ docker run --rm -i --name etesian-pc-build \
     -v "$OUT:/out" etesian-pc-builder bash -eo pipefail -c '
 cd /src
 ccache -M 60G >/dev/null
-# Every build patches a clean tree; a quick one skips the sync (no network, the sources as the last full build left them).
+# Every build patches a clean, synced tree (the patches follow upstream, so a stale tree would not take them).
 repo forall -c "git am --abort 2>/dev/null; git reset -q --hard && git clean -fdq -e /subprojects" || true
-if [ -z "$PC_QUICK" ]; then
-    cp /etesian/manifest/etesian.xml .repo/local_manifests/etesian.xml
-    repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync
-else
-    # Back to the manifest revisions from what is already fetched: the patch commits of the last build go.
-    repo sync -l -d -j8
-fi
+cp /etesian/manifest/etesian.xml .repo/local_manifests/etesian.xml
+repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync
 # The PC tree'"'"'s patches for projects it does not fork. Its apply.sh finds patches already in a project by their subject in
 # git log, which a shallow sync (--depth=1) does not have: here a patch is skipped when its change is already in the files.
 for patch in $(cd device/pc/pc_x86_64/patches && find . -name "*.patch" | sort); do
