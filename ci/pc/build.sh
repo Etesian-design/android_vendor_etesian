@@ -37,6 +37,9 @@ repo forall -c "git am --abort 2>/dev/null; git reset -q --hard && git clean -fd
 if [ -z "$PC_QUICK" ]; then
     cp /etesian/manifest/etesian.xml .repo/local_manifests/etesian.xml
     repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync
+else
+    # Back to the manifest's revisions from what is already fetched: the last build's patch commits go.
+    repo sync -l -d -j8
 fi
 # The PC tree'"'"'s patches for projects it does not fork. Its apply.sh finds patches already in a project by their subject in
 # git log, which a shallow sync (--depth=1) does not have: here a patch is skipped when its change is already in the files.
