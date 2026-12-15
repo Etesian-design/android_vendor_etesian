@@ -11,4 +11,8 @@
     <!-- The N9 toolbar lives in the nav bar window but belongs to the app: reparent it onto
          the departing task during the swipe so it moves with the window. -->
     <bool name="config_attachNavBarToAppDuringTransition">true</bool>
+
+    <!-- A plugged-in monitor runs a windowed desktop; the phone's own screen stays a phone
+         (config_canInternalDisplayHostDesktops stays false). -->
+    <bool name="config_isDesktopModeSupported">true</bool>
 </resources>
