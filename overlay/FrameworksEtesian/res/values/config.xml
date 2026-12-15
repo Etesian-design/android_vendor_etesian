@@ -15,4 +15,8 @@
     <!-- A plugged-in monitor runs a windowed desktop; the phone's own screen stays a phone
          (config_canInternalDisplayHostDesktops stays false). -->
     <bool name="config_isDesktopModeSupported">true</bool>
+
+    <!-- Each display keeps its own focus: the phone's touchpad and keyboard don't take it from a window on the
+         monitor, so typed keys and clicks reach it. -->
+    <bool name="config_perDisplayFocusEnabled">true</bool>
 </resources>
