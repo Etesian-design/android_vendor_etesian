@@ -171,7 +171,9 @@ public final class EtesianToolbar {
      * When it isn't, the app should draw its own bar.
      */
     public static boolean isAvailable(Context context) {
-        return Settings.Secure.getInt(context.getContentResolver(), "etesian_bottom_bar", 0) == 1;
+        // A PC always has it: there it is the windows' title bars (the phone's bottom bar setting is off there).
+        return Settings.Secure.getInt(context.getContentResolver(), "etesian_bottom_bar", 0) == 1
+                || context.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PC);
     }
 
     /** The bottom bar, not the side strip (which stays SystemUI's, over every app). */
@@ -430,12 +432,23 @@ public final class EtesianToolbar {
             if (r.centerX() < width / 2) start = Math.max(start, r.right);
             else end = Math.max(end, width - r.left);
         }
+        final boolean narrow = isNarrow(width);
+        if (narrow != mNarrow) { mNarrow = narrow; applyShown(); }
         final int key = java.util.Objects.hash(System.identityHashCode(mItems), mBack, mCaption, start, end, width);
         if (key != mHeaderKey || mHeader.getVisibility() != View.VISIBLE) {
             mHeaderKey = key;
-            mHeader.bindHeader(theme(), mBack, mItems, mListener, this::back, mCaption, start, end, title());
+            // A narrow window takes the phone pattern: Back and the actions on the bottom bar, the title bar keeps
+            // the title and the window buttons (the web shell's XWindow, narrowAt 560).
+            mHeader.bindHeader(theme(), mBack && !narrow, narrow ? java.util.Collections.emptyList() : mItems,
+                    mListener, this::back, mCaption, start, end, title(), width);
             mHeader.setVisibility(View.VISIBLE);
         }
+    }
+
+    private boolean mNarrow;
+
+    private boolean isNarrow(int width) {
+        return width < 560 * mActivity.getResources().getDisplayMetrics().density;
     }
 
     /** The window's title: the page's own, else the app's name. */
@@ -449,6 +462,7 @@ public final class EtesianToolbar {
         if (mHeader == null) return;
         decor.removeView(mHeader);
         mHeader = null;
+        mNarrow = false;
         if (mCaption > 0) captionAppearance(false);
         mCaption = 0;
     }
@@ -532,7 +546,7 @@ public final class EtesianToolbar {
     /** Puts the bar where it belongs now (not while it slides). */
     private void applyShown() {
         if (mView == null || mSliding) return;
-        final boolean show = mView.getLayoutParams().height > 0 && mCaption <= 0
+        final boolean show = mView.getLayoutParams().height > 0 && (mCaption <= 0 || mNarrow)
                 && (mShown != null ? mShown : mNavVisible)
                 && !hasOwnBack(mView.getRootView());
         mView.setTranslationY(show ? 0f : mView.getLayoutParams().height);
