@@ -1,5 +1,5 @@
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/viewholder/AppHeaderViewHolder.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/viewholder/AppHeaderViewHolder.kt
-index 747f5f782..2b22b8351 100644
+index 747f5f7..0f0465d 100644
 --- a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/viewholder/AppHeaderViewHolder.kt
 +++ b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/viewholder/AppHeaderViewHolder.kt
 @@ -24,6 +24,7 @@ import android.content.res.Configuration
@@ -32,7 +32,29 @@ index 747f5f782..2b22b8351 100644
              HeaderStyle.Background.Transparent -> {
                  captionView.setBackgroundColor(Color.TRANSPARENT)
              }
-@@ -635,7 +642,7 @@ class AppHeaderViewHolder(
+@@ -618,8 +625,21 @@ class AppHeaderViewHolder(
+                         dimensions.appNameMaxWidth
+                     }
+                 isVisible = shouldAddAppName(header.type)
++                // Etesian: the shell's window titles are light (XWindow's .x-win__title).
++                if (header.type == Header.Type.DEFAULT) {
++                    typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 300, false)
++                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
++                }
+             }
+             appIconImageView.imageAlpha = foregroundAlpha
++            // Etesian: the app's icon is a squircle, as on the dock.
++            if (header.type == Header.Type.DEFAULT) appIconImageView.apply {
++                outlineProvider = object : android.view.ViewOutlineProvider() {
++                    override fun getOutline(view: View, outline: android.graphics.Outline) =
++                        outline.setRoundRect(0, 0, view.width, view.height, view.width * 0.28f)
++                }
++                clipToOutline = true
++            }
+             defaultFocusHighlightEnabled = false
+         }
+         // Minimize button.
+@@ -635,7 +655,7 @@ class AppHeaderViewHolder(
          // Maximize button.
          maximizeButtonView.apply {
              setAnimationTints(
@@ -41,7 +63,7 @@ index 747f5f782..2b22b8351 100644
                  iconForegroundColor = colorStateList,
                  baseForegroundColor = foregroundColor,
                  backgroundDrawable =
-@@ -787,6 +794,25 @@ class AppHeaderViewHolder(
+@@ -787,6 +807,25 @@ class AppHeaderViewHolder(
          inFullImmersiveState: Boolean,
      ): Boolean = inFullImmersiveState || isTaskMaximized
  
@@ -67,7 +89,7 @@ index 747f5f782..2b22b8351 100644
      private fun getHeaderStyle(header: Header): HeaderStyle {
          return HeaderStyle(
              background = getHeaderBackground(header),
-@@ -919,6 +945,8 @@ class AppHeaderViewHolder(
+@@ -919,6 +958,8 @@ class AppHeaderViewHolder(
              data object Transparent : Background()
  
              data class Opaque(@ColorInt val color: Int) : Background()
