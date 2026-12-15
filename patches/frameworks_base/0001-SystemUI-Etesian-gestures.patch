@@ -1264,6 +1264,20 @@ index 000000000000..765252e7dc00
 +        }
 +    }
 +}
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopWallpaperActivity.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopWallpaperActivity.kt
+index 962b05d69da9..d722caa75909 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopWallpaperActivity.kt
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopWallpaperActivity.kt
+@@ -96,6 +96,9 @@ class DesktopWallpaperActivity : FragmentActivity() {
+         // (entering through an empty desk may result in a reversed bug: unfocusable when we wanted
+         // it to be focusable).
+         updateFocusableFlag(focusable = false)
++        // Etesian: a desktop's dock reserves its edge as a navigation bar; no dimmed bar is drawn behind it.
++        window.isNavigationBarContrastEnforced = false
++        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+ 
+         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
+ 
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java b/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java
 new file mode 100644
 index 000000000000..53d83f2f0724
