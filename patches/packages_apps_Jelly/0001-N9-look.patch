@@ -33,7 +33,7 @@ index 0b10e7e..660aad6 100644
      }
  }
 diff --git a/app/src/main/java/org/lineageos/jelly/MainActivity.kt b/app/src/main/java/org/lineageos/jelly/MainActivity.kt
-index ac52c8e..2019f66 100644
+index ac52c8e..3c7af54 100644
 --- a/app/src/main/java/org/lineageos/jelly/MainActivity.kt
 +++ b/app/src/main/java/org/lineageos/jelly/MainActivity.kt
 @@ -30,6 +30,7 @@ import android.os.Handler
@@ -324,7 +324,7 @@ index ac52c8e..2019f66 100644
          setTaskDescription(
              @Suppress("Deprecation")
              TaskDescription(
-@@ -862,11 +1062,26 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
+@@ -862,11 +1062,27 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
          }
      }
  
@@ -332,7 +332,8 @@ index ac52c8e..2019f66 100644
 +     * Etesian: a window on a desktop (etesian-design, The desktop: the Browser): the address field sits at the top
 +     * under the title bar and stays there; reach mode and hiding on scroll are for the phone.
 +     */
-+    private val onDesktop get() = isInMultiWindowMode && !isInPictureInPictureMode
++    private val onDesktop get() = !isInPictureInPictureMode &&
++        (isInMultiWindowMode || (display?.displayId ?: android.view.Display.DEFAULT_DISPLAY) != android.view.Display.DEFAULT_DISPLAY)
 +
 +    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
 +        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
@@ -352,7 +353,7 @@ index ac52c8e..2019f66 100644
          // Now you see it
          constraintLayout.alpha = 1f
      }
-@@ -905,8 +1120,14 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
+@@ -905,8 +1121,14 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
  
      companion object {
          private val TAG = MainActivity::class.java.simpleName
