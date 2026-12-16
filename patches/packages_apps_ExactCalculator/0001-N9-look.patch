@@ -460,10 +460,10 @@ index 6fbc2af..d4507b9 100644
  
  </resources>
 diff --git a/src/com/android/calculator2/Calculator.java b/src/com/android/calculator2/Calculator.java
-index 6551570..7359158 100644
+index 6551570..1a24ad4 100644
 --- a/src/com/android/calculator2/Calculator.java
 +++ b/src/com/android/calculator2/Calculator.java
-@@ -302,6 +302,39 @@ public class Calculator extends AppCompatActivity
+@@ -302,6 +302,77 @@ public class Calculator extends AppCompatActivity
          }
      }
  
@@ -487,6 +487,44 @@ index 6551570..7359158 100644
 +        // Always in place (the row never jumps); dimmed while there is nothing to show.
 +        n9Enable(mN9Full, result);
 +        n9Enable(mN9Fraction, result && mainResult != null && mainResult.exactlyDisplayable());
++        syncN9Toolbar();
++    }
++
++    /**
++     * Etesian: on a desktop the actions are in the window's title bar (the Etesian toolbar draws them there) and the
++     * display's top row loses its buttons; on the phone they stay in the top row and the system toolbar is hidden.
++     */
++    private void syncN9Toolbar() {
++        if (!com.bompotis.etesian.toolbar.EtesianToolbar.isAvailable(this) || mN9Full == null) return;
++        final boolean desktop = isInMultiWindowMode() && !isInPictureInPictureMode();
++        ((View) mN9Full.getParent()).setVisibility(desktop ? View.GONE : View.VISIBLE);
++        final com.bompotis.etesian.toolbar.EtesianToolbar bar = com.bompotis.etesian.toolbar.EtesianToolbar.of(this);
++        if (!desktop) {
++            bar.setHidden(true).setItems(java.util.Collections.emptyList(), id -> { });
++            return;
++        }
++        bar.setHidden(false).setBack(false).setItems(id -> {
++                    switch (id) {
++                        case "full": displayFull(); break;
++                        case "fraction": displayFraction(); break;
++                        case "history": mMainCalculator.transitionToEnd(); break;
++                        case "licenses": startActivity(new Intent(this, Licenses.class)); break;
++                    }
++                },
++                com.bompotis.etesian.toolbar.EtesianToolbar.Item.action("full", R.drawable.n9_ic_full,
++                        getString(R.string.menu_leading)).setEnabled(mN9Full.isEnabled()),
++                com.bompotis.etesian.toolbar.EtesianToolbar.Item.action("fraction", R.drawable.n9_ic_fraction,
++                        getString(R.string.menu_fraction)).setEnabled(mN9Fraction.isEnabled()),
++                com.bompotis.etesian.toolbar.EtesianToolbar.Item.action("history", R.drawable.n9_ic_history,
++                        getString(R.string.menu_history)),
++                com.bompotis.etesian.toolbar.EtesianToolbar.Item.action("licenses", R.drawable.n9_ic_info,
++                        getString(R.string.menu_licenses)));
++    }
++
++    @Override
++    public void onMultiWindowModeChanged(boolean inMultiWindowMode, android.content.res.Configuration newConfig) {
++        super.onMultiWindowModeChanged(inMultiWindowMode, newConfig);
++        syncN9Toolbar();
 +    }
 +
 +    private static void n9Enable(View v, boolean on) {
@@ -503,7 +541,7 @@ index 6551570..7359158 100644
      @Override
      protected void onCreate(Bundle savedInstanceState) {
          super.onCreate(savedInstanceState);
-@@ -312,9 +345,14 @@ public class Calculator extends AppCompatActivity
+@@ -312,9 +383,15 @@ public class Calculator extends AppCompatActivity
  
          // Hide all default options in the ActionBar.
          getSupportActionBar().setDisplayOptions(0);
@@ -516,10 +554,11 @@ index 6551570..7359158 100644
          mMainCalculator = findViewById(R.id.main_calculator);
          mModeView = findViewById(R.id.mode);
 +        setupN9Buttons();
++        syncN9Toolbar();
          mFormulaText = findViewById(R.id.formula);
          mDeleteButton = findViewById(R.id.del);
          mResultText = findViewById(R.id.result);
-@@ -395,6 +433,7 @@ public class Calculator extends AppCompatActivity
+@@ -395,6 +472,7 @@ public class Calculator extends AppCompatActivity
      @Override
      protected void onResume() {
          super.onResume();
@@ -527,7 +566,7 @@ index 6551570..7359158 100644
          // If HistoryFragment is showing, hide the main Calculator elements from accessibility.
          // This is because Talkback does not use visibility as a cue for RelativeLayout elements,
          // and RelativeLayout is the base class of DragLayout.
-@@ -1041,14 +1080,14 @@ public class Calculator extends AppCompatActivity
+@@ -1041,14 +1119,14 @@ public class Calculator extends AppCompatActivity
      @Override
      public boolean onCreateOptionsMenu(Menu menu) {
          super.onCreateOptionsMenu(menu);
@@ -563,5 +602,31 @@ index 00b71b5..970883c 100644
 -        DynamicColors.applyToActivitiesIfAvailable(this);
 +        // N9 look: static light palette, no dynamic colour, ignore system dark mode.
 +        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+     }
+ }
+diff --git a/src/com/android/calculator2/HapticButton.java b/src/com/android/calculator2/HapticButton.java
+index 589a6e5..da01b78 100644
+--- a/src/com/android/calculator2/HapticButton.java
++++ b/src/com/android/calculator2/HapticButton.java
+@@ -47,7 +47,20 @@ public class HapticButton extends MaterialButton {
+     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+         super.onSizeChanged(w, h, oldw, oldh);
+         if (getIcon() == null) {
+-            setTextSize(TypedValue.COMPLEX_UNIT_PX, h * 0.4f);
++            // Etesian: as large as the key's height allows, but on one line: in a narrow window (a desktop's)
++            // DEG, INV, sin and log shrink rather than break.
++            float size = h * 0.4f;
++            final CharSequence text = getText();
++            final float room = (w - getPaddingLeft() - getPaddingRight()) * 0.85f;
++            if (text != null && text.length() > 0 && room > 0) {
++                final android.graphics.Paint p = new android.graphics.Paint(getPaint());
++                p.setTextSize(size);
++                final String shown = isAllCaps() ? text.toString().toUpperCase() : text.toString();
++                final float width = p.measureText(shown);
++                if (width > room) size *= room / width;
++            }
++            setMaxLines(1);
++            setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
+         }
      }
  }
