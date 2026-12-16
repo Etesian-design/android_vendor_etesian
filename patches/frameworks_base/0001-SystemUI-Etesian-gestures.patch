@@ -131,6 +131,27 @@ index 3dde2e46f72b..0bfdbfc55e9a 100644
          return mContext.getResources().getString(R.string.config_dozeComponent);
      }
  
+diff --git a/core/java/android/hardware/input/KeyGestureEvent.java b/core/java/android/hardware/input/KeyGestureEvent.java
+index 73794b8e0a85..661bca3ec068 100644
+--- a/core/java/android/hardware/input/KeyGestureEvent.java
++++ b/core/java/android/hardware/input/KeyGestureEvent.java
+@@ -145,6 +145,8 @@ public final class KeyGestureEvent {
+     public static final int KEY_GESTURE_TYPE_TOGGLE_TOP_ROW_ACCESSIBILITY_KEY = 88;
+     public static final int KEY_GESTURE_TYPE_CONTEXTUAL_INPUT = 89;
+     public static final int KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR= 90;
++    /** Etesian: Super+Z, the desktop's snap layouts picker (home handles it). @hide */
++    public static final int KEY_GESTURE_TYPE_ETESIAN_SNAP_LAYOUTS = 1001;
+ 
+     public static final int FLAG_CANCELLED = 1 << 0;
+     public static final int FLAG_LONG_PRESS = 1 << 1;
+@@ -249,6 +251,7 @@ public final class KeyGestureEvent {
+             KEY_GESTURE_TYPE_TOGGLE_TOP_ROW_ACCESSIBILITY_KEY,
+             KEY_GESTURE_TYPE_CONTEXTUAL_INPUT,
+             KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
++            KEY_GESTURE_TYPE_ETESIAN_SNAP_LAYOUTS,
+     })
+     @Retention(RetentionPolicy.SOURCE)
+     public @interface KeyGestureType {
 diff --git a/core/java/android/widget/Button.java b/core/java/android/widget/Button.java
 index 2864aaadfd0b..a640214f2b47 100644
 --- a/core/java/android/widget/Button.java
@@ -1404,7 +1425,7 @@ index ae976de7d0bc..4cc60da0bae0 100644
                              transitionSource = DesktopModeTransitionSource.KEYBOARD_SHORTCUT,
                          )
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt
-index 6594790897fa..a92c9468b612 100644
+index 6594790897fa..3b88b555fe16 100644
 --- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt
 +++ b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt
 @@ -3470,6 +3470,24 @@ class DesktopTasksController(
@@ -1432,7 +1453,21 @@ index 6594790897fa..a92c9468b612 100644
      private fun getSnapBounds(displayId: Int, position: SnapPosition): Rect {
          val displayLayout = displayController.getDisplayLayout(displayId) ?: return Rect()
  
-@@ -6894,6 +6912,17 @@ class DesktopTasksController(
+@@ -6158,6 +6176,13 @@ class DesktopTasksController(
+      * @param inputY y coordinate of input. Used for checks about cross display drag.
+      * @param taskBounds bounds of dragged task. Used for checks against status bar height.
+      */
++    /** Etesian: header drags for the desktop's snap zones (IDesktopTaskListener.onTaskDrag). */
++    var etesianDragListener: ((Int, Int, Float, Float, Int, Int) -> Unit)? = null
++
++    fun notifyTaskDrag(displayId: Int, taskId: Int, x: Float, y: Float, metaState: Int, phase: Int) {
++        etesianDragListener?.invoke(displayId, taskId, x, y, metaState, phase)
++    }
++
+     fun onDragPositioningMove(
+         taskInfo: RunningTaskInfo,
+         taskSurface: SurfaceControl,
+@@ -6894,6 +6919,17 @@ class DesktopTasksController(
              }
          }
  
@@ -1450,6 +1485,37 @@ index 6594790897fa..a92c9468b612 100644
          override fun removeDesk(deskId: Int, transitionSource: DesktopModeTransitionSource) {
              executeRemoteCallWithTaskPermission(controller, "removeDesk") { c ->
                  c.removeDesk(
+@@ -7070,10 +7106,14 @@ class DesktopTasksController(
+ 
+         private fun registerListeners(c: DesktopTasksController) {
+             desktopRemoteListener.register(remoteListener)
++            c.etesianDragListener = { d, t, x, y, m, p ->
++                remoteListener.call { l -> l.onTaskDrag(d, t, x, y, m, p) }
++            }
+         }
+ 
+         private fun unregisterListeners(c: DesktopTasksController) {
+             desktopRemoteListener.unregister()
++            c.etesianDragListener = null
+         }
+     }
+ 
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/IDesktopTaskListener.aidl b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/IDesktopTaskListener.aidl
+index 2de99ae92da1..48730cea5d60 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/IDesktopTaskListener.aidl
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/IDesktopTaskListener.aidl
+@@ -74,4 +74,10 @@ oneway interface IDesktopTaskListener {
+ 
+     /** Called when overview is showing and a new task appears in a desk. */
+     void onTaskAppearingInDeskWithOverviewShowing(int taskId, int displayId, int deskId);
++
++    /**
++     * Etesian: a window is being dragged by its header. phase 0 = move, 1 = let go, 2 = cancelled.
++     * The desktop draws its snap zones and layout picker from these.
++     */
++    void onTaskDrag(int displayId, int taskId, float x, float y, int metaState, int phase);
+ }
+\ No newline at end of file
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/api/IDesktopMode.aidl b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/api/IDesktopMode.aidl
 index c65fe8b9b18b..8b68b92e45a2 100644
 --- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/api/IDesktopMode.aidl
@@ -1973,6 +2039,34 @@ index 5db25fdd4026..381d863e2ef7 100644
      private void animateWindows(WindowContainerToken token, SurfaceControl leash, float fromPos,
              float toPos, @OneHandedAnimationController.TransitionDirection int direction,
              int durationMs) {
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeTouchEventListener.java b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeTouchEventListener.java
+index 252ffaaad3e5..e63b870cfee9 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeTouchEventListener.java
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeTouchEventListener.java
+@@ -609,6 +609,11 @@ public class DesktopModeTouchEventListener
+                             viewName, MotionEvent.actionToString(e.getAction()));
+                 }
+ 
++                if (!isPinned(taskInfo) && inDesktopModeDisplay) {
++                    mDesktopTasksController.notifyTaskDrag(e.getDisplayId(), taskInfo.taskId,
++                            e.getRawX(dragPointerIdx), e.getRawY(dragPointerIdx),
++                            e.getMetaState(), 0);
++                }
+                 if (!isPinned(taskInfo)) {
+                     mDesktopTasksController.onDragPositioningMove(
+                             taskInfo,
+@@ -647,6 +652,11 @@ public class DesktopModeTouchEventListener
+                     return false;
+                 }
+ 
++                if (wasDragging) {
++                    mDesktopTasksController.notifyTaskDrag(e.getDisplayId(), taskInfo.taskId,
++                            e.getRawX(dragPointerIdx), e.getRawY(dragPointerIdx), e.getMetaState(),
++                            e.getActionMasked() == MotionEvent.ACTION_UP ? 1 : 2);
++                }
+                 final Rect newTaskBounds = mDragPositioningCallback.onDragPositioningEnd(
+                         e.getDisplayId(),
+                         e.getRawX(dragPointerIdx), e.getRawY(dragPointerIdx));
 diff --git a/media/java/android/media/MediaActionSound.java b/media/java/android/media/MediaActionSound.java
 index ad1405aa2356..2b467810f614 100644
 --- a/media/java/android/media/MediaActionSound.java
@@ -11821,7 +11915,7 @@ index afc71ab220a0..ea6bc32cc47b 100644
                          mainSliderContainer?.updateMargin(
                              left = getSliderHorizontalMargin() - view.paddingLeft,
 diff --git a/services/core/java/com/android/server/input/InputGestureManager.java b/services/core/java/com/android/server/input/InputGestureManager.java
-index 623990e65471..0ebe4d224150 100644
+index 623990e65471..fbd99d61d5b1 100644
 --- a/services/core/java/com/android/server/input/InputGestureManager.java
 +++ b/services/core/java/com/android/server/input/InputGestureManager.java
 @@ -179,22 +179,54 @@ final class InputGestureManager {
@@ -11842,7 +11936,7 @@ index 623990e65471..0ebe4d224150 100644
 +                        KeyEvent.META_META_ON,
 +                        KeyGestureEvent.KEY_GESTURE_TYPE_SNAP_RIGHT_FREEFORM_WINDOW,
 +                        /* allowCaptureByFocusedWindow = */false
-                 ),
++                ),
 +                createKeyGesture(
 +                        KeyEvent.KEYCODE_DPAD_UP,
 +                        KeyEvent.META_META_ON,
@@ -11854,7 +11948,7 @@ index 623990e65471..0ebe4d224150 100644
 +                        KeyEvent.META_META_ON,
 +                        KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAXIMIZE_FREEFORM_WINDOW,
 +                        /* allowCaptureByFocusedWindow = */false
-+                ),
+                 ),
 +                // Etesian: Super+Ctrl+Left/Right switch workspace; with Shift the focused window goes along
                  createKeyGesture(
                          KeyEvent.KEYCODE_DPAD_LEFT,
@@ -11883,10 +11977,18 @@ index 623990e65471..0ebe4d224150 100644
                          /* allowCaptureByFocusedWindow = */false
                  ),
                  createKeyGesture(
-@@ -290,6 +322,14 @@ final class InputGestureManager {
+@@ -290,6 +322,22 @@ final class InputGestureManager {
                          KeyGestureEvent.KEY_GESTURE_TYPE_MINIMIZE_FREEFORM_WINDOW,
                          /* allowCaptureByFocusedWindow = */false
                  ));
++        // Etesian: Super+Z opens the desktop's snap layouts for the focused window
++        systemShortcuts.add(
++                createKeyGesture(
++                        KeyEvent.KEYCODE_Z,
++                        KeyEvent.META_META_ON,
++                        KeyGestureEvent.KEY_GESTURE_TYPE_ETESIAN_SNAP_LAYOUTS,
++                        /* allowCaptureByFocusedWindow = */false
++                ));
 +        // Etesian: Super+F toggles true full screen for the focused desktop window
 +        systemShortcuts.add(
 +                createKeyGesture(

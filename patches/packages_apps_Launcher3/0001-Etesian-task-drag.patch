@@ -1,0 +1,21 @@
+diff --git a/quickstep/src/com/android/launcher3/statehandlers/DesktopVisibilityController.kt b/quickstep/src/com/android/launcher3/statehandlers/DesktopVisibilityController.kt
+index d1cb893562..57c6e98ccb 100644
+--- a/quickstep/src/com/android/launcher3/statehandlers/DesktopVisibilityController.kt
++++ b/quickstep/src/com/android/launcher3/statehandlers/DesktopVisibilityController.kt
+@@ -468,6 +468,16 @@ constructor(
+                 controller.onTaskAppearingInDeskWithOverviewShowing(taskId, displayId, deskId)
+             }
+         }
++
++        // Etesian: header drags are for Etesian's desktop; Launcher3 has no use for them.
++        override fun onTaskDrag(
++            displayId: Int,
++            taskId: Int,
++            x: Float,
++            y: Float,
++            metaState: Int,
++            phase: Int,
++        ) {}
+     }
+ 
+     /** A listener for when the user enters/exits Desktop Mode. */
