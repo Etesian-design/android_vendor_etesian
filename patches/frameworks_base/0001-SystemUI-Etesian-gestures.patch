@@ -1264,6 +1264,20 @@ index 000000000000..765252e7dc00
 +        }
 +    }
 +}
+diff --git a/libs/WindowManager/Shell/res/values/styles.xml b/libs/WindowManager/Shell/res/values/styles.xml
+index df212d6783fb..88f37f83bd20 100644
+--- a/libs/WindowManager/Shell/res/values/styles.xml
++++ b/libs/WindowManager/Shell/res/values/styles.xml
+@@ -30,6 +30,9 @@
+         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+         <item name="android:windowAnimationStyle">@null</item>
+         <item name="android:windowIsTranslucent">true</item>
++        <!-- Etesian: a desktop's dock reserves its edge as a navigation bar; no dimmed scrim is drawn behind it.
++             Set in the theme: the window reads it from here when its decor is built, after onCreate. -->
++        <item name="android:enforceNavigationBarContrast">false</item>
+     </style>
+ 
+     <style name="PackageUpdateActivityTheme" parent="Theme.Material3.DayNight.NoActionBar">
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt
 index ae976de7d0bc..4b6f4402256c 100644
 --- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt
@@ -1286,20 +1300,6 @@ index ae976de7d0bc..4b6f4402256c 100644
                              userId = desktopUserRepositories.current.userId,
                              transitionSource = DesktopModeTransitionSource.KEYBOARD_SHORTCUT,
                          )
-diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopWallpaperActivity.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopWallpaperActivity.kt
-index 962b05d69da9..d722caa75909 100644
---- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopWallpaperActivity.kt
-+++ b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopWallpaperActivity.kt
-@@ -96,6 +96,9 @@ class DesktopWallpaperActivity : FragmentActivity() {
-         // (entering through an empty desk may result in a reversed bug: unfocusable when we wanted
-         // it to be focusable).
-         updateFocusableFlag(focusable = false)
-+        // Etesian: a desktop's dock reserves its edge as a navigation bar; no dimmed bar is drawn behind it.
-+        window.isNavigationBarContrastEnforced = false
-+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
- 
-         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
- 
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java b/libs/WindowManager/Shell/src/com/android/wm/shell/onehanded/EtesianSingleHand.java
 new file mode 100644
 index 000000000000..53d83f2f0724
