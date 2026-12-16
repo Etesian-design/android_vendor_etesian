@@ -1279,10 +1279,30 @@ index df212d6783fb..88f37f83bd20 100644
  
      <style name="PackageUpdateActivityTheme" parent="Theme.Material3.DayNight.NoActionBar">
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt
-index ae976de7d0bc..4b6f4402256c 100644
+index ae976de7d0bc..1b8f09ae9958 100644
 --- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt
 +++ b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt
-@@ -229,11 +229,16 @@ class DesktopModeKeyGestureHandler(
+@@ -31,6 +31,7 @@ import android.view.accessibility.AccessibilityEvent
+ import android.view.accessibility.AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
+ import android.view.accessibility.AccessibilityManager
+ import android.widget.Toast
++import android.view.KeyEvent
+ import android.window.DesktopExperienceFlags
+ import com.android.internal.protolog.ProtoLog
+ import com.android.wm.shell.R
+@@ -177,6 +178,11 @@ class DesktopModeKeyGestureHandler(
+                         logW("Display %d is not found, task displayId might be stale", displayId)
+                         return
+                     }
++                    // Etesian: Super+Up only maximises, Super+Down only floats a maximised window again
++                    val maximized = isTaskMaximized(taskInfo, displayLayout)
++                    val keys = event.keycodes
++                    if (keys.contains(KeyEvent.KEYCODE_DPAD_UP) && maximized) return
++                    if (keys.contains(KeyEvent.KEYCODE_DPAD_DOWN) && !maximized) return
+                     mainExecutor.execute {
+                         desktopTasksController
+                             .get()
+@@ -229,11 +235,16 @@ class DesktopModeKeyGestureHandler(
              }
              KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN -> {
                  logV("Key gesture TOGGLE_FULLSCREEN is handled")
@@ -11659,10 +11679,43 @@ index afc71ab220a0..ea6bc32cc47b 100644
                          mainSliderContainer?.updateMargin(
                              left = getSliderHorizontalMargin() - view.paddingLeft,
 diff --git a/services/core/java/com/android/server/input/InputGestureManager.java b/services/core/java/com/android/server/input/InputGestureManager.java
-index 623990e65471..feca5b8d43d9 100644
+index 623990e65471..72f62936e3af 100644
 --- a/services/core/java/com/android/server/input/InputGestureManager.java
 +++ b/services/core/java/com/android/server/input/InputGestureManager.java
-@@ -290,6 +290,14 @@ final class InputGestureManager {
+@@ -179,11 +179,30 @@ final class InputGestureManager {
+                         KeyGestureEvent.KEY_GESTURE_TYPE_DESKTOP_MODE,
+                         /* allowCaptureByFocusedWindow = */false
+                 ),
++                // Etesian: Super+arrows place the focused desktop window (Super+Esc stays Back)
+                 createKeyGesture(
+                         KeyEvent.KEYCODE_DPAD_LEFT,
+                         KeyEvent.META_META_ON,
+-                        KeyGestureEvent.KEY_GESTURE_TYPE_BACK,
+-                        /* allowCaptureByFocusedWindow = */true
++                        KeyGestureEvent.KEY_GESTURE_TYPE_SNAP_LEFT_FREEFORM_WINDOW,
++                        /* allowCaptureByFocusedWindow = */false
++                ),
++                createKeyGesture(
++                        KeyEvent.KEYCODE_DPAD_RIGHT,
++                        KeyEvent.META_META_ON,
++                        KeyGestureEvent.KEY_GESTURE_TYPE_SNAP_RIGHT_FREEFORM_WINDOW,
++                        /* allowCaptureByFocusedWindow = */false
++                ),
++                createKeyGesture(
++                        KeyEvent.KEYCODE_DPAD_UP,
++                        KeyEvent.META_META_ON,
++                        KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAXIMIZE_FREEFORM_WINDOW,
++                        /* allowCaptureByFocusedWindow = */false
++                ),
++                createKeyGesture(
++                        KeyEvent.KEYCODE_DPAD_DOWN,
++                        KeyEvent.META_META_ON,
++                        KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAXIMIZE_FREEFORM_WINDOW,
++                        /* allowCaptureByFocusedWindow = */false
+                 ),
+                 createKeyGesture(
+                         KeyEvent.KEYCODE_DPAD_LEFT,
+@@ -290,6 +309,14 @@ final class InputGestureManager {
                          KeyGestureEvent.KEY_GESTURE_TYPE_MINIMIZE_FREEFORM_WINDOW,
                          /* allowCaptureByFocusedWindow = */false
                  ));
