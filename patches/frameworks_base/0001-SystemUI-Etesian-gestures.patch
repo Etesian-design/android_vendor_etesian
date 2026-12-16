@@ -11636,6 +11636,25 @@ index afc71ab220a0..ea6bc32cc47b 100644
                      } else {
                          mainSliderContainer?.updateMargin(
                              left = getSliderHorizontalMargin() - view.paddingLeft,
+diff --git a/services/core/java/com/android/server/input/InputGestureManager.java b/services/core/java/com/android/server/input/InputGestureManager.java
+index 623990e65471..feca5b8d43d9 100644
+--- a/services/core/java/com/android/server/input/InputGestureManager.java
++++ b/services/core/java/com/android/server/input/InputGestureManager.java
+@@ -290,6 +290,14 @@ final class InputGestureManager {
+                         KeyGestureEvent.KEY_GESTURE_TYPE_MINIMIZE_FREEFORM_WINDOW,
+                         /* allowCaptureByFocusedWindow = */false
+                 ));
++        // Etesian: Super+F toggles true full screen for the focused desktop window
++        systemShortcuts.add(
++                createKeyGesture(
++                        KeyEvent.KEYCODE_F,
++                        KeyEvent.META_META_ON,
++                        KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN,
++                        /* allowCaptureByFocusedWindow = */false
++                ));
+         systemShortcuts.add(
+                 createKeyGesture(
+                         KeyEvent.KEYCODE_3,
 diff --git a/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java b/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java
 index c7ba6657a93d..16fb54327a34 100644
 --- a/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java
