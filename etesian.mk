@@ -1,6 +1,7 @@
 # Etesian (Nokia N9) experience on top of LineageOS.
 PRODUCT_PACKAGES += \
-    EtesianLauncher
+    EtesianLauncher \
+    EtesianSettings
 
 # Framework settings: Etesian as the Recents provider.
 PRODUCT_PACKAGES += \
