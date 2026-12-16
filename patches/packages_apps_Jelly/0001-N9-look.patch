@@ -33,7 +33,7 @@ index 0b10e7e..660aad6 100644
      }
  }
 diff --git a/app/src/main/java/org/lineageos/jelly/MainActivity.kt b/app/src/main/java/org/lineageos/jelly/MainActivity.kt
-index ac52c8e..8c9daab 100644
+index ac52c8e..2019f66 100644
 --- a/app/src/main/java/org/lineageos/jelly/MainActivity.kt
 +++ b/app/src/main/java/org/lineageos/jelly/MainActivity.kt
 @@ -30,6 +30,7 @@ import android.os.Handler
@@ -107,7 +107,7 @@ index ac52c8e..8c9daab 100644
          CookieManager.getInstance()
              .setAcceptCookie(!incognito && sharedPreferencesExt.cookiesEnabled)
          if (sharedPreferencesExt.lookLockEnabled) {
-@@ -477,14 +499,177 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
+@@ -477,14 +499,183 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
          if (urlBarLayout.url == null) urlBarLayout.url = webView.url
          webView.parent?.let { ViewGroup::class.cast(it).removeView(webView) }
          constraintLayout.addView(webView)
@@ -190,7 +190,10 @@ index ac52c8e..8c9daab 100644
 +                            getString(R.string.menu_refresh)
 +                        )
 +                    },
-+                    EtesianToolbar.Item.action(
++                    if (onDesktop) EtesianToolbar.Item.action(
++                        TOOLBAR_BOOKMARK, R.drawable.ic_favorite,
++                        getString(R.string.menu_fav_add)
++                    ) else EtesianToolbar.Item.action(
 +                        TOOLBAR_FAVORITES, R.drawable.ic_favorite,
 +                        getString(R.string.menu_favorites)
 +                    ),
@@ -210,6 +213,9 @@ index ac52c8e..8c9daab 100644
 +            TOOLBAR_STOP -> webView.stopLoading()
 +            TOOLBAR_REFRESH -> webView.reload()
 +            TOOLBAR_FAVORITES -> startActivity(Intent(this, FavoriteActivity::class.java))
++            TOOLBAR_BOOKMARK -> webView.url?.takeUnless { StartPageView.isStartUrl(it) }?.let { url ->
++                setAsFavorite(webView.title ?: url, url)
++            }
 +            TOOLBAR_MENU -> {
 +                showBars()
 +                UiUtils.hideKeyboard(window, urlBarLayout)
@@ -225,7 +231,7 @@ index ac52c8e..8c9daab 100644
 +    private fun setupBarsAutoHide() {
 +        webView.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
 +            // At the bottom too (reach mode, Etesian's default): the page then grows downwards, its text stays put.
-+            if (isFullscreenPwa || customView != null ||
++            if (isFullscreenPwa || customView != null || onDesktop ||
 +                urlBarLayout.currentMode != UrlBarLayout.UrlBarMode.URL ||
 +                urlBarLayout.hasFocus()
 +            ) {
@@ -287,7 +293,7 @@ index ac52c8e..8c9daab 100644
      private fun registerShortcuts() {
          shortcutManager.dynamicShortcuts = listOf(
              ShortcutInfo.Builder(this, "new_incognito_tab_shortcut")
-@@ -501,6 +686,7 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
+@@ -501,6 +692,7 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
      }
  
      private fun showSearch() {
@@ -295,7 +301,7 @@ index ac52c8e..8c9daab 100644
          urlBarLayout.currentMode = UrlBarLayout.UrlBarMode.SEARCH
      }
  
-@@ -670,6 +856,9 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
+@@ -670,6 +862,9 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
              urlIcon = it.config?.let { config ->
                  it.copy(config, true)
              }
@@ -305,7 +311,48 @@ index ac52c8e..8c9daab 100644
              updateTaskDescription()
              if (!it.isRecycled) {
                  it.recycle()
-@@ -905,8 +1094,13 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
+@@ -677,7 +872,12 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
+         }
+     }
+ 
++    fun onPageTitle() = updateTaskDescription()
++
+     private fun updateTaskDescription() {
++        // Etesian: a desktop window's title bar shows the page's title (the toolbar reads the activity's title)
++        title = webView.title?.takeUnless { StartPageView.isStartUrl(webView.url) } ?: ""
++        updateEtesianToolbar()
+         setTaskDescription(
+             @Suppress("Deprecation")
+             TaskDescription(
+@@ -862,11 +1062,26 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
+         }
+     }
+ 
++    /**
++     * Etesian: a window on a desktop (etesian-design, The desktop: the Browser): the address field sits at the top
++     * under the title bar and stays there; reach mode and hiding on scroll are for the phone.
++     */
++    private val onDesktop get() = isInMultiWindowMode && !isInPictureInPictureMode
++
++    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
++        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
++        if (::webView.isInitialized) {
++            showBars()
++            setUiMode()
++            updateEtesianToolbar()
++        }
++    }
++
+     private fun setUiMode() {
+         // Now you don't see it
+         constraintLayout.alpha = 0f
+         // Magic happens
+-        changeUiMode(sharedPreferencesExt.reachModeEnabled)
++        changeUiMode(sharedPreferencesExt.reachModeEnabled && !onDesktop)
+         // Now you see it
+         constraintLayout.alpha = 1f
+     }
+@@ -905,8 +1120,14 @@ class MainActivity : WebViewExtActivity(), SharedPreferences.OnSharedPreferenceC
  
      companion object {
          private val TAG = MainActivity::class.java.simpleName
@@ -315,6 +362,7 @@ index ac52c8e..8c9daab 100644
 +        private const val TOOLBAR_STOP = "stop"
 +        private const val TOOLBAR_REFRESH = "refresh"
 +        private const val TOOLBAR_FAVORITES = "favorites"
++        private const val TOOLBAR_BOOKMARK = "bookmark"
 +        private const val TOOLBAR_MENU = "menu"
          private val ALLOWED_FULLSCREEN_PWA_VALUES = arrayOf("fullscreen", "standalone")
      }
@@ -694,6 +742,19 @@ index 7dd6334..d731983 100644
  
          private const val WEB_DEBUGGING_ENABLED_KEY = "key_web_debugging"
          private const val WEB_DEBUGGING_ENABLED_DEFAULT = false
+diff --git a/app/src/main/java/org/lineageos/jelly/webview/ChromeClient.kt b/app/src/main/java/org/lineageos/jelly/webview/ChromeClient.kt
+index 4898ed5..f80d504 100644
+--- a/app/src/main/java/org/lineageos/jelly/webview/ChromeClient.kt
++++ b/app/src/main/java/org/lineageos/jelly/webview/ChromeClient.kt
+@@ -42,6 +42,8 @@ internal class ChromeClient(
+                 activity.updateHistory(title, url = it)
+             }
+         }
++        // Etesian: the desktop title bar follows the page's title
++        (activity as? org.lineageos.jelly.MainActivity)?.onPageTitle()
+     }
+ 
+     override fun onReceivedIcon(view: WebView, icon: Bitmap) {
 diff --git a/app/src/main/res/drawable-xxhdpi/n9_url_field.9.png b/app/src/main/res/drawable-xxhdpi/n9_url_field.9.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..c4b12b7e00e94dc01cdcaa35f558257de2ad616b
