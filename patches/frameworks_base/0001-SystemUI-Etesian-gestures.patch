@@ -1264,6 +1264,28 @@ index 000000000000..765252e7dc00
 +        }
 +    }
 +}
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt
+index ae976de7d0bc..4b6f4402256c 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt
+@@ -229,11 +229,16 @@ class DesktopModeKeyGestureHandler(
+             }
+             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN -> {
+                 logV("Key gesture TOGGLE_FULLSCREEN is handled")
++                // Etesian: the focused desktop window's own display, as maximise does; the
++                // globally focused display can still be the phone while a monitor window has focus
++                val displayId =
++                    getGloballyFocusedDesktopTask()?.displayId
++                        ?: focusTransitionObserver.globallyFocusedDisplayId
+                 mainExecutor.execute {
+                     desktopTasksController
+                         .get()
+                         .toggleFocusedTaskFullscreenState(
+-                            displayId = focusTransitionObserver.globallyFocusedDisplayId,
++                            displayId = displayId,
+                             userId = desktopUserRepositories.current.userId,
+                             transitionSource = DesktopModeTransitionSource.KEYBOARD_SHORTCUT,
+                         )
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopWallpaperActivity.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopWallpaperActivity.kt
 index 962b05d69da9..d722caa75909 100644
 --- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopWallpaperActivity.kt
