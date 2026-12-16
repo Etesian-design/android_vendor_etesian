@@ -1279,7 +1279,7 @@ index df212d6783fb..88f37f83bd20 100644
  
      <style name="PackageUpdateActivityTheme" parent="Theme.Material3.DayNight.NoActionBar">
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt
-index ae976de7d0bc..4f213a3f2ee7 100644
+index ae976de7d0bc..4cc60da0bae0 100644
 --- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt
 +++ b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopModeKeyGestureHandler.kt
 @@ -31,6 +31,7 @@ import android.view.accessibility.AccessibilityEvent
@@ -1336,7 +1336,44 @@ index ae976de7d0bc..4f213a3f2ee7 100644
                  mainExecutor.execute {
                      desktopTasksController
                          .get()
-@@ -177,6 +203,11 @@ class DesktopModeKeyGestureHandler(
+@@ -140,32 +166,16 @@ class DesktopModeKeyGestureHandler(
+             }
+             KeyGestureEvent.KEY_GESTURE_TYPE_SNAP_LEFT_FREEFORM_WINDOW -> {
+                 logV("Key gesture SNAP_LEFT_FREEFORM_WINDOW is handled")
++                // Etesian: straight to the half, whatever draws the window's title bar
+                 getGloballyFocusedDesktopTask()?.let {
+-                    mainExecutor.execute {
+-                        desktopModeWindowDecorViewModel
+-                            .get()
+-                            .onSnapResize(
+-                                it.taskId,
+-                                true,
+-                                DesktopModeEventLogger.Companion.InputMethod.KEYBOARD,
+-                                /* fromMenu= */ false,
+-                            )
+-                    }
++                    mainExecutor.execute { desktopTasksController.get().snapTaskToHalf(it, left = true) }
+                 }
+             }
+             KeyGestureEvent.KEY_GESTURE_TYPE_SNAP_RIGHT_FREEFORM_WINDOW -> {
+                 logV("Key gesture SNAP_RIGHT_FREEFORM_WINDOW is handled")
++                // Etesian: straight to the half, whatever draws the window's title bar
+                 getGloballyFocusedDesktopTask()?.let {
+-                    mainExecutor.execute {
+-                        desktopModeWindowDecorViewModel
+-                            .get()
+-                            .onSnapResize(
+-                                it.taskId,
+-                                false,
+-                                DesktopModeEventLogger.Companion.InputMethod.KEYBOARD,
+-                                /* fromMenu= */ false,
+-                            )
+-                    }
++                    mainExecutor.execute { desktopTasksController.get().snapTaskToHalf(it, left = false) }
+                 }
+             }
+             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAXIMIZE_FREEFORM_WINDOW -> {
+@@ -177,6 +187,11 @@ class DesktopModeKeyGestureHandler(
                          logW("Display %d is not found, task displayId might be stale", displayId)
                          return
                      }
@@ -1348,7 +1385,7 @@ index ae976de7d0bc..4f213a3f2ee7 100644
                      mainExecutor.execute {
                          desktopTasksController
                              .get()
-@@ -229,11 +260,16 @@ class DesktopModeKeyGestureHandler(
+@@ -229,11 +244,16 @@ class DesktopModeKeyGestureHandler(
              }
              KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN -> {
                  logV("Key gesture TOGGLE_FULLSCREEN is handled")
@@ -1367,10 +1404,35 @@ index ae976de7d0bc..4f213a3f2ee7 100644
                              transitionSource = DesktopModeTransitionSource.KEYBOARD_SHORTCUT,
                          )
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt
-index 6594790897fa..36f4f3219773 100644
+index 6594790897fa..a92c9468b612 100644
 --- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt
 +++ b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt
-@@ -6894,6 +6894,17 @@ class DesktopTasksController(
+@@ -3470,6 +3470,24 @@ class DesktopTasksController(
+         }
+     }
+ 
++    /**
++     * Etesian: Super+Left/Right puts the window on that half of its display. Plain bounds, not the shell's tiling,
++     * which needs the shell's own caption: Etesian's apps draw their title bar themselves.
++     */
++    fun snapTaskToHalf(taskInfo: RunningTaskInfo, left: Boolean) {
++        if (!taskInfo.isResizeable) return
++        val bounds = getSnapBounds(taskInfo.displayId, if (left) SnapPosition.LEFT else SnapPosition.RIGHT)
++        if (bounds.isEmpty) return
++        userRepositories.getProfile(taskInfo.userId)
++            .saveBoundsBeforeSnapOrMaximize(taskInfo.taskId, taskInfo.configuration.windowConfiguration.bounds)
++        val wct = WindowContainerTransaction().setBounds(taskInfo.token, bounds)
++        toggleResizeDesktopTaskTransitionHandler.startTransition(
++            wct,
++            taskInfo.configuration.windowConfiguration.bounds,
++            isUserResize = true,
++        )
++    }
++
+     private fun getSnapBounds(displayId: Int, position: SnapPosition): Rect {
+         val displayLayout = displayController.getDisplayLayout(displayId) ?: return Rect()
+ 
+@@ -6894,6 +6912,17 @@ class DesktopTasksController(
              }
          }
  
