@@ -276,6 +276,60 @@ object Link {
                     }
                 }
             }
+            Companion.REST_STREAM -> {
+                val f = Frame.of(m.data.getByteArray(Companion.K_FRAME) ?: return)
+                val id = m.arg1
+                val method = f.str("method").ifEmpty { "GET" }
+                val path = f.str("path")
+                fun to(what: Int, arg2: Int = 0, b: Bundle? = null) = runCatching {
+                    out.send(Message.obtain(null, what, id, arg2).apply { if (b != null) data = b })
+                }
+                if (!allowedStream(method, path)) {
+                    to(Companion.STREAM_END, b = Bundle().apply { putString(Companion.K_ERR, "not allowed on this phone") }); return
+                }
+                val key = out.binder to id
+                val s = Streaming()
+                streaming[key] = s
+                val run = Runnable {
+                    val err = try {
+                        val body = (f.m["body"] as? String)?.toByteArray()
+                        val c = Rest.open(app, method, path, body ?: ByteArray(0))
+                        s.conn = c
+                        c.readTimeout = 180_000
+                        if (body != null) {
+                            c.doOutput = true
+                            c.setRequestProperty("Content-Type", "application/json")
+                            c.setRequestProperty("Accept", "text/event-stream")
+                            c.outputStream.use { it.write(body) }
+                        }
+                        val code = c.responseCode
+                        to(Companion.STREAM_HEAD, code)
+                        ((if (code < 400) c.inputStream else c.errorStream))?.use { input ->
+                            val buf = ByteArray(8192)
+                            while (!s.cancelled) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                to(Companion.STREAM_DATA, b = Bundle().apply { putByteArray(Companion.K_DATA, buf.copyOf(n)) })
+                            }
+                        }
+                        null
+                    } catch (e: Exception) {
+                        if (s.cancelled) null else e.message ?: "Cloud Companion could not be reached"
+                    } finally {
+                        runCatching { s.conn?.disconnect() }
+                        h.post { streaming.remove(key) }
+                    }
+                    if (!s.cancelled) to(Companion.STREAM_END, b = Bundle().apply { putString(Companion.K_ERR, err) })
+                }
+                try { streamPool.execute(run) } catch (e: java.util.concurrent.RejectedExecutionException) {
+                    streaming.remove(key)
+                    to(Companion.STREAM_END, b = Bundle().apply { putString(Companion.K_ERR, "Too many answers at once: try again") })
+                }
+            }
+            Companion.REST_CANCEL -> streaming.remove(out.binder to m.arg1)?.let { s ->
+                s.cancelled = true
+                Thread { runCatching { s.conn?.disconnect() } }.start()
+            }
             Companion.RESULT -> {
                 val id = forwarded.remove(m.arg1) ?: return
                 val r = Frame.of(m.data.getByteArray(Companion.K_FRAME) ?: return)
@@ -289,6 +343,23 @@ object Link {
         if (f.t == "sms" && !Grants.allowed(app, "sms")) Frame(f.m - "messages" - "read") else f
 
     private val restPool = java.util.concurrent.Executors.newFixedThreadPool(2)
+
+    /** A streamed call in flight, so the app can stop it. */
+    private class Streaming { @Volatile var cancelled = false; @Volatile var conn: java.net.HttpURLConnection? = null }
+    private val streaming = HashMap<Pair<android.os.IBinder, Int>, Streaming>()
+    /** Answers that stream (a model thinking for minutes) never hold up the other apps' REST calls. */
+    private val streamPool = java.util.concurrent.ThreadPoolExecutor(0, 4, 30, java.util.concurrent.TimeUnit.SECONDS,
+        java.util.concurrent.SynchronousQueue())
+
+    /**
+     * A streamed call goes out only to Cloud Companion's AI gateway, for Glance's assistant: its model list and its chat
+     * answers (what the user asks, to the models the server's owner connected).
+     */
+    private fun allowedStream(method: String, path: String): Boolean {
+        val p = path.substringBefore('?')
+        if (".." in p || "//" in p) return false
+        return (method == "GET" && p == "/phe/ai/v1/models") || (method == "POST" && p == "/phe/ai/v1/chat/completions")
+    }
 
     /**
      * An app's REST call goes out only for what the user lets this phone sync: Feeds' own paths, while Feeds is on. And

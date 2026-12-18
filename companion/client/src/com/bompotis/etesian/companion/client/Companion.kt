@@ -20,10 +20,17 @@ import java.util.concurrent.atomic.AtomicInteger
  * - [subscribe]: events in a topic (only if the user lets this phone sync it).
  * - [serve]: run a command other devices send (only if the user allows it; the Companion app refuses the rest).
  * - [rest]: a call to Cloud Companion's REST API, signed as this phone (only the paths of what the user lets it sync).
+ * - [stream]: the same, its answer handed over piece by piece as it comes (server-sent events: the AI gateway's answers).
  * Callbacks run on the main thread. Needs the signature permission com.bompotis.etesian.companion.permission.BRIDGE.
  */
 class Companion(private val ctx: Context) {
     fun interface Events { fun on(topic: String, kind: String, data: Map<String, Any?>) }
+    /** A streamed REST answer: [head] once with the HTTP status, [data] for each piece, then [end] (an error, or null). */
+    interface Stream {
+        fun head(status: Int)
+        fun data(bytes: ByteArray)
+        fun end(err: String?)
+    }
     fun interface Commands { fun run(from: String, args: Map<String, Any?>, done: (ok: Boolean, err: String?, data: Map<String, Any?>?) -> Unit) }
 
     /** Connected to the server (signed in and online). */
@@ -41,6 +48,7 @@ class Companion(private val ctx: Context) {
     private val events = HashMap<String, MutableList<Events>>()
     private val served = HashMap<String, Commands>()
     private val queue = ArrayList<Message>()
+    private val streams = HashMap<Int, Stream>()
 
     private val inbox = Messenger(Handler(Looper.getMainLooper()) { m ->
         val b = m.data
@@ -55,6 +63,9 @@ class Companion(private val ctx: Context) {
                 if (h == null) result(id, false, "not served here", null)
                 else h.run(f.str("from_name").ifEmpty { f.str("from") }, f.map("args")) { ok, err, data -> result(id, ok, err, data) }
             }
+            STREAM_HEAD -> streams[m.arg1]?.head(m.arg2)
+            STREAM_DATA -> b.getByteArray(K_DATA)?.let { d -> streams[m.arg1]?.data(d) }
+            STREAM_END -> streams.remove(m.arg1)?.end(b.getString(K_ERR))
             STATE -> { connected = m.arg1 == 1; device = b.getString(K_NAME); allowed = b.getStringArrayList(K_ALLOWED)?.toSet() ?: emptySet(); onState?.invoke(connected) }
         }
         true
@@ -71,6 +82,7 @@ class Companion(private val ctx: Context) {
         override fun onServiceDisconnected(n: ComponentName) {
             out = null; connected = false; onState?.invoke(false)
             waiting.values.forEach { it(null, "Cloud Companion stopped") }; waiting.clear()
+            streams.values.forEach { it.end("Cloud Companion stopped") }; streams.clear()
         }
     }
 
@@ -105,6 +117,25 @@ class Companion(private val ctx: Context) {
         })
     }
 
+    /**
+     * A REST call signed as this phone whose answer comes piece by piece (only the AI gateway's paths: /phe/ai/v1/models,
+     * /phe/ai/v1/chat/completions). Returns its id for [cancel]. Callbacks on the main thread.
+     */
+    fun stream(method: String, path: String, body: String?, s: Stream): Int {
+        val id = ids.incrementAndGet()
+        streams[id] = s
+        post(Message.obtain(null, REST_STREAM, id, 0).apply {
+            data = Bundle().apply { putByteArray(K_FRAME, Cbor.encode(mapOf("method" to method, "path" to path, "body" to body))) }
+        })
+        return id
+    }
+
+    /** Stops a [stream]: no more callbacks for it. */
+    fun cancel(id: Int) {
+        if (streams.remove(id) == null) return
+        post(Message.obtain(null, REST_CANCEL, id, 0))
+    }
+
     fun subscribe(topic: String, l: Events) {
         val first = events[topic] == null
         events.getOrPut(topic) { ArrayList() }.add(l)
@@ -131,8 +162,10 @@ class Companion(private val ctx: Context) {
         const val CLIENT_ACTION = "com.bompotis.etesian.companion.CLIENT"
         // client -> service
         const val HELLO = 1; const val REQUEST = 2; const val SUBSCRIBE = 3; const val SERVE = 4; const val RESULT = 5; const val REST = 6
+        const val REST_STREAM = 7; const val REST_CANCEL = 8
         // service -> client
         const val REPLY = 101; const val EVENT = 102; const val CMD = 103; const val STATE = 104
-        const val K_FRAME = "frame"; const val K_NAME = "name"; const val K_ERR = "err"; const val K_ALLOWED = "allowed"
+        const val STREAM_HEAD = 105; const val STREAM_DATA = 106; const val STREAM_END = 107
+        const val K_FRAME = "frame"; const val K_NAME = "name"; const val K_ERR = "err"; const val K_ALLOWED = "allowed"; const val K_DATA = "data"
     }
 }
