@@ -33,7 +33,7 @@
             </intent-filter>
         </activity>
 
-        <!-- {"on": true|false}: the first-boot wizard's choice. -->
+        <!-- The first-boot wizard's and Settings' choices, one extra each (ControlReceiver). -->
         <receiver
             android:name=".ControlReceiver"
             android:exported="true"
@@ -42,6 +42,13 @@
                 <action android:name="com.bompotis.etesian.shield.SET" />
             </intent-filter>
         </receiver>
+
+        <!-- What is chosen now (on, monitor, ask_new, ip_lists, incoming), for the first-boot wizard's summary. -->
+        <provider
+            android:name=".StateProvider"
+            android:authorities="com.bompotis.etesian.shield.state"
+            android:exported="true"
+            android:readPermission="com.bompotis.etesian.shield.permission.CONTROL" />
 
         <receiver android:name=".NewAppReceiver" android:exported="true">
             <intent-filter>
