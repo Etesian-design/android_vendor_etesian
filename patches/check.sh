@@ -43,6 +43,40 @@ for dir in "$HERE"/*/; do
     done
     rm -f "$idx"
 done
+# The PC build (ci/pc/build.sh, ETESIAN_PATCH_VARIANT=pc) patches the PC tree's own forks of some projects: there each of
+# our patches is replaced by its ci/pc/patches copy where one exists, and the PC-only ones follow (as apply.sh does). Those
+# forks are checked here too, or a PC patch can stop applying unseen (2026-12-18: the SetupWizard one had).
+PCFORKS="https://github.com/mateusseiboth"; PCREF=refs/heads/pc
+for vdir in "$HERE"/../ci/pc/patches/*/; do
+    [ -d "$vdir" ] || continue
+    proj=$(basename "$vdir"); path=${proj//_//}
+    repo="$CACHE/pc-$proj.git"
+    git_() { git -C "$repo" "$@"; }
+    [ -d "$repo" ] || git init -q --bare "$repo"
+    stamp="$repo/etesian-fetched"
+    if [ -n "$FORCE" ] || [ -z "$(find "$stamp" -mmin -60 2>/dev/null)" ]; then
+        git_ fetch -q --no-tags --depth=1 --filter=blob:none "$PCFORKS/android_$proj" "+$PCREF:refs/etesian/upstream" \
+            || { echo "can't fetch the PC fork of $path" >&2; failed=1; continue; }
+        touch "$stamp"
+    fi
+    list=()
+    for p in "$HERE/$proj"/*.patch; do
+        [ -f "$p" ] || continue
+        [ -f "$vdir$(basename "$p")" ] && list+=("$vdir$(basename "$p")") || list+=("$p")
+    done
+    for v in "$vdir"*.patch; do [ -f "$HERE/$proj/$(basename "$v")" ] || list+=("$v"); done
+    idx=$(mktemp)
+    GIT_INDEX_FILE=$idx git_ read-tree refs/etesian/upstream
+    for p in "${list[@]}"; do
+        if ! out=$(GIT_INDEX_FILE=$idx git_ apply --cached "$p" 2>&1); then
+            echo "DOES NOT APPLY (PC): ${p#"$HERE"/} on the PC fork of $path" >&2
+            echo "$out" | head -5 >&2
+            failed=1; break
+        fi
+    done
+    rm -f "$idx"
+done
+
 # A new file in a project's source tree that none of its patches carries would be lost by the release (2026-12-07: a
 # regenerated SetupWizard patch dropped its logo and animations; it still applied, but didn't build). Regenerate with
 # patches/regen.sh, which includes new files. Skipped where there is no source tree (CI).
@@ -59,5 +93,5 @@ for dir in "$HERE"/*/; do
              git -C "$tree" diff --name-only --diff-filter=A HEAD 2>/dev/null)
 done
 
-[ $failed = 0 ] && echo "every patch applies to upstream $BRANCH"
+[ $failed = 0 ] && echo "every patch applies to upstream $BRANCH, and the PC ones to the PC forks"
 exit $failed
