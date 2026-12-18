@@ -11,10 +11,10 @@ index d3bb8ca..1ff27ea 100644
  
      libs: ["telephony-common"],
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 17eff86..496441d 100644
+index 17eff86..6fb2b7d 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -13,9 +13,16 @@
+@@ -13,9 +13,15 @@
      <uses-permission android:name="org.lineageos.pcinstaller.permission.MANAGE_ADDONS" />
      <uses-permission android:name="android.permission.SET_KEYBOARD_LAYOUT" />
      <uses-permission android:name="android.permission.CHANGE_CONFIGURATION" />
@@ -22,7 +22,6 @@ index 17eff86..496441d 100644
 +    <uses-permission android:name="com.bompotis.etesian.shield.permission.CONTROL" />
 +    <!-- Etesian: the weather place the launcher has (its Weather location page and the place read back), Glance's AI page -->
 +    <uses-permission android:name="com.bompotis.etesian.launcher.permission.WEATHER_PLACE" />
-+    <uses-permission android:name="com.bompotis.etesian.glance.permission.READ" />
      <uses-permission android:name="android.permission.STATUS_BAR" />
      <uses-permission android:name="android.permission.WRITE_SETTINGS" />
      <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
@@ -31,7 +30,7 @@ index 17eff86..496441d 100644
      <uses-permission android:name="android.permission.SET_TIME_ZONE" />
      <uses-permission android:name="android.permission.SET_TIME" />
      <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-@@ -271,6 +278,32 @@
+@@ -271,6 +277,33 @@
              </intent-filter>
          </activity>
  
@@ -56,7 +55,8 @@ index 17eff86..496441d 100644
 +            android:exported="true"
 +            android:windowSoftInputMode="stateAlwaysHidden">
 +            <intent-filter>
-+                <action android:name="org.lineageos.setupwizard.ETESIAN_SUMMARY" />
++                <action android:name="org.lineageos.setupwizard.LINEAGE_SETUP_COMPLETE" />
++                <action android:name="org.lineageos.setupwizard.SETUP_FINISHED" />
 +                <category android:name="android.intent.category.DEFAULT" />
 +            </intent-filter>
 +        </activity>
@@ -64,24 +64,35 @@ index 17eff86..496441d 100644
          <activity
              android:name=".settings.NavigationSettingsActivity"
              android:label="@string/activity_label_empty"
-@@ -350,6 +383,17 @@
+@@ -336,19 +369,17 @@
              </intent-filter>
          </activity>
  
+-        <activity
+-            android:name=".FinishActivity"
+-            android:label="@string/activity_label_empty"
+-            android:configChanges="mcc|mnc"
+-            android:immersive="true"
+-            android:exported="true"
+-            android:windowSoftInputMode="stateAlwaysHidden">
++
 +        <!-- Etesian: its colours and font before setup shows (EtesianLook) -->
 +        <receiver
 +            android:name=".EtesianLook$BootReceiver"
 +            android:directBootAware="true"
 +            android:exported="false">
-+            <intent-filter>
+             <intent-filter>
+-                <action android:name="org.lineageos.setupwizard.LINEAGE_SETUP_COMPLETE" />
+-                <action android:name="org.lineageos.setupwizard.SETUP_FINISHED" />
+-                <category android:name="android.intent.category.DEFAULT" />
 +                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
 +                <action android:name="android.intent.action.BOOT_COMPLETED" />
-+            </intent-filter>
+             </intent-filter>
+-        </activity>
 +        </receiver>
-+
+ 
          <receiver
              android:name=".receiver.PartnerReceiver"
-             android:exported="true">
 diff --git a/app/src/main/java/org/lineageos/setupwizard/EtesianLook.kt b/app/src/main/java/org/lineageos/setupwizard/EtesianLook.kt
 new file mode 100644
 index 0000000..e5aa5af
@@ -134,6 +145,452 @@ index 0000000..e5aa5af
 +        override fun onReceive(ctx: Context, intent: Intent) = applyFirstBoot(ctx)
 +    }
 +}
+diff --git a/app/src/main/java/org/lineageos/setupwizard/FinishActivity.kt b/app/src/main/java/org/lineageos/setupwizard/FinishActivity.kt
+deleted file mode 100644
+index 0b721aa..0000000
+--- a/app/src/main/java/org/lineageos/setupwizard/FinishActivity.kt
++++ /dev/null
+@@ -1,440 +0,0 @@
+-/*
+- * SPDX-FileCopyrightText: 2016 The CyanogenMod Project
+- * SPDX-FileCopyrightText: The LineageOS Project
+- * SPDX-License-Identifier: Apache-2.0
+- */
+-
+-package org.lineageos.setupwizard
+-
+-import android.animation.Animator
+-import android.animation.AnimatorListenerAdapter
+-import android.animation.ValueAnimator
+-import android.content.pm.ActivityInfo
+-import android.content.res.Resources
+-import android.graphics.BlendMode
+-import android.graphics.Paint
+-import android.os.Bundle
+-import android.os.Handler
+-import android.os.Looper
+-import android.util.Log
+-import android.util.TypedValue
+-import android.view.KeyEvent
+-import android.view.MotionEvent
+-import android.view.VelocityTracker
+-import android.view.View
+-import android.view.ViewGroup.MarginLayoutParams
+-import android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL_OVERLAY
+-import android.view.animation.AccelerateDecelerateInterpolator
+-import android.widget.ImageView
+-import android.widget.TextView
+-import androidx.annotation.DimenRes
+-import androidx.core.content.res.ResourcesCompat
+-import androidx.core.view.ViewCompat
+-import androidx.core.view.WindowInsetsCompat
+-import com.google.android.setupcompat.util.SystemBarHelper
+-import kotlin.math.min
+-import org.lineageos.setupwizard.base.BaseSetupWizardActivity
+-import org.lineageos.setupwizard.util.SetupWizardUtils
+-import org.lineageos.setupwizard.widget.RevealHoleView
+-
+-class FinishActivity : BaseSetupWizardActivity() {
+-
+-    private val handler = Handler(Looper.getMainLooper())
+-
+-    private lateinit var rootView: View
+-    private lateinit var swipeHint: View
+-    private lateinit var swipeHintIcon: ImageView
+-    private lateinit var swipeHintText: TextView
+-    private lateinit var background: RevealHoleView
+-    private lateinit var brandLogo: ImageView
+-
+-    private var velocityTracker: VelocityTracker? = null
+-    private var dragStartY = 0f
+-    private var dragging = false
+-    private var revealProgress = 0f
+-    private var logoPunched = false
+-
+-    private var edgeToEdgeWallpaperBackgroundTheme: Resources.Theme? = null
+-    private val revealWallpaper by lazy { !SetupWizardUtils.hasLeanback(this) }
+-
+-    private val logoStartScale by lazy {
+-        ResourcesCompat.getFloat(resources, R.dimen.finish_logo_scale)
+-    }
+-
+-    private enum class FinishState {
+-        NONE,
+-        ANIMATING,
+-        FINISHED,
+-    }
+-
+-    override fun onCreate(savedInstanceState: Bundle?) {
+-        super.onCreate(savedInstanceState)
+-
+-        Log.i(TAG, "onCreate: finishState=$finishState")
+-
+-        overrideActivityTransition(
+-            OVERRIDE_TRANSITION_CLOSE,
+-            R.anim.translucent_enter,
+-            R.anim.translucent_exit,
+-        )
+-        if (LOGV) {
+-            logActivityState("onCreate savedInstanceState=$savedInstanceState")
+-        }
+-        // Edge-to-edge
+-        val window = window
+-        window.setDecorFitsSystemWindows(false)
+-
+-        window.isNavigationBarContrastEnforced = false
+-        window.isStatusBarContrastEnforced = false
+-
+-        rootView = findViewById(R.id.root)
+-        swipeHint = findViewById(R.id.swipe_hint)
+-        swipeHintIcon = findViewById(R.id.swipe_hint_icon)
+-        swipeHintText = findViewById(R.id.swipe_hint_text)
+-        background = findViewById(R.id.background)
+-        brandLogo = findViewById(R.id.brand_logo)
+-
+-        rootView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+-
+-        brandLogo.scaleX = logoStartScale
+-        brandLogo.scaleY = logoStartScale
+-
+-        applyHomeAffordance()
+-
+-        // Ensure the main layout (not including the background view) does not get obscured by bars.
+-        ViewCompat.setOnApplyWindowInsetsListener(rootView) { _, windowInsets ->
+-            val linearLayout = findViewById<View>(R.id.linear_layout)
+-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+-            val params = linearLayout.layoutParams as MarginLayoutParams
+-            params.leftMargin = insets.left
+-            params.topMargin = insets.top
+-            params.rightMargin = insets.right
+-            params.bottomMargin = insets.bottom
+-            linearLayout.layoutParams = params
+-            WindowInsetsCompat.CONSUMED
+-        }
+-
+-        if (savedInstanceState == null && finishState == FinishState.NONE) {
+-            playEntranceAnimation()
+-        }
+-
+-        if (finishState == FinishState.FINISHED) {
+-            Log.e(TAG, "Should not start again when finished!")
+-            finish()
+-        }
+-    }
+-
+-    private fun applyHomeAffordance() {
+-        if (usesGestureNavigation()) {
+-            return
+-        }
+-        val hintResId =
+-            if (SetupWizardUtils.hasLeanback(this)) {
+-                R.string.press_center_to_go_home
+-            } else {
+-                R.string.tap_home_to_go_home
+-            }
+-        swipeHintIcon.setImageResource(R.drawable.ic_nav_home)
+-        swipeHintText.setText(hintResId)
+-
+-        swipeHintIcon.contentDescription = getText(hintResId)
+-        borderlessRippleResId()?.let { swipeHintIcon.setBackgroundResource(it) }
+-        swipeHintIcon.setOnClickListener {
+-            if (finishState != FinishState.NONE) {
+-                return@setOnClickListener
+-            }
+-            punchLogoOutOfBackground()
+-            commitReveal()
+-        }
+-    }
+-
+-    private fun borderlessRippleResId(): Int? {
+-        val value = TypedValue()
+-        val resolved =
+-            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, value, true)
+-        return value.resourceId.takeIf { resolved && it != 0 }
+-    }
+-
+-    private fun usesGestureNavigation(): Boolean {
+-        if (SetupWizardUtils.hasLeanback(this)) {
+-            return false
+-        }
+-        val selected = SetupWizardApp.settingsBundle.getString(NAVIGATION_OPTION_KEY) ?: return true
+-        return selected == NAV_BAR_MODE_GESTURAL_OVERLAY
+-    }
+-
+-    override fun onDestroy() {
+-        super.onDestroy()
+-        velocityTracker?.recycle()
+-        velocityTracker = null
+-    }
+-
+-    private fun playEntranceAnimation() {
+-        val offset = rise(R.dimen.swipe_hint_icon_rise)
+-        listOf(swipeHintIcon, swipeHintText).forEachIndexed { index, view ->
+-            view.alpha = 0f
+-            view.translationY = offset
+-            view
+-                .animate()
+-                .alpha(1f)
+-                .translationY(0f)
+-                .setStartDelay(ENTRANCE_HINT_DELAY_MS + index * ENTRANCE_STAGGER_MS)
+-                .setDuration(ENTRANCE_DURATION_MS)
+-        }
+-
+-        brandLogo.alpha = 0f
+-        brandLogo
+-            .animate()
+-            .alpha(1f)
+-            .setStartDelay(ENTRANCE_LOGO_DELAY_MS)
+-            .setDuration(ENTRANCE_LOGO_DURATION_MS)
+-    }
+-
+-    private fun endEntranceAnimation() {
+-        listOf(swipeHintIcon, swipeHintText, brandLogo).forEach {
+-            it.animate().cancel()
+-            it.alpha = 1f
+-            it.translationY = 0f
+-        }
+-    }
+-
+-    private fun punchLogoOutOfBackground() {
+-        if (logoPunched || !revealWallpaper) {
+-            return
+-        }
+-        brandLogo.setLayerType(
+-            View.LAYER_TYPE_HARDWARE,
+-            Paint().apply { blendMode = BlendMode.DST_OUT },
+-        )
+-        logoPunched = true
+-    }
+-
+-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+-        if (finishState != FinishState.NONE || event.repeatCount != 0) {
+-            return super.onKeyDown(keyCode, event)
+-        }
+-        if (keyCode !in COMMIT_KEY_CODES) {
+-            return super.onKeyDown(keyCode, event)
+-        }
+-        punchLogoOutOfBackground()
+-        commitReveal()
+-        return true
+-    }
+-
+-    override fun onTouchEvent(event: MotionEvent): Boolean {
+-        if (finishState != FinishState.NONE) {
+-            return super.onTouchEvent(event)
+-        }
+-        when (event.actionMasked) {
+-            MotionEvent.ACTION_DOWN -> {
+-                endEntranceAnimation()
+-                punchLogoOutOfBackground()
+-                dragStartY = event.y
+-                dragging = true
+-                velocityTracker = VelocityTracker.obtain()
+-                velocityTracker?.addMovement(event)
+-                return true
+-            }
+-            MotionEvent.ACTION_MOVE -> {
+-                if (!dragging) return super.onTouchEvent(event)
+-                velocityTracker?.addMovement(event)
+-                val dragged = (dragStartY - event.y).coerceAtLeast(0f)
+-                applyRevealProgress((dragged / swipeDistance()).coerceIn(0f, 1f))
+-                return true
+-            }
+-            MotionEvent.ACTION_UP,
+-            MotionEvent.ACTION_CANCEL -> {
+-                if (!dragging) return super.onTouchEvent(event)
+-                dragging = false
+-                val tracker = velocityTracker
+-                tracker?.addMovement(event)
+-                tracker?.computeCurrentVelocity(1000)
+-                val flungUp = -(tracker?.yVelocity ?: 0f) > SWIPE_MIN_VELOCITY
+-                tracker?.recycle()
+-                velocityTracker = null
+-                if (revealProgress >= COMMIT_FRACTION || flungUp) {
+-                    commitReveal()
+-                } else {
+-                    springBack()
+-                }
+-                return true
+-            }
+-        }
+-        return super.onTouchEvent(event)
+-    }
+-
+-    private fun swipeDistance() = rootView.height / 3f
+-
+-    private fun updateLogoPivot() {
+-        val drawable = brandLogo.drawable ?: return
+-
+-        val availableWidth = brandLogo.width - brandLogo.paddingLeft - brandLogo.paddingRight
+-        val availableHeight = brandLogo.height - brandLogo.paddingTop - brandLogo.paddingBottom
+-        if (availableWidth <= 0 || availableHeight <= 0) {
+-            return
+-        }
+-
+-        val scale =
+-            min(
+-                availableWidth / drawable.intrinsicWidth.toFloat(),
+-                availableHeight / drawable.intrinsicHeight.toFloat(),
+-            )
+-        val width = drawable.intrinsicWidth * scale
+-        val height = drawable.intrinsicHeight * scale
+-        val left = brandLogo.paddingLeft + (availableWidth - width) / 2f
+-        val top = brandLogo.paddingTop + (availableHeight - height) / 2f
+-
+-        brandLogo.pivotX = left + width * MARK_CENTER_X
+-        brandLogo.pivotY = top + height * MARK_CENTER_Y
+-    }
+-
+-    private fun applyRevealProgress(progress: Float) {
+-        revealProgress = progress
+-        updateLogoPivot()
+-        (brandLogo.parent as? View)?.let {
+-            val parentLocation = IntArray(2)
+-            val backgroundLocation = IntArray(2)
+-            it.getLocationOnScreen(parentLocation)
+-            background.getLocationOnScreen(backgroundLocation)
+-            background.holeCenterX =
+-                parentLocation[0] - backgroundLocation[0] + brandLogo.left + brandLogo.pivotX
+-            background.holeCenterY =
+-                parentLocation[1] - backgroundLocation[1] + brandLogo.top + brandLogo.pivotY
+-        }
+-        background.holeRadius = background.fullRadius * REVEAL_OVERSHOOT * progress
+-        brandLogo.apply {
+-            val scale = logoStartScale + (LOGO_END_SCALE - logoStartScale) * progress
+-            scaleX = scale
+-            scaleY = scale
+-        }
+-        val fade = 1f - progress
+-        swipeHintIcon.translationY = -rise(R.dimen.swipe_hint_icon_rise) * progress
+-        swipeHintIcon.alpha = fade
+-        swipeHintText.translationY = -rise(R.dimen.swipe_hint_text_rise) * progress
+-        swipeHintText.alpha = fade
+-    }
+-
+-    private fun rise(@DimenRes dimen: Int) = resources.getDimensionPixelSize(dimen).toFloat()
+-
+-    private fun springBack() {
+-        ValueAnimator.ofFloat(revealProgress, 0f).apply {
+-            duration = SPRING_BACK_DURATION_MS
+-            interpolator = AccelerateDecelerateInterpolator()
+-            addUpdateListener { applyRevealProgress(it.animatedValue as Float) }
+-            start()
+-        }
+-    }
+-
+-    private fun disableNavigation() {
+-        swipeHint.visibility = View.INVISIBLE
+-        SystemBarHelper.setBackButtonVisible(window, false)
+-    }
+-
+-    override fun applyForwardTransition() {
+-        // no-op
+-    }
+-
+-    override val layoutResId = R.layout.finish_activity
+-
+-    override val installFooterBar = false
+-
+-    override fun getTheme(): Resources.Theme {
+-        val theme = super.getTheme()
+-        if (!revealWallpaper) {
+-            return theme
+-        }
+-        return edgeToEdgeWallpaperBackgroundTheme
+-            ?: theme
+-                .apply { applyStyle(R.style.EdgeToEdgeWallpaperBackground, true) }
+-                .also { edgeToEdgeWallpaperBackgroundTheme = it }
+-    }
+-
+-    override fun onNextPressed() {
+-        when (finishState) {
+-            FinishState.NONE -> commitReveal()
+-            else -> Log.e(TAG, "Unexpected state $finishState when navigating next")
+-        }
+-    }
+-
+-    private fun commitReveal() {
+-        endEntranceAnimation()
+-        finishState = FinishState.ANIMATING
+-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED)
+-        disableNavigation()
+-        if (!revealWallpaper) {
+-            fadeOutAndFinish()
+-            return
+-        }
+-        ValueAnimator.ofFloat(revealProgress, 1f).apply {
+-            duration = (ANIM_DURATION_MS * (1f - revealProgress)).toLong().coerceAtLeast(200L)
+-            interpolator = AccelerateDecelerateInterpolator()
+-            addUpdateListener { applyRevealProgress(it.animatedValue as Float) }
+-            addListener(
+-                object : AnimatorListenerAdapter() {
+-                    override fun onAnimationEnd(animation: Animator) {
+-                        rootView.visibility = View.INVISIBLE
+-                        handler.post {
+-                            if (LOGV) {
+-                                Log.v(TAG, "Animation ended")
+-                            }
+-                            finishAfterAnimation()
+-                        }
+-                    }
+-                }
+-            )
+-            start()
+-        }
+-    }
+-
+-    private fun fadeOutAndFinish() {
+-        findViewById<View>(R.id.linear_layout)
+-            .animate()
+-            .alpha(0f)
+-            .setDuration(FADE_OUT_DURATION_MS)
+-            .withEndAction {
+-                rootView.visibility = View.INVISIBLE
+-                handler.post { finishAfterAnimation() }
+-            }
+-    }
+-
+-    private fun finishAfterAnimation() {
+-        SetupWizardUtils.finishSetupWizard(this)
+-        finishState = FinishState.FINISHED
+-    }
+-
+-    companion object {
+-        private const val TAG = "FinishActivity"
+-
+-        private const val MARK_CENTER_X = 256f / 512f
+-        private const val MARK_CENTER_Y = 128f / 260f
+-
+-        private const val ENTRANCE_HINT_DELAY_MS = 150L
+-        private const val ENTRANCE_STAGGER_MS = 80L
+-        private const val ENTRANCE_DURATION_MS = 350L
+-        private const val ENTRANCE_LOGO_DELAY_MS = 400L
+-        private const val ENTRANCE_LOGO_DURATION_MS = 450L
+-
+-        private const val COMMIT_FRACTION = 0.4f
+-        private const val SWIPE_MIN_VELOCITY = 600f
+-
+-        private const val ANIM_DURATION_MS = 900L
+-        private const val SPRING_BACK_DURATION_MS = 200L
+-        private const val FADE_OUT_DURATION_MS = 400L
+-
+-        private val COMMIT_KEY_CODES =
+-            setOf(
+-                KeyEvent.KEYCODE_DPAD_CENTER,
+-                KeyEvent.KEYCODE_ENTER,
+-                KeyEvent.KEYCODE_NUMPAD_ENTER,
+-                KeyEvent.KEYCODE_BUTTON_A,
+-            )
+-
+-        private const val REVEAL_OVERSHOOT = 1.35f
+-
+-        private const val LOGO_END_SCALE = 18f
+-
+-        // Static so a relaunch after the wizard has finished is recognised and dropped rather
+-        // than replaying the reveal; @Volatile because it is written from animation callbacks.
+-        @Volatile private var finishState = FinishState.NONE
+-    }
+-}
 diff --git a/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt b/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
 index 91b1fa0..bd1eae8 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
@@ -147,7 +604,7 @@ index 91b1fa0..bd1eae8 100644
          if (SetupWizardUtils.hasGMS(this)) {
              SetupWizardUtils.disableHome(this)
 diff --git a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
-index 2c4fd10..a78cb0f 100644
+index 2c4fd10..3dc2b61 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
 +++ b/app/src/main/java/org/lineageos/setupwizard/base/BaseSetupWizardActivity.kt
 @@ -13,7 +13,15 @@ import android.os.Bundle
@@ -166,7 +623,22 @@ index 2c4fd10..a78cb0f 100644
  import androidx.activity.OnBackPressedCallback
  import androidx.activity.result.ActivityResult
  import androidx.activity.result.ActivityResultLauncher
-@@ -55,6 +63,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -28,14 +36,10 @@ import com.google.android.setupdesign.GlifLayout
+ import com.google.android.setupdesign.items.RecyclerItemAdapter
+ import com.google.android.setupdesign.transition.TransitionHelper
+ import com.google.android.setupdesign.util.ThemeHelper
+-import org.lineageos.setupwizard.EXTRA_ACTION_ID
+-import org.lineageos.setupwizard.EXTRA_SCRIPT_URI
+ import org.lineageos.setupwizard.EXTRA_USE_EXPRESSIVE_STYLE
+-import org.lineageos.setupwizard.EXTRA_WIZARD_BUNDLE
+ import org.lineageos.setupwizard.LOGV
+ import org.lineageos.setupwizard.R
+ import org.lineageos.setupwizard.util.SetupWizardUtils
+-import org.lineageos.setupwizard.wizardmanager.WizardManager
+ 
+ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+ 
+@@ -55,6 +59,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
          if (installFooterBar && template.hasFooterBar) {
              setupFooterBar()
          }
@@ -174,7 +646,7 @@ index 2c4fd10..a78cb0f 100644
          onBackPressedDispatcher.addCallback(
              this,
              object : OnBackPressedCallback(true) {
-@@ -81,6 +90,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -81,6 +86,7 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
      }
  
      override fun onResume() {
@@ -182,7 +654,28 @@ index 2c4fd10..a78cb0f 100644
          if (LOGV) logActivityState("onResume")
          super.onResume()
      }
-@@ -161,8 +171,78 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -125,18 +131,8 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+         }
+     }
+ 
+-    private fun isLastStep(): Boolean {
+-        val wizardBundle = intent.getBundleExtra(EXTRA_WIZARD_BUNDLE) ?: return false
+-        val scriptUri = wizardBundle.getString(EXTRA_SCRIPT_URI) ?: return false
+-        val actionId = wizardBundle.getString(EXTRA_ACTION_ID) ?: return false
+-
+-        val nextAction =
+-            runCatching { WizardManager.getNextAction(this, scriptUri, actionId, RESULT_OK) }
+-                .onFailure { Log.w(TAG, "No next action found", it) }
+-                .getOrNull() ?: return false
+-
+-        return nextAction.getIntent()?.action == ACTION_SETUP_COMPLETE
+-    }
++    /** Etesian: the summary page ends the wizard; it is started by the script's setup-complete action. */
++    private fun isLastStep(): Boolean = intent?.action == ACTION_SETUP_COMPLETE || intent?.action == ACTION_SETUP_FINISHED
+ 
+     private fun setupFooterBar() {
+         val mixin = glifLayout.getMixin(FooterBarMixin::class.java)
+@@ -161,8 +157,76 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
          }
      }
  
@@ -200,9 +693,7 @@ index 2c4fd10..a78cb0f 100644
 +            .setItems(java.util.Collections.emptyList()) { }
 +        val page = findViewById<View>(R.id.setup_wizard_layout) ?: return
 +        if (SetupWizardUtils.hasLeanback(this)) return
-+        // the finish page has its own swipe, onto the home screen
-+        val finishPage = this is org.lineageos.setupwizard.FinishActivity
-+        if (!finishPage) pager = EtesianSwipePager(
++        pager = EtesianSwipePager(
 +            page,
 +            // a page that offers Skip can always be swiped on (it skips): the SIM page had Next greyed out without a
 +            // SIM and the swipe did nothing (2026-12-08)
@@ -235,7 +726,7 @@ index 2c4fd10..a78cb0f 100644
 +            gravity = Gravity.CENTER
 +            setPadding(0, 0, 0, pad / 2)
 +        }
-+        if (!finishPage) bottom.addView(swipeHint, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
++        bottom.addView(swipeHint, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 +        EtesianSteps.position(this, intent?.action)?.let { (i, n) ->
 +            bottom.addView(EtesianSteps.Dots(this, i, n), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 +        }
@@ -261,7 +752,7 @@ index 2c4fd10..a78cb0f 100644
      }
  
      protected open fun onNextPressed() {
-@@ -250,9 +330,8 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+@@ -250,9 +314,8 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
          if (findViewById<View>(R.id.setup_wizard_layout) == null) {
              return
          }
@@ -273,12 +764,23 @@ index 2c4fd10..a78cb0f 100644
          if (itemEntriesResId != -1) {
              template.setItems(itemEntriesResId)
          }
+@@ -322,8 +385,9 @@ abstract class BaseSetupWizardActivity : AppCompatActivity() {
+     companion object {
+         private const val TAG = "BaseSetupWizardActivity"
+ 
+-        /** The wizard action of the reveal screen, which ends the wizard. */
++        /** The wizard actions of the summary page, which ends the wizard. */
+         private const val ACTION_SETUP_COMPLETE = "org.lineageos.setupwizard.LINEAGE_SETUP_COMPLETE"
++        private const val ACTION_SETUP_FINISHED = "org.lineageos.setupwizard.SETUP_FINISHED"
+         const val DEFAULT_TRANSITION = TransitionHelper.TRANSITION_FADE_THROUGH
+     }
+ }
 diff --git a/app/src/main/java/org/lineageos/setupwizard/base/EtesianSteps.kt b/app/src/main/java/org/lineageos/setupwizard/base/EtesianSteps.kt
 new file mode 100644
-index 0000000..7744c0b
+index 0000000..d5da128
 --- /dev/null
 +++ b/app/src/main/java/org/lineageos/setupwizard/base/EtesianSteps.kt
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,71 @@
 +/*
 + * SPDX-FileCopyrightText: Etesian
 + * SPDX-License-Identifier: Apache-2.0
@@ -316,7 +818,6 @@ index 0000000..7744c0b
 +        listOf("${P}LINEAGE_BIOMETRIC_SETTINGS", "${P}LINEAGE_LOCKSCREEN_SETTINGS"),
 +        listOf("${P}THEME_SETTINGS"),
 +        listOf("${P}NAVIGATION_SETTINGS"),
-+        listOf("${P}ETESIAN_SUMMARY"),
 +        listOf("${P}LINEAGE_SETUP_COMPLETE", "${P}SETUP_FINISHED"),
 +    )
 +
@@ -465,10 +966,10 @@ index 0000000..a74bef4
 +}
 diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/EtesianSummaryActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/EtesianSummaryActivity.kt
 new file mode 100644
-index 0000000..b94b09f
+index 0000000..1e63cd5
 --- /dev/null
 +++ b/app/src/main/java/org/lineageos/setupwizard/settings/EtesianSummaryActivity.kt
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,114 @@
 +/*
 + * SPDX-FileCopyrightText: Etesian
 + * SPDX-License-Identifier: Apache-2.0
@@ -478,7 +979,6 @@ index 0000000..b94b09f
 +
 +import android.content.Intent
 +import android.os.Bundle
-+import com.google.android.setupcompat.util.ResultCodes.RESULT_SKIP
 +import com.google.android.setupdesign.items.Item
 +import org.lineageos.setupwizard.R
 +import org.lineageos.setupwizard.SetupWizardApp
@@ -489,10 +989,14 @@ index 0000000..b94b09f
 +import org.lineageos.setupwizard.settings.LineageSettingsActivity.Companion.KEY_IP
 +import org.lineageos.setupwizard.settings.LineageSettingsActivity.Companion.KEY_NEWAPPS
 +import org.lineageos.setupwizard.settings.LineageSettingsActivity.Companion.SHIELD
++import org.lineageos.setupwizard.util.SetupWizardUtils
 +
 +/**
-+ * Etesian: the last page before the end (owner 2026-12-18). What was chosen, one row each, and a tap opens that thing's
-+ * own settings page, so the wizard's short choices can be made properly there. Rows for apps the phone hasn't are hidden.
++ * Etesian: the wizard's last page (owner 2026-12-18). What was chosen, one row each, and a tap opens that thing's own
++ * settings page, so the wizard's short choices can be made properly there. Rows for apps the phone hasn't are hidden.
++ * It replaces the old reveal page: it is started by the script's setup-complete action, and going on from it finishes
++ * setup exactly as that page did (provisioned, user setup complete, metrics, nav keys, recovery update, navigation
++ * option, home and status bar handed back), and the launcher comes up.
 + */
 +class EtesianSummaryActivity : BaseSetupWizardActivity() {
 +
@@ -508,7 +1012,6 @@ index 0000000..b94b09f
 +            Row(R.id.etesian_sum_ip, KEY_IP, { shieldPage("ip") }, shield),
 +            Row(R.id.etesian_sum_incoming, KEY_INCOMING, { shieldPage("ip") }, shield),
 +            Row(R.id.etesian_sum_weather, null, { EtesianWeatherActivity.placeIntent() }, launcher),
-+            Row(R.id.etesian_sum_ai, null, { aiPage() }, { packageManager.resolveActivity(aiPage(), 0) != null }),
 +        )
 +    }
 +
@@ -522,7 +1025,7 @@ index 0000000..b94b09f
 +            any = any || shown
 +        }
 +        if (!any) {
-+            finishAction(RESULT_SKIP)
++            finishSetup()
 +            return
 +        }
 +        itemAdapter.setOnItemSelectedListener { item ->
@@ -554,12 +1057,22 @@ index 0000000..b94b09f
 +        }
 +    }.getOrNull()
 +
++    override fun onNextPressed() = finishSetup()
++
++    override fun onSkipPressed() = finishSetup()
++
++    private var finished = false
++
++    private fun finishSetup() {
++        if (finished) return
++        finished = true
++        SetupWizardUtils.finishSetupWizard(this)
++    }
++
 +    private fun item(id: Int) = itemAdapter.findItemById(id) as Item
 +
 +    private fun shieldPage(page: String?) = Intent("com.bompotis.etesian.shield.SETTINGS").setPackage(SHIELD)
 +        .apply { if (page != null) putExtra("page", page) }
-+
-+    private fun aiPage() = Intent().setClassName(GLANCE, "$GLANCE.SettingsActivity").putExtra("page", "ai")
 +
 +    override val layoutResId = R.layout.etesian_summary_page
 +
@@ -568,7 +1081,6 @@ index 0000000..b94b09f
 +    override val iconResId = R.drawable.ic_check
 +
 +    private companion object {
-+        const val GLANCE = "com.bompotis.etesian.glance"
 +        val SHIELD_STATE: android.net.Uri = android.net.Uri.parse("content://com.bompotis.etesian.shield.state/choices")
 +    }
 +}
@@ -899,6 +1411,104 @@ index d106643..3fdb839 100644
  
      override val iconResId = R.drawable.ic_navigation
  }
+diff --git a/app/src/main/java/org/lineageos/setupwizard/widget/RevealHoleView.kt b/app/src/main/java/org/lineageos/setupwizard/widget/RevealHoleView.kt
+deleted file mode 100644
+index 1537879..0000000
+--- a/app/src/main/java/org/lineageos/setupwizard/widget/RevealHoleView.kt
++++ /dev/null
+@@ -1,92 +0,0 @@
+-/*
+- * SPDX-FileCopyrightText: The LineageOS Project
+- * SPDX-License-Identifier: Apache-2.0
+- */
+-
+-package org.lineageos.setupwizard.widget
+-
+-import android.content.Context
+-import android.graphics.Canvas
+-import android.graphics.Color
+-import android.graphics.Paint
+-import android.graphics.PorterDuff
+-import android.graphics.PorterDuffXfermode
+-import android.util.AttributeSet
+-import android.view.View
+-import androidx.annotation.ColorInt
+-import kotlin.math.hypot
+-
+-class RevealHoleView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
+-
+-    private val holePaint =
+-        Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) }
+-
+-    var holeCenterX = Float.NaN
+-        set(value) {
+-            if (field != value) {
+-                field = value
+-                invalidate()
+-            }
+-        }
+-
+-    var holeCenterY = Float.NaN
+-        set(value) {
+-            if (field != value) {
+-                field = value
+-                invalidate()
+-            }
+-        }
+-
+-    var holeRadius = 0f
+-        set(value) {
+-            if (field != value) {
+-                field = value
+-                invalidate()
+-            }
+-        }
+-
+-    @ColorInt
+-    var holeBackgroundColor = resolveBackgroundColor(context)
+-        set(value) {
+-            if (field != value) {
+-                field = value
+-                invalidate()
+-            }
+-        }
+-
+-    init {
+-        setLayerType(LAYER_TYPE_HARDWARE, null)
+-    }
+-
+-    private companion object {
+-        fun resolveBackgroundColor(context: Context) =
+-            context.obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground)).use {
+-                it.getColor(0, Color.BLACK)
+-            }
+-    }
+-
+-    private val centerX
+-        get() = if (holeCenterX.isNaN()) width / 2f else holeCenterX
+-
+-    private val centerY
+-        get() = if (holeCenterY.isNaN()) height / 2f else holeCenterY
+-
+-    val fullRadius: Float
+-        get() {
+-            val cx = centerX
+-            val cy = centerY
+-            return maxOf(
+-                hypot(cx, cy),
+-                hypot(width - cx, cy),
+-                hypot(cx, height - cy),
+-                hypot(width - cx, height - cy),
+-            )
+-        }
+-
+-    override fun onDraw(canvas: Canvas) {
+-        canvas.drawColor(holeBackgroundColor)
+-        if (holeRadius > 0f) {
+-            canvas.drawCircle(centerX, centerY, holeRadius, holePaint)
+-        }
+-    }
+-}
 diff --git a/app/src/main/res/anim/etesian_in_from_left.xml b/app/src/main/res/anim/etesian_in_from_left.xml
 new file mode 100644
 index 0000000..92a01d9
@@ -5881,18 +6491,78 @@ index 0000000..a994f5f
 +    android:layout_height="match_parent"
 +    android:entries="@xml/etesian_weather_items" />
 diff --git a/app/src/main/res/layout/finish_activity.xml b/app/src/main/res/layout/finish_activity.xml
-index 648960e..4d7ed01 100644
+deleted file mode 100644
+index 648960e..0000000
 --- a/app/src/main/res/layout/finish_activity.xml
-+++ b/app/src/main/res/layout/finish_activity.xml
-@@ -32,7 +32,7 @@
-             android:gravity="center"
-             android:padding="@dimen/content_margin_left"
-             android:scaleType="fitCenter"
++++ /dev/null
+@@ -1,67 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: 2016 The CyanogenMod Project
+-     SPDX-FileCopyrightText: The LineageOS Project
+-     SPDX-License-Identifier: Apache-2.0
+--->
+-<android.widget.FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:id="@+id/root"
+-    android:layout_width="match_parent"
+-    android:layout_height="match_parent"
+-    android:clipChildren="false">
+-
+-    <org.lineageos.setupwizard.widget.RevealHoleView
+-        android:id="@+id/background"
+-        android:layout_width="match_parent"
+-        android:layout_height="match_parent" />
+-
+-    <LinearLayout
+-        android:id="@+id/linear_layout"
+-        style="@style/SudContentFrame"
+-        android:layout_width="match_parent"
+-        android:layout_height="match_parent"
+-        android:clipChildren="false"
+-        android:orientation="vertical">
+-
+-        <ImageView
+-            android:id="@+id/brand_logo"
+-            android:layout_width="match_parent"
+-            android:layout_height="0px"
+-            android:layout_weight="1"
+-            android:adjustViewBounds="true"
+-            android:gravity="center"
+-            android:padding="@dimen/content_margin_left"
+-            android:scaleType="fitCenter"
 -            android:src="@drawable/logo" />
-+            android:src="@drawable/etesian_logo" />
- 
-         <LinearLayout
-             android:id="@+id/swipe_hint"
+-
+-        <LinearLayout
+-            android:id="@+id/swipe_hint"
+-            android:layout_width="match_parent"
+-            android:layout_height="wrap_content"
+-            android:clipChildren="false"
+-            android:clipToPadding="false"
+-            android:gravity="center_horizontal"
+-            android:orientation="vertical"
+-            android:paddingBottom="@dimen/swipe_hint_padding_bottom">
+-
+-            <ImageView
+-                android:id="@+id/swipe_hint_icon"
+-                android:layout_width="@dimen/swipe_hint_icon_size"
+-                android:layout_height="wrap_content"
+-                android:adjustViewBounds="true"
+-                android:contentDescription="@null"
+-                android:src="@drawable/ic_swipe_up" />
+-
+-            <TextView
+-                android:id="@+id/swipe_hint_text"
+-                android:layout_width="wrap_content"
+-                android:layout_height="wrap_content"
+-                android:layout_marginTop="@dimen/swipe_hint_text_margin_top"
+-                android:text="@string/swipe_up_to_go_home"
+-                android:textAppearance="?attr/textAppearanceBodyMedium"
+-                android:textSize="@dimen/swipe_hint_text_size" />
+-        </LinearLayout>
+-
+-    </LinearLayout>
+-
+-</android.widget.FrameLayout>
 diff --git a/app/src/main/res/layout/setup_navigation.xml b/app/src/main/res/layout/setup_navigation.xml
 index 65b148b..25323ab 100644
 --- a/app/src/main/res/layout/setup_navigation.xml
@@ -5948,7 +6618,7 @@ index 0000000..796968f
 +{"v":"5.7.4","fr":60,"ip":0,"op":420,"w":412,"h":412,"nm":"Etesian gestures","ddd":0,"assets":[],"layers":[{"ty":4,"nm":"Finger","ind":6,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":1,"k":[{"t":0,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":40,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":50,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":95,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":105,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":165,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":172,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":180,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":190,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":215,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":222,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":275,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":285,"s":[0]}]},"r":{"a":0,"k":0},"p":{"a":1,"k":[{"t":0,"s":[110,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":50,"s":[110,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":95,"s":[236,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":164,"s":[236,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":165,"s":[160,118,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":214,"s":[160,118,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":215,"s":[206.0,36,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":225,"s":[206.0,36,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":275,"s":[206.0,300,0]}]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"shapes":[{"ty":"gr","it":[{"ty":"el","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[30,30]}},{"ty":"fl","c":{"a":0,"k":[1,1,1,1]},"o":{"a":0,"k":100},"r":1},{"ty":"st","c":{"a":0,"k":[0.55,0.55,0.55,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":2},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]},{"ty":4,"nm":"App","ind":5,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":1,"k":[{"t":0,"s":[100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":225,"s":[100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":275,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":345,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":375,"s":[100]}]},"r":{"a":0,"k":0},"p":{"a":1,"k":[{"t":0,"s":[206.0,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":50,"s":[206.0,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":95,"s":[160,118,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":175,"s":[160,118,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":205,"s":[206.0,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":225,"s":[206.0,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":275,"s":[206.0,326.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":344,"s":[206.0,326.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":345,"s":[206.0,206.0,0]}]},"a":{"a":0,"k":[0,0,0]},"s":{"a":1,"k":[{"t":0,"s":[100,100,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":50,"s":[100,100,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":95,"s":[41.30434782608695,41.30434782608695,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":175,"s":[41.30434782608695,41.30434782608695,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":205,"s":[100,100,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":225,"s":[100,100,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":275,"s":[70,70,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":344,"s":[70,70,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":345,"s":[100,100,100]}]}},"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,-155.0]},"s":{"a":0,"k":[184,44]},"r":{"a":0,"k":0}},{"ty":"fl","c":{"a":0,"k":[0.55,0.78,0.96,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]},{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[184,354]},"r":{"a":0,"k":18}},{"ty":"fl","c":{"a":0,"k":[0.24,0.61,0.91,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]},{"ty":4,"nm":"Card 3","ind":4,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[252,290,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[41.30434782608695,41.30434782608695,100]}},"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[184,354]},"r":{"a":0,"k":26}},{"ty":"fl","c":{"a":0,"k":[0.3,0.3,0.3,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]},{"ty":4,"nm":"Card 2","ind":3,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[160,290,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[41.30434782608695,41.30434782608695,100]}},"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[184,354]},"r":{"a":0,"k":26}},{"ty":"fl","c":{"a":0,"k":[0.3,0.3,0.3,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]},{"ty":4,"nm":"Card 1","ind":2,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[252,118,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[41.30434782608695,41.30434782608695,100]}},"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[184,354]},"r":{"a":0,"k":26}},{"ty":"fl","c":{"a":0,"k":[0.3,0.3,0.3,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]},{"ty":4,"nm":"Device","ind":1,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[206.0,206.0,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[200,370]},"r":{"a":0,"k":26}},{"ty":"st","c":{"a":0,"k":[0.55,0.55,0.55,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":4},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]},{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[184,354]},"r":{"a":0,"k":18}},{"ty":"fl","c":{"a":0,"k":[0.08,0.08,0.08,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]}]}
 \ No newline at end of file
 diff --git a/app/src/main/res/raw/lineage_wizard_script.xml b/app/src/main/res/raw/lineage_wizard_script.xml
-index f2694fa..66b1694 100644
+index f2694fa..cb87f4f 100644
 --- a/app/src/main/res/raw/lineage_wizard_script.xml
 +++ b/app/src/main/res/raw/lineage_wizard_script.xml
 @@ -73,6 +73,11 @@
@@ -5961,18 +6631,6 @@ index f2694fa..66b1694 100644
 +        id="etesian_weather"
 +        wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.ETESIAN_WEATHER;end">
          <result wizard:action="biometric_settings" />
-     </WizardAction>
- 
-@@ -97,6 +102,11 @@
-     <WizardAction
-         id="navigation_settings"
-         wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.NAVIGATION_SETTINGS;end">
-+        <result wizard:action="etesian_summary" />
-+    </WizardAction>
-+    <WizardAction
-+        id="etesian_summary"
-+        wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.ETESIAN_SUMMARY;end">
-         <result wizard:action="finish" />
      </WizardAction>
  
 diff --git a/app/src/main/res/values-af/strings.xml b/app/src/main/res/values-af/strings.xml
@@ -6887,7 +7545,7 @@ index a264d61..3a8db69 100644
 +    <dimen name="etesian_welcome_logo">160dp</dimen>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index ed0a970..a4d6acc 100644
+index ed0a970..2cddfe6 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -6,7 +6,7 @@
@@ -6908,7 +7566,7 @@ index ed0a970..a4d6acc 100644
      <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
      <string name="services_find_privacy_policy">You can read the privacy policy on another device by visiting:</string>
      <string name="services_privacy_policy_uri" translatable="false"><b>https://lineageos.org/legal</b></string>
-@@ -112,7 +112,46 @@
+@@ -112,7 +112,44 @@
      <string name="theme_preview">Theme preview</string>
  
      <!-- Finish Screen -->
@@ -6949,8 +7607,6 @@ index ed0a970..a4d6acc 100644
 +    <string name="etesian_off">Off</string>
 +    <string name="etesian_summary_weather_none">No place chosen</string>
 +    <string name="etesian_summary_weather_here">Where the phone is</string>
-+    <string name="etesian_summary_ai">AI assistants</string>
-+    <string name="etesian_summary_ai_summary">Ask an AI model from the search bar. Not set up: add a service or a model on the phone.</string>
 +    <string name="etesian_swipe_to_continue">Swipe left to continue</string>
 +    <string name="etesian_swipe_to_finish">Swipe left to start using your phone</string>
 +    <string name="etesian_toolbar">Show the toolbar</string>
@@ -6958,10 +7614,10 @@ index ed0a970..a4d6acc 100644
  </resources>
 diff --git a/app/src/main/res/xml/etesian_summary_items.xml b/app/src/main/res/xml/etesian_summary_items.xml
 new file mode 100644
-index 0000000..f67ddf8
+index 0000000..5406e94
 --- /dev/null
 +++ b/app/src/main/res/xml/etesian_summary_items.xml
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,20 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!--
 +     SPDX-FileCopyrightText: Etesian
@@ -6980,11 +7636,6 @@ index 0000000..f67ddf8
 +    <Item android:id="@+id/etesian_sum_incoming" android:title="@string/etesian_incoming_title" />
 +
 +    <Item android:id="@+id/etesian_sum_weather" android:title="@string/etesian_weather" />
-+
-+    <Item
-+        android:id="@+id/etesian_sum_ai"
-+        android:title="@string/etesian_summary_ai"
-+        android:summary="@string/etesian_summary_ai_summary" />
 +
 +</ItemGroup>
 diff --git a/app/src/main/res/xml/etesian_weather_items.xml b/app/src/main/res/xml/etesian_weather_items.xml
