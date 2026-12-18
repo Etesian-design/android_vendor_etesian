@@ -288,6 +288,20 @@ public final class EtesianToolbar {
         return this;
     }
 
+    private View mHeaderView;
+
+    /**
+     * On a desktop, the app's own [view] in the window's title bar where the title is (a search field): it takes the
+     * room between the app chip and the actions, and its presses reach it, not the caption. Null puts the title back.
+     * On the phone (no title bar) it is not shown: the app keeps it in its own layout.
+     */
+    public EtesianToolbar setHeaderView(View view) {
+        mHeaderView = view;
+        mHeaderKey = 0;
+        if (mItems != null) send();
+        return this;
+    }
+
     /** Shows [items] on the toolbar; [listener] receives taps. */
     public EtesianToolbar setItems(List<Item> items, Listener listener) {
         mItems = new ArrayList<>(items);
@@ -434,13 +448,14 @@ public final class EtesianToolbar {
         }
         final boolean narrow = isNarrow(width);
         if (narrow != mNarrow) { mNarrow = narrow; applyShown(); }
-        final int key = java.util.Objects.hash(System.identityHashCode(mItems), mBack, mCaption, start, end, width);
+        final int key = java.util.Objects.hash(System.identityHashCode(mItems), mBack, mCaption, start, end, width,
+                System.identityHashCode(mHeaderView));
         if (key != mHeaderKey || mHeader.getVisibility() != View.VISIBLE) {
             mHeaderKey = key;
             // A narrow window takes the phone pattern: Back and the actions on the bottom bar, the title bar keeps
             // the title and the window buttons (the web shell's XWindow, narrowAt 560).
             mHeader.bindHeader(theme(), mBack && !narrow, narrow ? java.util.Collections.emptyList() : mItems,
-                    mListener, this::back, mCaption, start, end, title(), width);
+                    mListener, this::back, mCaption, start, end, title(), width, mHeaderView);
             mHeader.setVisibility(View.VISIBLE);
         }
     }

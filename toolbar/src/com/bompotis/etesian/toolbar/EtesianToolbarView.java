@@ -152,6 +152,12 @@ final class EtesianToolbarView extends LinearLayout {
      */
     void bindHeader(Theme theme, boolean back, List<EtesianToolbar.Item> items, EtesianToolbar.Listener listener,
             Runnable onBack, int heightPx, int padStart, int padEnd, CharSequence title, int width) {
+        bindHeader(theme, back, items, listener, onBack, heightPx, padStart, padEnd, title, width, null);
+    }
+
+    /** As above, with the app's own [custom] view (a search field) in the title's place; its presses reach it. */
+    void bindHeader(Theme theme, boolean back, List<EtesianToolbar.Item> items, EtesianToolbar.Listener listener,
+            Runnable onBack, int heightPx, int padStart, int padEnd, CharSequence title, int width, View custom) {
         mTheme = theme;
         mHeaderMode = true;
         mButtonSize = Math.max(dp(20), heightPx - dp(8));
@@ -162,6 +168,14 @@ final class EtesianToolbarView extends LinearLayout {
             b.setTag(TAG_HIT);
             addView(b, new LayoutParams(heightPx + dp(4), LayoutParams.MATCH_PARENT));
         }
+        if (custom != null) {
+            if (custom.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) custom.getParent()).removeView(custom);
+            custom.setTag(TAG_HIT);
+            final LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
+            lp.topMargin = dp(4);
+            lp.bottomMargin = dp(4);
+            addView(custom, lp);
+        }
         // The title, in the bar's light type; it gives way to the actions when the window is narrow.
         final TextView name = new TextView(getContext());
         name.setText(title);
@@ -171,7 +185,7 @@ final class EtesianToolbarView extends LinearLayout {
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setGravity(Gravity.CENTER_VERTICAL);
         name.setPadding(dp(8), 0, dp(8), 0);
-        addView(name, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+        if (custom == null) addView(name, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
         // As many actions as fit after the title, from the first; the rest go into ⋯ (as the web shell's XWindow).
         final int cellW = heightPx + dp(8);
         final int room = width - padStart - padEnd - (back ? heightPx + dp(4) : 0) - dp(140) - dp(9);
