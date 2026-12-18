@@ -19,6 +19,8 @@
     <uses-permission android:name="com.bompotis.etesian.companion.permission.BRIDGE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- tells Etesian Shield the network changed (IP protection is lighter on home Wi-Fi) -->
+    <uses-permission android:name="com.bompotis.etesian.shield.permission.CONTROL" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

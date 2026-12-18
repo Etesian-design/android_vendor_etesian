@@ -13,6 +13,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.ServiceConnection
 import android.content.pm.ApplicationInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
@@ -32,6 +35,32 @@ class CompanionApp : Application() {
             override fun onReceive(c: Context, i: Intent) = Clients.bind(c)
         }, IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addAction(Intent.ACTION_PACKAGE_REPLACED); addDataScheme("package") },
             RECEIVER_NOT_EXPORTED)
+        ShieldPing.start(this)
+    }
+}
+
+/**
+ * Tells Etesian Shield when the phone's network changes (Wi-Fi to Wi-Fi, Wi-Fi to mobile): its IP protection can be
+ * lighter on home Wi-Fi. This process always runs; Shield doesn't and can't be woken by network broadcasts. Only on a
+ * change of network or of its kind, not on every capability update: no extra wakeups.
+ */
+object ShieldPing {
+    private var last: String? = null
+
+    fun start(ctx: Context) {
+        val app = ctx.applicationContext
+        val cm = app.getSystemService(ConnectivityManager::class.java)
+        cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(n: Network, caps: NetworkCapabilities) =
+                send(app, "$n " + (if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) "wifi" else "other"))
+            override fun onLost(n: Network) = send(app, "none")
+        }, Handler(Looper.getMainLooper()))
+    }
+
+    private fun send(ctx: Context, key: String) {
+        if (key == last) return
+        last = key
+        ctx.sendBroadcast(Intent("com.bompotis.etesian.shield.NETWORK_CHANGED").setPackage("com.bompotis.etesian.shield"))
     }
 }
 
