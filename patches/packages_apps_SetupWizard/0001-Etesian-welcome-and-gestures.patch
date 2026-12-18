@@ -11,15 +11,18 @@ index 636155a..570a6e5 100644
  
      libs: ["telephony-common"],
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 79f47ed..b1e8171 100644
+index 79f47ed..70290fe 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -10,9 +10,14 @@
+@@ -10,9 +10,17 @@
      android:sharedUserId="android.uid.system">
  
      <uses-permission android:name="android.permission.CHANGE_CONFIGURATION" />
 +    <!-- Etesian Shield: the ad blocking choice (off unless the user turns it on here). -->
 +    <uses-permission android:name="com.bompotis.etesian.shield.permission.CONTROL" />
++    <!-- Etesian: the weather place the launcher has (its Weather location page and the place read back), Glance's AI page -->
++    <uses-permission android:name="com.bompotis.etesian.launcher.permission.WEATHER_PLACE" />
++    <uses-permission android:name="com.bompotis.etesian.glance.permission.READ" />
      <uses-permission android:name="android.permission.STATUS_BAR" />
      <uses-permission android:name="android.permission.WRITE_SETTINGS" />
      <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
@@ -29,7 +32,40 @@ index 79f47ed..b1e8171 100644
      <uses-permission android:name="android.permission.SET_TIME_ZONE" />
      <uses-permission android:name="android.permission.SET_TIME" />
      <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-@@ -316,6 +321,17 @@
+@@ -237,6 +245,32 @@
+             </intent-filter>
+         </activity>
+ 
++        <activity
++            android:name=".settings.EtesianWeatherActivity"
++            android:label="@string/activity_label_empty"
++            android:configChanges="mcc|mnc"
++            android:immersive="true"
++            android:exported="true"
++            android:windowSoftInputMode="stateAlwaysHidden">
++            <intent-filter>
++                <action android:name="org.lineageos.setupwizard.ETESIAN_WEATHER" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++        </activity>
++
++        <activity
++            android:name=".settings.EtesianSummaryActivity"
++            android:label="@string/activity_label_empty"
++            android:configChanges="mcc|mnc"
++            android:immersive="true"
++            android:exported="true"
++            android:windowSoftInputMode="stateAlwaysHidden">
++            <intent-filter>
++                <action android:name="org.lineageos.setupwizard.ETESIAN_SUMMARY" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++        </activity>
++
+         <activity
+             android:name=".settings.NavigationSettingsActivity"
+             android:label="@string/activity_label_empty"
+@@ -316,6 +350,17 @@
              </intent-filter>
          </activity>
  
@@ -240,10 +276,10 @@ index 2c716dc..1714567 100644
          }
 diff --git a/app/src/main/java/org/lineageos/setupwizard/base/EtesianSteps.kt b/app/src/main/java/org/lineageos/setupwizard/base/EtesianSteps.kt
 new file mode 100644
-index 0000000..d1dba44
+index 0000000..7744c0b
 --- /dev/null
 +++ b/app/src/main/java/org/lineageos/setupwizard/base/EtesianSteps.kt
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,72 @@
 +/*
 + * SPDX-FileCopyrightText: Etesian
 + * SPDX-License-Identifier: Apache-2.0
@@ -255,6 +291,7 @@ index 0000000..d1dba44
 +import android.graphics.Canvas
 +import android.graphics.Paint
 +import android.view.View
++import org.lineageos.setupwizard.settings.EtesianWeatherActivity
 +import org.lineageos.setupwizard.settings.LineageSettingsActivity
 +import org.lineageos.setupwizard.util.SetupWizardUtils
 +
@@ -274,11 +311,13 @@ index 0000000..d1dba44
 +        listOf("${P}LINEAGE_RESTORE_BACKUP"),
 +        listOf("${P}LINEAGE_LOCATION_SETTINGS"),
 +        listOf("${P}LINEAGE_RECOVERY_UPDATE").takeIf { SetupWizardUtils.hasRecoveryUpdater(c) },
-+        listOf("${P}LINEAGE_SETTINGS").takeIf { LineageSettingsActivity.isKeyDisablerSupported(c) },
++        listOf("${P}LINEAGE_SETTINGS").takeIf { LineageSettingsActivity.hasShield(c) || LineageSettingsActivity.isKeyDisablerSupported(c) },
++        listOf("${P}ETESIAN_WEATHER").takeIf { EtesianWeatherActivity.hasLauncher(c) },
 +        // fingerprint and screen lock are one step: the phone shows one or the other
 +        listOf("${P}LINEAGE_BIOMETRIC_SETTINGS", "${P}LINEAGE_LOCKSCREEN_SETTINGS"),
 +        listOf("${P}THEME_SETTINGS"),
 +        listOf("${P}NAVIGATION_SETTINGS"),
++        listOf("${P}ETESIAN_SUMMARY"),
 +        listOf("${P}LINEAGE_SETUP_COMPLETE", "${P}SETUP_FINISHED"),
 +    )
 +
@@ -425,8 +464,249 @@ index 0000000..a74bef4
 +        override fun onAnimationEnd(animation: android.animation.Animator) = f()
 +    })
 +}
+diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/EtesianSummaryActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/EtesianSummaryActivity.kt
+new file mode 100644
+index 0000000..b94b09f
+--- /dev/null
++++ b/app/src/main/java/org/lineageos/setupwizard/settings/EtesianSummaryActivity.kt
+@@ -0,0 +1,103 @@
++/*
++ * SPDX-FileCopyrightText: Etesian
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.setupwizard.settings
++
++import android.content.Intent
++import android.os.Bundle
++import com.google.android.setupcompat.util.ResultCodes.RESULT_SKIP
++import com.google.android.setupdesign.items.Item
++import org.lineageos.setupwizard.R
++import org.lineageos.setupwizard.SetupWizardApp
++import org.lineageos.setupwizard.base.BaseSetupWizardActivity
++import org.lineageos.setupwizard.settings.LineageSettingsActivity.Companion.KEY_ADBLOCK
++import org.lineageos.setupwizard.settings.LineageSettingsActivity.Companion.KEY_FIREWALL
++import org.lineageos.setupwizard.settings.LineageSettingsActivity.Companion.KEY_INCOMING
++import org.lineageos.setupwizard.settings.LineageSettingsActivity.Companion.KEY_IP
++import org.lineageos.setupwizard.settings.LineageSettingsActivity.Companion.KEY_NEWAPPS
++import org.lineageos.setupwizard.settings.LineageSettingsActivity.Companion.SHIELD
++
++/**
++ * Etesian: the last page before the end (owner 2026-12-18). What was chosen, one row each, and a tap opens that thing's
++ * own settings page, so the wizard's short choices can be made properly there. Rows for apps the phone hasn't are hidden.
++ */
++class EtesianSummaryActivity : BaseSetupWizardActivity() {
++
++    private class Row(val id: Int, val key: String?, val open: () -> Intent, val available: () -> Boolean)
++
++    private val rows by lazy {
++        val shield = { LineageSettingsActivity.hasShield(this) }
++        val launcher = { EtesianWeatherActivity.hasLauncher(this) }
++        listOf(
++            Row(R.id.etesian_sum_adblock, KEY_ADBLOCK, { shieldPage(null) }, shield),
++            Row(R.id.etesian_sum_firewall, KEY_FIREWALL, { shieldPage("firewall") }, shield),
++            Row(R.id.etesian_sum_newapps, KEY_NEWAPPS, { shieldPage("firewall") }, shield),
++            Row(R.id.etesian_sum_ip, KEY_IP, { shieldPage("ip") }, shield),
++            Row(R.id.etesian_sum_incoming, KEY_INCOMING, { shieldPage("ip") }, shield),
++            Row(R.id.etesian_sum_weather, null, { EtesianWeatherActivity.placeIntent() }, launcher),
++            Row(R.id.etesian_sum_ai, null, { aiPage() }, { packageManager.resolveActivity(aiPage(), 0) != null }),
++        )
++    }
++
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        setDescriptionText(getString(R.string.etesian_summary_description))
++        var any = false
++        for (r in rows) {
++            val shown = r.available()
++            item(r.id).isVisible = shown
++            any = any || shown
++        }
++        if (!any) {
++            finishAction(RESULT_SKIP)
++            return
++        }
++        itemAdapter.setOnItemSelectedListener { item ->
++            rows.firstOrNull { item(it.id) === item }?.let { runCatching { startActivity(it.open()) } }
++        }
++    }
++
++    override fun onResume() {
++        super.onResume()
++        // Shield's own state when it can be read (the user may have changed things in its pages), else the wizard's.
++        val now = shieldState()
++        for (r in rows) {
++            val key = r.key ?: continue
++            val on = now?.get(LineageSettingsActivity.SHIELD_KEYS.getValue(key)) ?: SetupWizardApp.settingsBundle.getBoolean(key, false)
++            item(r.id).summary = getString(if (on) R.string.etesian_on else R.string.etesian_off)
++        }
++        val place = EtesianWeatherActivity.place(this)
++        item(R.id.etesian_sum_weather).summary = when {
++            place == null -> getString(R.string.etesian_summary_weather_none)
++            place.second -> getString(R.string.etesian_summary_weather_here)
++            else -> place.first
++        }
++    }
++
++    /** Shield's choices now, by its control names (on, monitor, ask_new, ip_lists, incoming). */
++    private fun shieldState(): Map<String, Boolean>? = runCatching {
++        contentResolver.query(SHIELD_STATE, null, null, null, null)?.use { c ->
++            if (!c.moveToFirst()) null else (0 until c.columnCount).associate { c.getColumnName(it) to (c.getInt(it) == 1) }
++        }
++    }.getOrNull()
++
++    private fun item(id: Int) = itemAdapter.findItemById(id) as Item
++
++    private fun shieldPage(page: String?) = Intent("com.bompotis.etesian.shield.SETTINGS").setPackage(SHIELD)
++        .apply { if (page != null) putExtra("page", page) }
++
++    private fun aiPage() = Intent().setClassName(GLANCE, "$GLANCE.SettingsActivity").putExtra("page", "ai")
++
++    override val layoutResId = R.layout.etesian_summary_page
++
++    override val titleResId = R.string.etesian_summary
++
++    override val iconResId = R.drawable.ic_check
++
++    private companion object {
++        const val GLANCE = "com.bompotis.etesian.glance"
++        val SHIELD_STATE: android.net.Uri = android.net.Uri.parse("content://com.bompotis.etesian.shield.state/choices")
++    }
++}
+diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/EtesianWeatherActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/EtesianWeatherActivity.kt
+new file mode 100644
+index 0000000..84e439d
+--- /dev/null
++++ b/app/src/main/java/org/lineageos/setupwizard/settings/EtesianWeatherActivity.kt
+@@ -0,0 +1,126 @@
++/*
++ * SPDX-FileCopyrightText: Etesian
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.setupwizard.settings
++
++import android.app.AlertDialog
++import android.content.Context
++import android.content.Intent
++import android.location.Location
++import android.location.LocationManager
++import android.location.LocationRequest
++import android.net.Uri
++import android.os.Bundle
++import android.os.Process
++import com.google.android.setupcompat.util.ResultCodes.RESULT_SKIP
++import com.google.android.setupdesign.items.Item
++import org.lineageos.setupwizard.R
++import org.lineageos.setupwizard.base.BaseSetupWizardActivity
++
++/**
++ * Etesian: the weather's place (owner 2026-12-18). Two ways, both optional: find where the phone is once (the only one that
++ * needs location, asked for only then) or choose a place by name in the launcher's Weather location page, which needs no
++ * location at all. Leaving the page without either is the skip: the weather shows NO DATA until a place is chosen.
++ */
++class EtesianWeatherActivity : BaseSetupWizardActivity() {
++
++    private val hereItem by lazy { itemAdapter.findItemById(R.id.etesian_weather_here_item) as Item }
++    private val placeItem by lazy { itemAdapter.findItemById(R.id.etesian_weather_place_item) as Item }
++
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        if (!hasLauncher(this)) {
++            finishAction(RESULT_SKIP)
++            return
++        }
++        setDescriptionText(getString(R.string.etesian_weather_page_summary))
++        itemAdapter.setOnItemSelectedListener { item ->
++            when (item) {
++                hereItem -> findHere()
++                placeItem -> startActivity(placeIntent())
++            }
++        }
++    }
++
++    override fun onResume() {
++        super.onResume()
++        showPlace()
++    }
++
++    /** The chosen place, read back from the launcher, under the row that set it. */
++    private fun showPlace() {
++        val (name, phone) = place(this) ?: (null to false)
++        hereItem.summary = if (name != null && phone) getString(R.string.etesian_weather_found)
++            else getString(R.string.etesian_weather_here_summary)
++        placeItem.summary = if (name != null && !phone) name else getString(R.string.etesian_weather_place_summary)
++    }
++
++    private fun findHere() {
++        val lm = getSystemService(LocationManager::class.java)
++        if (!lm.isLocationEnabled) {
++            AlertDialog.Builder(this)
++                .setTitle(R.string.etesian_weather_location_off_title)
++                .setMessage(R.string.etesian_weather_location_off)
++                .setPositiveButton(R.string.etesian_weather_turn_on) { _, _ ->
++                    lm.setLocationEnabledForUser(true, Process.myUserHandle())
++                    locate(lm)
++                }
++                .setNeutralButton(R.string.etesian_weather_place_title) { _, _ -> startActivity(placeIntent()) }
++                .setNegativeButton(android.R.string.cancel, null)
++                .show()
++            return
++        }
++        locate(lm)
++    }
++
++    /** One reading, a recent one if there is one, else network first (GPS only where there's nothing else). */
++    private fun locate(lm: LocationManager) {
++        hereItem.summary = getString(R.string.etesian_weather_finding)
++        val app = applicationContext
++        fun give(l: Location?) {
++            if (l != null) app.sendBroadcast(Intent(WEATHER_FIX).setPackage(LAUNCHER)
++                .putExtra("lat", l.latitude).putExtra("lon", l.longitude))
++            if (isDestroyed) return
++            if (l == null) hereItem.summary = getString(R.string.etesian_weather_not_found)
++            else window.decorView.postDelayed({ if (!isDestroyed) showPlace() }, 500)
++        }
++        val recent = lm.allProviders.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
++            .filter { System.currentTimeMillis() - it.time < 10 * 60_000L }.maxByOrNull { it.time }
++        if (recent != null) { give(recent); return }
++        val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
++            .firstOrNull { lm.allProviders.contains(it) && runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
++        if (provider == null) { give(null); return }
++        runCatching {
++            val req = LocationRequest.Builder(0L).setDurationMillis(60_000L).build()
++            lm.getCurrentLocation(provider, req, null, mainExecutor) { l -> give(l) }
++        }.onFailure { give(null) }
++    }
++
++    override val layoutResId = R.layout.etesian_weather_page
++
++    override val titleResId = R.string.etesian_weather
++
++    override val iconResId = R.drawable.ic_location
++
++    companion object {
++        const val LAUNCHER = "com.bompotis.etesian.launcher"
++        private const val WEATHER_FIX = "com.bompotis.etesian.launcher.WEATHER_FIX"
++        private val PLACE_URI: Uri = Uri.parse("content://com.bompotis.etesian.launcher.weather/place")
++
++        fun hasLauncher(c: Context) =
++            c.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).setPackage(LAUNCHER), 0) != null
++
++        /** The launcher's Weather location page: a search by name, no location needed. */
++        fun placeIntent() = Intent("com.bompotis.etesian.launcher.WEATHER_PLACE").setPackage(LAUNCHER)
++
++        /** (the place's name, whether it is the phone's own fix), or null when none is set. */
++        fun place(c: Context): Pair<String, Boolean>? = runCatching {
++            c.contentResolver.query(PLACE_URI, null, null, null, null)?.use { cur ->
++                if (!cur.moveToFirst()) null
++                else cur.getString(cur.getColumnIndexOrThrow("name")) to (cur.getInt(cur.getColumnIndexOrThrow("phone")) == 1)
++            }
++        }.getOrNull()
++    }
++}
 diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
-index 7e68e96..d5b2263 100644
+index 7e68e96..1710a5a 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
 +++ b/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
 @@ -6,6 +6,7 @@
@@ -437,67 +717,57 @@ index 7e68e96..d5b2263 100644
  import android.content.Context
  import android.os.Bundle
  import android.os.UserHandle
-@@ -22,6 +23,10 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -22,6 +23,11 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
  
      private val metricsItem by lazy { toggle(R.id.metrics_item) }
      private val navKeysItem by lazy { toggle(R.id.nav_keys_item) }
 +    private val adblockItem by lazy { toggle(R.id.etesian_adblock_item) }
 +    private val firewallItem by lazy { toggle(R.id.etesian_firewall_item) }
++    private val newAppsItem by lazy { toggle(R.id.etesian_newapps_item) }
 +    private val ipItem by lazy { toggle(R.id.etesian_ip_item) }
-+    private val weatherItem by lazy { toggle(R.id.etesian_weather_item) }
++    private val incomingItem by lazy { toggle(R.id.etesian_incoming_item) }
  
      private var supportsKeyDisabler = false
  
-@@ -29,7 +34,47 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -29,7 +35,27 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
          super.onCreate(savedInstanceState)
  
          val osName = getString(R.string.os_name)
 -        setDescriptionText(buildDescription(osName))
-+        // Etesian: no usage data goes anywhere, so the LineageOS stats switch is gone and stats stay off. The page is left
-+        // with the hardware keys switch; phones without one skip it.
-+        setDescriptionText(getString(R.string.etesian_no_metrics))
++        // Etesian: no usage data goes anywhere, so the LineageOS stats switch is gone and stats stay off.
++        setDescriptionText(getString(R.string.etesian_protection_summary))
 +        metricsItem.isVisible = false
 +        SetupWizardApp.settingsBundle.putBoolean(KEY_SEND_METRICS, false)
-+        // Etesian Shield: ad and tracker blocking is offered here, off unless the user turns it on (owner 2026-12-04).
-+        // The page stays for it even on phones without the hardware keys switch.
-+        val shield = packageManager.resolveActivity(
-+            android.content.Intent("com.bompotis.etesian.shield.SETTINGS").setPackage(SHIELD), 0) != null
-+        adblockItem.isVisible = shield
-+        adblockItem.isChecked = SetupWizardApp.settingsBundle.getBoolean(KEY_ADBLOCK, false)
-+        adblockItem.setOnCheckedChangeListener { isChecked ->
-+            SetupWizardApp.settingsBundle.putBoolean(KEY_ADBLOCK, isChecked)
-+            sendBroadcast(android.content.Intent("com.bompotis.etesian.shield.SET").setPackage(SHIELD).putExtra("on", isChecked))
++        // Etesian Shield (owner 2026-12-18): one switch is one behaviour, said plainly; each is off unless turned on.
++        // Each switch sends Shield only its own choice ([SHIELD_KEYS]); nothing turns another one on.
++        val shield = hasShield(this)
++        for ((item, key) in listOf(adblockItem to KEY_ADBLOCK, firewallItem to KEY_FIREWALL, newAppsItem to KEY_NEWAPPS,
++                ipItem to KEY_IP, incomingItem to KEY_INCOMING)) {
++            item.isVisible = shield
++            item.isChecked = SetupWizardApp.settingsBundle.getBoolean(key, false)
++            item.setOnCheckedChangeListener { isChecked ->
++                SetupWizardApp.settingsBundle.putBoolean(key, isChecked)
++                sendBroadcast(android.content.Intent("com.bompotis.etesian.shield.SET").setPackage(SHIELD)
++                    .putExtra(SHIELD_KEYS.getValue(key), isChecked))
++            }
 +        }
-+        firewallItem.isVisible = shield
-+        firewallItem.isChecked = SetupWizardApp.settingsBundle.getBoolean(KEY_FIREWALL, false)
-+        firewallItem.setOnCheckedChangeListener { isChecked ->
-+            SetupWizardApp.settingsBundle.putBoolean(KEY_FIREWALL, isChecked)
-+            sendBroadcast(android.content.Intent("com.bompotis.etesian.shield.SET").setPackage(SHIELD).putExtra("monitor", isChecked))
-+        }
-+        ipItem.isVisible = shield
-+        ipItem.isChecked = SetupWizardApp.settingsBundle.getBoolean(KEY_IP, false)
-+        ipItem.setOnCheckedChangeListener { isChecked ->
-+            SetupWizardApp.settingsBundle.putBoolean(KEY_IP, isChecked)
-+            sendBroadcast(android.content.Intent("com.bompotis.etesian.shield.SET").setPackage(SHIELD).putExtra("ip", isChecked))
-+        }
-+        // Weather for where the phone is (owner 2026-12-08): off unless chosen, so leaving it is the skip. The place is
-+        // found once here and handed to the launcher, which never reads the location on its own.
-+        val launcher = packageManager.resolveActivity(
-+            android.content.Intent(android.content.Intent.ACTION_MAIN).setPackage(LAUNCHER), 0) != null
-+        weatherItem.isVisible = launcher
-+        weatherItem.isChecked = SetupWizardApp.settingsBundle.getBoolean(KEY_WEATHER, false)
-+        weatherItem.setOnCheckedChangeListener { isChecked ->
-+            SetupWizardApp.settingsBundle.putBoolean(KEY_WEATHER, isChecked)
-+            if (isChecked) locateForWeather()
-+        }
-+        if (!shield && !launcher && !isKeyDisablerSupported(this)) {
++        if (!shield && !isKeyDisablerSupported(this)) {
 +            finishAction(RESULT_SKIP)
 +            return
 +        }
  
          val metricsHelpImproveLineage = getString(R.string.services_help_improve_cm, osName)
          metricsItem.summary =
-@@ -72,8 +117,7 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -53,7 +79,7 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+ 
+     override val layoutResId = R.layout.setup_lineage_settings
+ 
+-    override val titleResId = R.string.setup_services
++    override val titleResId = R.string.etesian_protection
+ 
+     override val iconResId = R.drawable.logo
+ 
+@@ -72,8 +98,7 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
  
      private fun updateMetricsOption() {
          val myPageBundle = SetupWizardApp.settingsBundle
@@ -507,43 +777,24 @@ index 7e68e96..d5b2263 100644
          metricsItem.isChecked = metricsChecked
          myPageBundle.putBoolean(KEY_SEND_METRICS, metricsChecked)
      }
-@@ -99,8 +143,40 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
-         }
+@@ -100,7 +125,21 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
      }
  
-+    /** One reading, network first (GPS only where there's nothing else), handed to the launcher. */
-+    private fun locateForWeather() {
-+        val lm = getSystemService(android.location.LocationManager::class.java)
-+        if (!lm.isLocationEnabled) {
-+            android.widget.Toast.makeText(this, R.string.etesian_weather_no_location, android.widget.Toast.LENGTH_LONG).show()
-+            weatherItem.isChecked = false
-+            SetupWizardApp.settingsBundle.putBoolean(KEY_WEATHER, false)
-+            return
-+        }
-+        val app = applicationContext
-+        fun give(l: android.location.Location) = app.sendBroadcast(
-+            android.content.Intent("com.bompotis.etesian.launcher.WEATHER_FIX").setPackage(LAUNCHER)
-+                .putExtra("lat", l.latitude).putExtra("lon", l.longitude))
-+        val recent = lm.allProviders.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
-+            .filter { System.currentTimeMillis() - it.time < 10 * 60_000L }.maxByOrNull { it.time }
-+        if (recent != null) { give(recent); return }
-+        val provider = listOf(android.location.LocationManager.FUSED_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER,
-+            android.location.LocationManager.GPS_PROVIDER)
-+            .firstOrNull { lm.allProviders.contains(it) && runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) } ?: return
-+        runCatching {
-+            val req = android.location.LocationRequest.Builder(0L).setDurationMillis(60_000L).build()
-+            lm.getCurrentLocation(provider, req, null, app.mainExecutor) { l -> if (l != null) give(l) }
-+        }
-+    }
-+
      companion object {
 -        private fun isKeyDisablerSupported(context: Context): Boolean {
-+        private const val LAUNCHER = "com.bompotis.etesian.launcher"
-+        private const val KEY_WEATHER = "etesian_weather"
-+        private const val SHIELD = "com.bompotis.etesian.shield"
-+        private const val KEY_ADBLOCK = "etesian_adblock"
-+        private const val KEY_FIREWALL = "etesian_firewall"
-+        private const val KEY_IP = "etesian_ip"
++        const val SHIELD = "com.bompotis.etesian.shield"
++        const val KEY_ADBLOCK = "etesian_adblock"
++        const val KEY_FIREWALL = "etesian_firewall"
++        const val KEY_NEWAPPS = "etesian_newapps"
++        const val KEY_IP = "etesian_ip"
++        const val KEY_INCOMING = "etesian_incoming"
++
++        /** The wizard's choice → Shield's ControlReceiver extra, one behaviour each. */
++        val SHIELD_KEYS = mapOf(KEY_ADBLOCK to "on", KEY_FIREWALL to "monitor", KEY_NEWAPPS to "ask_new",
++            KEY_IP to "ip_lists", KEY_INCOMING to "incoming")
++
++        fun hasShield(context: Context) = context.packageManager.resolveActivity(
++            android.content.Intent("com.bompotis.etesian.shield.SETTINGS").setPackage(SHIELD), 0) != null
 +
 +        fun isKeyDisablerSupported(context: Context): Boolean {
              val hardware = LineageHardwareManager.getInstance(context)
@@ -5598,6 +5849,38 @@ W^I61is^h>lfX5GXVa4jUum2yTo|qH>
 literal 0
 HcmV?d00001
 
+diff --git a/app/src/main/res/layout/etesian_summary_page.xml b/app/src/main/res/layout/etesian_summary_page.xml
+new file mode 100644
+index 0000000..e297838
+--- /dev/null
++++ b/app/src/main/res/layout/etesian_summary_page.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Etesian
++     SPDX-License-Identifier: Apache-2.0
++-->
++<com.google.android.setupdesign.GlifRecyclerLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/setup_wizard_layout"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:entries="@xml/etesian_summary_items" />
+diff --git a/app/src/main/res/layout/etesian_weather_page.xml b/app/src/main/res/layout/etesian_weather_page.xml
+new file mode 100644
+index 0000000..a994f5f
+--- /dev/null
++++ b/app/src/main/res/layout/etesian_weather_page.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Etesian
++     SPDX-License-Identifier: Apache-2.0
++-->
++<com.google.android.setupdesign.GlifRecyclerLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/setup_wizard_layout"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:entries="@xml/etesian_weather_items" />
 diff --git a/app/src/main/res/layout/finish_activity.xml b/app/src/main/res/layout/finish_activity.xml
 index 648960e..4d7ed01 100644
 --- a/app/src/main/res/layout/finish_activity.xml
@@ -5665,6 +5948,34 @@ index 0000000..796968f
 @@ -0,0 +1 @@
 +{"v":"5.7.4","fr":60,"ip":0,"op":420,"w":412,"h":412,"nm":"Etesian gestures","ddd":0,"assets":[],"layers":[{"ty":4,"nm":"Finger","ind":6,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":1,"k":[{"t":0,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":40,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":50,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":95,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":105,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":165,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":172,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":180,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":190,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":215,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":222,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":275,"s":[85],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":285,"s":[0]}]},"r":{"a":0,"k":0},"p":{"a":1,"k":[{"t":0,"s":[110,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":50,"s":[110,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":95,"s":[236,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":164,"s":[236,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":165,"s":[160,118,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":214,"s":[160,118,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":215,"s":[206.0,36,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":225,"s":[206.0,36,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":275,"s":[206.0,300,0]}]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"shapes":[{"ty":"gr","it":[{"ty":"el","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[30,30]}},{"ty":"fl","c":{"a":0,"k":[1,1,1,1]},"o":{"a":0,"k":100},"r":1},{"ty":"st","c":{"a":0,"k":[0.55,0.55,0.55,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":2},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]},{"ty":4,"nm":"App","ind":5,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":1,"k":[{"t":0,"s":[100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":225,"s":[100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":275,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":345,"s":[0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":375,"s":[100]}]},"r":{"a":0,"k":0},"p":{"a":1,"k":[{"t":0,"s":[206.0,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":50,"s":[206.0,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":95,"s":[160,118,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":175,"s":[160,118,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":205,"s":[206.0,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":225,"s":[206.0,206.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":275,"s":[206.0,326.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":344,"s":[206.0,326.0,0],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":345,"s":[206.0,206.0,0]}]},"a":{"a":0,"k":[0,0,0]},"s":{"a":1,"k":[{"t":0,"s":[100,100,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":50,"s":[100,100,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":95,"s":[41.30434782608695,41.30434782608695,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":175,"s":[41.30434782608695,41.30434782608695,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":205,"s":[100,100,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":225,"s":[100,100,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":275,"s":[70,70,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":344,"s":[70,70,100],"i":{"x":[0.4],"y":[1]},"o":{"x":[0.6],"y":[0]}},{"t":345,"s":[100,100,100]}]}},"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,-155.0]},"s":{"a":0,"k":[184,44]},"r":{"a":0,"k":0}},{"ty":"fl","c":{"a":0,"k":[0.55,0.78,0.96,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]},{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[184,354]},"r":{"a":0,"k":18}},{"ty":"fl","c":{"a":0,"k":[0.24,0.61,0.91,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]},{"ty":4,"nm":"Card 3","ind":4,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[252,290,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[41.30434782608695,41.30434782608695,100]}},"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[184,354]},"r":{"a":0,"k":26}},{"ty":"fl","c":{"a":0,"k":[0.3,0.3,0.3,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]},{"ty":4,"nm":"Card 2","ind":3,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[160,290,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[41.30434782608695,41.30434782608695,100]}},"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[184,354]},"r":{"a":0,"k":26}},{"ty":"fl","c":{"a":0,"k":[0.3,0.3,0.3,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]},{"ty":4,"nm":"Card 1","ind":2,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[252,118,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[41.30434782608695,41.30434782608695,100]}},"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[184,354]},"r":{"a":0,"k":26}},{"ty":"fl","c":{"a":0,"k":[0.3,0.3,0.3,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]},{"ty":4,"nm":"Device","ind":1,"ip":0,"op":420,"st":0,"sr":1,"ao":0,"bm":0,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[206.0,206.0,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[200,370]},"r":{"a":0,"k":26}},{"ty":"st","c":{"a":0,"k":[0.55,0.55,0.55,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":4},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]},{"ty":"gr","it":[{"ty":"rc","d":1,"p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[184,354]},"r":{"a":0,"k":18}},{"ty":"fl","c":{"a":0,"k":[0.08,0.08,0.08,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}]}]}
 \ No newline at end of file
+diff --git a/app/src/main/res/raw/lineage_wizard_script.xml b/app/src/main/res/raw/lineage_wizard_script.xml
+index f2694fa..66b1694 100644
+--- a/app/src/main/res/raw/lineage_wizard_script.xml
++++ b/app/src/main/res/raw/lineage_wizard_script.xml
+@@ -73,6 +73,11 @@
+     <WizardAction
+         id="lineage_settings"
+         wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.LINEAGE_SETTINGS;end">
++        <result wizard:action="etesian_weather" />
++    </WizardAction>
++    <WizardAction
++        id="etesian_weather"
++        wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.ETESIAN_WEATHER;end">
+         <result wizard:action="biometric_settings" />
+     </WizardAction>
+ 
+@@ -97,6 +102,11 @@
+     <WizardAction
+         id="navigation_settings"
+         wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.NAVIGATION_SETTINGS;end">
++        <result wizard:action="etesian_summary" />
++    </WizardAction>
++    <WizardAction
++        id="etesian_summary"
++        wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.ETESIAN_SUMMARY;end">
+         <result wizard:action="finish" />
+     </WizardAction>
+ 
 diff --git a/app/src/main/res/values-af/strings.xml b/app/src/main/res/values-af/strings.xml
 index e108856..7a899a7 100644
 --- a/app/src/main/res/values-af/strings.xml
@@ -6577,7 +6888,7 @@ index a264d61..3a8db69 100644
 +    <dimen name="etesian_welcome_logo">160dp</dimen>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index ed0a970..c885e94 100644
+index ed0a970..a4d6acc 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -6,7 +6,7 @@
@@ -6598,7 +6909,7 @@ index ed0a970..c885e94 100644
      <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
      <string name="services_find_privacy_policy">You can read the privacy policy on another device by visiting:</string>
      <string name="services_privacy_policy_uri" translatable="false"><b>https://lineageos.org/legal</b></string>
-@@ -112,7 +112,24 @@
+@@ -112,7 +112,46 @@
      <string name="theme_preview">Theme preview</string>
  
      <!-- Finish Screen -->
@@ -6609,26 +6920,103 @@ index ed0a970..c885e94 100644
 +    <!-- Etesian -->
 +    <string name="etesian_gestures">Gestures</string>
 +    <string name="etesian_gestures_summary">Etesian is used with swipes, as on the Nokia N9. Swipe in from the left, right or bottom edge to leave an app for the home screen, where it keeps running. Swipe down from the top to close it. Change what each edge does in Settings, Home screen and gestures.</string>
-+    <string name="etesian_no_metrics">Etesian collects no usage data.</string>
++    <string name="etesian_protection">Privacy and protection</string>
++    <string name="etesian_protection_summary">Etesian collects no usage data. Each switch below does one thing, and all are off until you turn them on. Change any of them later in Settings, System, Ad blocking and firewall.</string>
 +    <string name="etesian_adblock_title">Block ads and trackers</string>
-+    <string name="etesian_firewall_title">Watch what apps connect to</string>
-+    <string name="etesian_firewall_summary">See the data and sites each app uses, and new apps start blocked until you allow them. Kept on the phone.</string>
-+    <string name="etesian_ip_title">IP protection</string>
-+    <string name="etesian_ip_summary">Block addresses known for attacks and malware, and connections nobody asked for away from home.</string>
-+    <string name="etesian_adblock_summary">For every app, in the phone\'s own DNS, without a VPN. You can change this later in Settings, System, Ad blocking and firewall.</string>
-+    <string name="etesian_weather_title">Weather for where you are</string>
-+    <string name="etesian_weather_summary">Finds the phone\'s place once, now; it isn\'t followed. Leave off to skip: the weather shows NO DATA until you choose a place in the home screen settings, Weather location.</string>
-+    <string name="etesian_weather_no_location">Location is off: turn it on to find the place, or choose one later in Settings.</string>
++    <string name="etesian_adblock_summary">Sites known for ads and tracking aren\'t looked up, in every app. Done in the phone\'s own DNS, without a VPN.</string>
++    <string name="etesian_firewall_title">Show what apps connect to</string>
++    <string name="etesian_firewall_summary">The phone keeps a list of the sites each app reaches and the data it uses, so you can see it in Settings. Nothing is blocked and nothing leaves the phone.</string>
++    <string name="etesian_newapps_title">New apps start without internet</string>
++    <string name="etesian_newapps_summary">An app you install can\'t connect to the internet until you allow it, from the notification that appears after it is installed. Apps already on the phone aren\'t affected.</string>
++    <string name="etesian_ip_title">Block known harmful addresses</string>
++    <string name="etesian_ip_summary">Connections to addresses on public lists of malware and attack servers (FireHOL level 1) are refused. The list is updated once a day over the internet.</string>
++    <string name="etesian_incoming_title">Block incoming connections away from home</string>
++    <string name="etesian_incoming_summary">On mobile data and on Wi-Fi you haven\'t marked as home, connections that nothing on the phone started are refused. Devices on your hotspot aren\'t affected.</string>
++    <string name="etesian_weather">Weather</string>
++    <string name="etesian_weather_page_summary">The home screen, lock screen and Glance show the weather for one place. Choose it now or later in Settings, Weather location; until then the weather shows NO DATA.</string>
++    <string name="etesian_weather_here_title">Use where the phone is now</string>
++    <string name="etesian_weather_here_summary">Finds the phone\'s place once, now; it isn\'t followed afterwards. Needs location.</string>
++    <string name="etesian_weather_place_title">Choose a place</string>
++    <string name="etesian_weather_place_summary">Search for a town or city. Location doesn\'t need to be on.</string>
++    <string name="etesian_weather_finding">Finding the phone\'s place…</string>
++    <string name="etesian_weather_found">Weather for where the phone is now</string>
++    <string name="etesian_weather_not_found">The place couldn\'t be found: choose one instead, or try again outdoors.</string>
++    <string name="etesian_weather_location_off_title">Location is off</string>
++    <string name="etesian_weather_location_off">Finding where the phone is needs location. Turn it on for this, or choose a place instead, which doesn\'t need it.</string>
++    <string name="etesian_weather_turn_on">Turn on location</string>
++    <string name="etesian_summary">Your choices</string>
++    <string name="etesian_summary_description">What you chose. Tap one to change it or to see all of its settings.</string>
++    <string name="etesian_on">On</string>
++    <string name="etesian_off">Off</string>
++    <string name="etesian_summary_weather_none">No place chosen</string>
++    <string name="etesian_summary_weather_here">Where the phone is</string>
++    <string name="etesian_summary_ai">AI assistants</string>
++    <string name="etesian_summary_ai_summary">Ask an AI model from the search bar. Not set up: add a service or a model on the phone.</string>
 +    <string name="etesian_swipe_to_continue">Swipe left to continue</string>
 +    <string name="etesian_swipe_to_finish">Swipe left to start using your phone</string>
 +    <string name="etesian_toolbar">Show the toolbar</string>
 +    <string name="etesian_welcome_built_on">Built on LineageOS</string>
  </resources>
+diff --git a/app/src/main/res/xml/etesian_summary_items.xml b/app/src/main/res/xml/etesian_summary_items.xml
+new file mode 100644
+index 0000000..f67ddf8
+--- /dev/null
++++ b/app/src/main/res/xml/etesian_summary_items.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Etesian
++     SPDX-License-Identifier: Apache-2.0
++-->
++<ItemGroup xmlns:android="http://schemas.android.com/apk/res/android">
++
++    <Item android:id="@+id/etesian_sum_adblock" android:title="@string/etesian_adblock_title" />
++
++    <Item android:id="@+id/etesian_sum_firewall" android:title="@string/etesian_firewall_title" />
++
++    <Item android:id="@+id/etesian_sum_newapps" android:title="@string/etesian_newapps_title" />
++
++    <Item android:id="@+id/etesian_sum_ip" android:title="@string/etesian_ip_title" />
++
++    <Item android:id="@+id/etesian_sum_incoming" android:title="@string/etesian_incoming_title" />
++
++    <Item android:id="@+id/etesian_sum_weather" android:title="@string/etesian_weather" />
++
++    <Item
++        android:id="@+id/etesian_sum_ai"
++        android:title="@string/etesian_summary_ai"
++        android:summary="@string/etesian_summary_ai_summary" />
++
++</ItemGroup>
+diff --git a/app/src/main/res/xml/etesian_weather_items.xml b/app/src/main/res/xml/etesian_weather_items.xml
+new file mode 100644
+index 0000000..031de32
+--- /dev/null
++++ b/app/src/main/res/xml/etesian_weather_items.xml
+@@ -0,0 +1,18 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Etesian
++     SPDX-License-Identifier: Apache-2.0
++-->
++<ItemGroup xmlns:android="http://schemas.android.com/apk/res/android">
++
++    <Item
++        android:id="@+id/etesian_weather_here_item"
++        android:title="@string/etesian_weather_here_title"
++        android:summary="@string/etesian_weather_here_summary" />
++
++    <Item
++        android:id="@+id/etesian_weather_place_item"
++        android:title="@string/etesian_weather_place_title"
++        android:summary="@string/etesian_weather_place_summary" />
++
++</ItemGroup>
 diff --git a/app/src/main/res/xml/lineage_settings_items.xml b/app/src/main/res/xml/lineage_settings_items.xml
-index 63caa36..aa3e6dd 100644
+index 63caa36..1ec1fd7 100644
 --- a/app/src/main/res/xml/lineage_settings_items.xml
 +++ b/app/src/main/res/xml/lineage_settings_items.xml
-@@ -10,6 +10,30 @@
+@@ -10,6 +10,36 @@
          android:layout="@layout/setup_items_switch"
          android:title="@string/services_metrics_title" />
  
@@ -6645,16 +7033,22 @@ index 63caa36..aa3e6dd 100644
 +        android:summary="@string/etesian_firewall_summary" />
 +
 +    <SwitchItem
++        android:id="@+id/etesian_newapps_item"
++        android:layout="@layout/setup_items_switch"
++        android:title="@string/etesian_newapps_title"
++        android:summary="@string/etesian_newapps_summary" />
++
++    <SwitchItem
 +        android:id="@+id/etesian_ip_item"
 +        android:layout="@layout/setup_items_switch"
 +        android:title="@string/etesian_ip_title"
 +        android:summary="@string/etesian_ip_summary" />
 +
 +    <SwitchItem
-+        android:id="@+id/etesian_weather_item"
++        android:id="@+id/etesian_incoming_item"
 +        android:layout="@layout/setup_items_switch"
-+        android:title="@string/etesian_weather_title"
-+        android:summary="@string/etesian_weather_summary" />
++        android:title="@string/etesian_incoming_title"
++        android:summary="@string/etesian_incoming_summary" />
 +
      <SwitchItem
          android:id="@+id/nav_keys_item"
