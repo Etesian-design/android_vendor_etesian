@@ -1,12 +1,13 @@
 diff --git a/server/Android.bp b/server/Android.bp
-index 44dc816b..6a556e87 100644
+index 44dc816b..8cc8c163 100644
 --- a/server/Android.bp
 +++ b/server/Android.bp
-@@ -165,6 +165,7 @@ cc_binary {
+@@ -165,6 +165,8 @@ cc_binary {
          "mainline_tethering_platform_components",
      ],
      srcs: [
 +        "EtesianDnsFilter.cpp",
++        "EtesianIpFilter.cpp",
          "main.cpp",
      ],
      sanitize: {
@@ -217,19 +218,660 @@ index 00000000..a877b6bf
 +bool dnsAllowed(const char* name, uid_t uid);
 +
 +}  // namespace android::net::etesian
+diff --git a/server/EtesianIpFilter.cpp b/server/EtesianIpFilter.cpp
+new file mode 100644
+index 00000000..720751fa
+--- /dev/null
++++ b/server/EtesianIpFilter.cpp
+@@ -0,0 +1,548 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++// Etesian: IP protection in netd, as Skynet does on a router (owner 2026-12-18), without a VPN.
++//
++// Files in /data/misc/etesian_dns, written by EtesianShield (the system uid):
++//   ipconf   "out=1", "in=1", "unsolicited=1" lines: which parts are on, for the network the phone is on now (Shield
++//            writes it again when that changes: home Wi-Fi may be lighter). Missing = all off.
++//   ipblock  the addresses to block (blocklists, countries, networks, the user's own), one range a line.
++//   ipallow  the addresses never blocked, one range a line.
++//   exempt   one uid a line: apps never filtered (shared with the DNS filter).
++//   iplog    written here: "<o|i> <uid> <address> <protocol> <port> <count> <last, epoch seconds>" a line, what was
++//            blocked lately (up to kLogEntries), kept while ipconf exists.
++// Private, loopback, link-local and multicast addresses are never blocked whatever the lists say (FireHOL's level1, for
++// one, lists them for routers' internet side), so the phone keeps its own network and its carrier's.
++//
++// The rules: new connections only (conntrack), so an open connection costs nothing more, in netd's oem_out and oem_in.
++// Ranges are split by their first byte (IPv4) or first two (IPv6) into chains of their own, so a new connection is
++// checked against a few hundred rules, not every range of a country.
++// Blocked connections are logged by NFLOG (rate-limited) to group kGroup and noted here with their app's uid (the kernel
++// adds NFULA_UID for packets of a local socket).
++
++#include "EtesianIpFilter.h"
++
++#include <arpa/inet.h>
++#include <linux/netfilter/nfnetlink.h>
++#include <linux/netfilter/nfnetlink_log.h>
++#include <linux/netlink.h>
++#include <poll.h>
++#include <sys/inotify.h>
++#include <sys/socket.h>
++#include <sys/stat.h>
++#include <time.h>
++#include <unistd.h>
++
++#include <algorithm>
++#include <cerrno>
++#include <cstring>
++#include <map>
++#include <mutex>
++#include <set>
++#include <sstream>
++#include <thread>
++
++#include <android-base/file.h>
++#include <android-base/stringprintf.h>
++#include <android-base/strings.h>
++#include <log/log.h>
++
++#include "NetdConstants.h"
++
++namespace android::net::etesian {
++
++using android::base::StringPrintf;
++
++namespace {
++
++constexpr char kDir[] = "/data/misc/etesian_dns";
++constexpr char kConf[] = "/data/misc/etesian_dns/ipconf";
++constexpr char kBlock[] = "/data/misc/etesian_dns/ipblock";
++constexpr char kAllow[] = "/data/misc/etesian_dns/ipallow";
++constexpr char kExempt[] = "/data/misc/etesian_dns/exempt";
++constexpr char kLog[] = "/data/misc/etesian_dns/iplog";
++constexpr uint16_t kGroup = 73;      // NFLOG group (netd's own: 0, 1, 3)
++constexpr size_t kLogEntries = 1000;
++constexpr size_t kInline = 6;        // a bucket this small stays in its parent chain
++constexpr int kFlushMs = 10000;      // the log is written at most this often
++
++using u128 = unsigned __int128;
++
++// ── Ranges ──
++
++bool parseAddr(const std::string& s, bool* v6, u128* out) {
++    in_addr a4{};
++    in6_addr a6{};
++    if (inet_pton(AF_INET, s.c_str(), &a4) == 1) {
++        *v6 = false;
++        *out = ntohl(a4.s_addr);
++        return true;
++    }
++    if (inet_pton(AF_INET6, s.c_str(), &a6) == 1) {
++        *v6 = true;
++        u128 v = 0;
++        for (int i = 0; i < 16; i++) v = (v << 8) | a6.s6_addr[i];
++        *out = v;
++        return true;
++    }
++    return false;
++}
++
++std::string addrString(bool v6, u128 v) {
++    char buf[INET6_ADDRSTRLEN] = {};
++    if (!v6) {
++        in_addr a{htonl(static_cast<uint32_t>(v))};
++        inet_ntop(AF_INET, &a, buf, sizeof(buf));
++    } else {
++        in6_addr a{};
++        for (int i = 15; i >= 0; i--) { a.s6_addr[i] = static_cast<uint8_t>(v & 0xff); v >>= 8; }
++        inet_ntop(AF_INET6, &a, buf, sizeof(buf));
++    }
++    return buf;
++}
++
++int bits(bool v6) { return v6 ? 128 : 32; }
++
++u128 maxAddr(bool v6) { return v6 ? ~static_cast<u128>(0) : static_cast<u128>(0xffffffffu); }
++
++// The addresses never blocked: this phone's own networks and the carrier's.
++std::vector<IpRange> neverBlocked(bool v6) {
++    static const char* const v4[] = {"0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16",
++                                     "172.16.0.0/12", "192.0.0.0/24", "192.168.0.0/16", "198.18.0.0/15", "224.0.0.0/3"};
++    static const char* const v6s[] = {"::/127", "::ffff:0:0/96", "64:ff9b::/96", "fc00::/7", "fe80::/10", "ff00::/8"};
++    std::string text;
++    if (v6) for (auto s : v6s) text += std::string(s) + "\n";
++    else for (auto s : v4) text += std::string(s) + "\n";
++    return parseRanges(text);
++}
++
++// [r] less every range in [holes] (both sorted and merged).
++std::vector<IpRange> subtract(const std::vector<IpRange>& r, const std::vector<IpRange>& holes) {
++    std::vector<IpRange> out;
++    size_t h = 0;
++    for (IpRange cur : r) {
++        while (h < holes.size() && holes[h].hi < cur.lo) h++;
++        size_t k = h;
++        bool gone = false;
++        while (k < holes.size() && holes[k].lo <= cur.hi) {
++            if (holes[k].lo > cur.lo) out.push_back({cur.v6, cur.lo, holes[k].lo - 1});
++            if (holes[k].hi >= cur.hi) { gone = true; break; }
++            cur.lo = holes[k].hi + 1;
++            k++;
++        }
++        if (!gone) out.push_back(cur);
++    }
++    return out;
++}
++
++std::vector<IpRange> merged(std::vector<IpRange> r) {
++    std::sort(r.begin(), r.end(), [](const IpRange& a, const IpRange& b) { return a.lo < b.lo; });
++    std::vector<IpRange> out;
++    for (const auto& x : r) {
++        if (!out.empty() && (x.lo <= out.back().hi || x.lo == out.back().hi + 1)) out.back().hi = std::max(out.back().hi, x.hi);
++        else out.push_back(x);
++    }
++    return out;
++}
++
++// "-d 1.2.3.0/24" when the range is a whole prefix, else an iprange match.
++std::string match(const IpRange& r, bool dst) {
++    const u128 size = r.hi - r.lo;  // + 1 may overflow for ::/0
++    for (int len = 0; len <= bits(r.v6); len++) {
++        const int host = bits(r.v6) - len;
++        const u128 mask = host >= 128 ? ~static_cast<u128>(0) : ((static_cast<u128>(1) << host) - 1);
++        if (size == mask && (r.lo & mask) == 0) {
++            return StringPrintf("%s %s/%d", dst ? "-d" : "-s", addrString(r.v6, r.lo).c_str(), len);
++        }
++    }
++    return StringPrintf("-m iprange %s %s-%s", dst ? "--dst-range" : "--src-range", addrString(r.v6, r.lo).c_str(),
++                        addrString(r.v6, r.hi).c_str());
++}
++
++constexpr uint32_t kWide = 0xffffffffu;  // ranges over many buckets: one rule each, in the parent chain
++
++// Ranges split at bucket boundaries (the first 8 bits of IPv4, 16 of IPv6), grouped by bucket.
++std::map<uint32_t, std::vector<IpRange>> buckets(const std::vector<IpRange>& r, bool v6) {
++    const int shift = v6 ? 112 : 24;
++    std::map<uint32_t, std::vector<IpRange>> out;
++    for (IpRange x : r) {
++        if (((x.hi - x.lo) >> shift) >= 16) { out[kWide].push_back(x); continue; }
++        while (true) {
++            const uint32_t b = static_cast<uint32_t>(x.lo >> shift);
++            const u128 end = ((static_cast<u128>(b) + 1) << shift) - 1;
++            if (x.hi <= end || end == maxAddr(v6)) { out[b].push_back(x); break; }
++            out[b].push_back({v6, x.lo, end});
++            x.lo = end + 1;
++        }
++    }
++    return out;
++}
++
++// Rules sending listed addresses to [drop]: small buckets inline in [chain], big ones in chains of their own.
++void addListed(std::string* s, std::set<std::string>* chains, const char* chain, const char* prefix, bool v6, bool dst,
++               const std::vector<IpRange>& listed, const char* drop) {
++    for (const auto& [b, rs] : buckets(listed, v6)) {
++        if (b == kWide || rs.size() <= kInline) {
++            for (const auto& r : rs) *s += StringPrintf("-A %s %s -j %s\n", chain, match(r, dst).c_str(), drop);
++            continue;
++        }
++        const std::string sub = StringPrintf(v6 ? "%s%04x" : "%s%02x", prefix, b);
++        chains->insert(sub);
++        const IpRange whole{v6, static_cast<u128>(b) << (v6 ? 112 : 24),
++                            ((static_cast<u128>(b) + 1) << (v6 ? 112 : 24)) - 1};
++        *s += StringPrintf("-A %s %s -j %s\n", chain, match(whole, dst).c_str(), sub.c_str());
++        for (const auto& r : rs) *s += StringPrintf("-A %s %s -j %s\n", sub.c_str(), match(r, dst).c_str(), drop);
++    }
++}
++
++// ── State ──
++
++std::mutex gLock;
++std::list<std::string> gTethered;
++timespec gSeen[4] = {};
++int64_t gPokedMs = -1;
++bool gWatching = false;
++bool gLogOn = false;
++
++struct Blocked {
++    uint32_t count = 0;
++    int64_t last = 0;
++};
++std::map<std::string, Blocked> gBlockedLog;  // "<o|i> <uid> <address> <protocol> <port>"
++bool gLogDirty = false;
++
++int64_t nowMs() {
++    timespec t{};
++    clock_gettime(CLOCK_MONOTONIC, &t);
++    return t.tv_sec * 1000LL + t.tv_nsec / 1000000;
++}
++
++std::string readFile(const char* path) {
++    std::string s;
++    if (!base::ReadFileToString(path, &s)) s.clear();
++    return s;
++}
++
++std::vector<std::string> existingChains(IptablesTarget t) {
++    std::string out;
++    std::vector<std::string> chains;
++    if (execIptablesRestoreWithOutput(t, "*filter\n-S\nCOMMIT\n", &out) != 0) return chains;
++    for (const auto& line : base::Split(out, "\n")) {
++        if (base::StartsWith(line, "-N etesian_")) chains.push_back(line.substr(3));
++    }
++    return chains;
++}
++
++std::string tetherRules(bool v6, const std::list<std::string>& ifaces) {
++    (void)v6;
++    std::string s = "*filter\n:etesian_tether -\n";
++    for (const auto& i : ifaces) {
++        if (isIfaceName(i)) s += StringPrintf("-A etesian_tether -i %s -j RETURN\n", i.c_str());
++    }
++    return s + "COMMIT\n";
++}
++
++void applyLocked() {
++    const IpConf conf = parseConf(readFile(kConf));
++    const bool on = conf.out || conf.in || conf.unsolicited;
++    std::vector<IpRange> block, allow;
++    std::vector<uid_t> exempt;
++    if (on) {
++        block = parseRanges(readFile(kBlock));
++        allow = parseRanges(readFile(kAllow));
++        for (const auto& l : base::Split(readFile(kExempt), "\n")) {
++            uid_t u = 0;
++            if (!l.empty() && sscanf(l.c_str(), "%u", &u) == 1) exempt.push_back(u);
++        }
++    }
++    for (bool v6 : {false, true}) {
++        const IptablesTarget t = v6 ? V6 : V4;
++        const std::string rules = buildRules(v6, conf, block, allow, exempt, existingChains(t));
++        if (execIptablesRestore(t, rules) != 0) ALOGE("Etesian IP filter: rules for IPv%d not applied", v6 ? 6 : 4);
++        if (on) execIptablesRestore(t, tetherRules(v6, gTethered));
++    }
++    if (on != gLogOn) {
++        gLogOn = on;
++        if (!on) {
++            gBlockedLog.clear();
++            unlink(kLog);
++        }
++    }
++    ALOGI("Etesian IP filter: out=%d in=%d unsolicited=%d, %zu ranges blocked, %zu allowed", conf.out, conf.in,
++          conf.unsolicited, block.size(), allow.size());
++}
++
++bool changedLocked() {
++    const char* files[4] = {kConf, kBlock, kAllow, kExempt};
++    bool changed = false;
++    for (int i = 0; i < 4; i++) {
++        struct stat st {};
++        const timespec t = stat(files[i], &st) == 0 ? st.st_mtim : timespec{};
++        if (t.tv_sec != gSeen[i].tv_sec || t.tv_nsec != gSeen[i].tv_nsec) changed = true;
++        gSeen[i] = t;
++    }
++    return changed;
++}
++
++void writeLogLocked() {
++    gLogDirty = false;
++    std::string out;
++    for (const auto& [k, v] : gBlockedLog) out += k + " " + std::to_string(v.count) + " " + std::to_string(v.last) + "\n";
++    if (!base::WriteStringToFile(out, kLog)) ALOGW("Etesian IP filter: can't write %s", kLog);
++}
++
++void noteLocked(char dir, uint32_t uid, const std::string& addr, int proto, int port) {
++    const std::string key = StringPrintf("%c %u %s %d %d", dir, uid, addr.c_str(), proto, port);
++    Blocked& b = gBlockedLog[key];
++    b.count++;
++    b.last = time(nullptr);
++    if (gBlockedLog.size() > kLogEntries) {
++        auto oldest = gBlockedLog.begin();
++        for (auto it = gBlockedLog.begin(); it != gBlockedLog.end(); ++it)
++            if (it->second.last < oldest->second.last) oldest = it;
++        gBlockedLog.erase(oldest);
++    }
++    gLogDirty = true;
++}
++
++// ── NFLOG ──
++
++int nflogSend(int fd, uint16_t type, const void* attr, uint16_t attrType, size_t attrLen) {
++    struct {
++        nlmsghdr nl;
++        nfgenmsg nf;
++        nfattr a;
++        uint8_t data[8];
++    } __attribute__((packed)) msg = {};
++    msg.nl.nlmsg_len = sizeof(nlmsghdr) + sizeof(nfgenmsg) + NFA_LENGTH(attrLen);
++    msg.nl.nlmsg_type = (NFNL_SUBSYS_ULOG << 8) | type;
++    msg.nl.nlmsg_flags = NLM_F_REQUEST;
++    msg.nf.nfgen_family = AF_UNSPEC;
++    msg.nf.version = NFNETLINK_V0;
++    msg.nf.res_id = htons(kGroup);
++    msg.a.nfa_len = NFA_LENGTH(attrLen);
++    msg.a.nfa_type = attrType;
++    memcpy(msg.data, attr, attrLen);
++    sockaddr_nl to{.nl_family = AF_NETLINK};
++    return sendto(fd, &msg, msg.nl.nlmsg_len, 0, reinterpret_cast<sockaddr*>(&to), sizeof(to)) < 0 ? -1 : 0;
++}
++
++int openNflog() {
++    const int fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC | SOCK_NONBLOCK, NETLINK_NETFILTER);
++    if (fd < 0) return -1;
++    sockaddr_nl me{.nl_family = AF_NETLINK};
++    if (bind(fd, reinterpret_cast<sockaddr*>(&me), sizeof(me)) != 0) { close(fd); return -1; }
++    nfulnl_msg_config_cmd bindCmd{.command = NFULNL_CFG_CMD_BIND};
++    nfulnl_msg_config_mode mode{.copy_range = htonl(64), .copy_mode = NFULNL_COPY_PACKET};
++    if (nflogSend(fd, NFULNL_MSG_CONFIG, &bindCmd, NFULA_CFG_CMD, sizeof(bindCmd)) != 0 ||
++        nflogSend(fd, NFULNL_MSG_CONFIG, &mode, NFULA_CFG_MODE, sizeof(mode)) != 0) {
++        close(fd);
++        return -1;
++    }
++    return fd;
++}
++
++void readNflog(int fd) {
++    alignas(nlmsghdr) uint8_t buf[8192];
++    while (true) {
++        const ssize_t n = recv(fd, buf, sizeof(buf), MSG_DONTWAIT);
++        if (n <= 0) return;
++        std::lock_guard<std::mutex> guard(gLock);
++        ssize_t left = n;
++        for (auto* nl = reinterpret_cast<nlmsghdr*>(buf); NLMSG_OK(nl, left); nl = NLMSG_NEXT(nl, left)) {
++            if ((nl->nlmsg_type & 0xff) != NFULNL_MSG_PACKET || (nl->nlmsg_type >> 8) != NFNL_SUBSYS_ULOG) continue;
++            auto* nf = static_cast<nfgenmsg*>(NLMSG_DATA(nl));
++            int len = static_cast<int>(nl->nlmsg_len - NLMSG_LENGTH(sizeof(nfgenmsg)));
++            char dir = 'o';
++            uint32_t uid = 0;
++            const uint8_t* pkt = nullptr;
++            int pktLen = 0;
++            for (auto* a = reinterpret_cast<nfattr*>(reinterpret_cast<uint8_t*>(nf) + NLMSG_ALIGN(sizeof(*nf)));
++                 NFA_OK(a, len); a = NFA_NEXT(a, len)) {
++                const int type = a->nfa_type & ~NLA_F_NESTED;
++                if (type == NFULA_PREFIX && NFA_PAYLOAD(a) > 0) dir = static_cast<const char*>(NFA_DATA(a))[0];
++                else if (type == NFULA_UID && NFA_PAYLOAD(a) >= 4) uid = ntohl(*static_cast<const uint32_t*>(NFA_DATA(a)));
++                else if (type == NFULA_PAYLOAD) { pkt = static_cast<const uint8_t*>(NFA_DATA(a)); pktLen = NFA_PAYLOAD(a); }
++            }
++            if (pkt == nullptr || pktLen < 20) continue;
++            const bool v6 = (pkt[0] >> 4) == 6;
++            if (v6 && pktLen < 40) continue;
++            const int proto = v6 ? pkt[6] : pkt[9];
++            const int hdr = v6 ? 40 : (pkt[0] & 0x0f) * 4;
++            // Out: who it was going to; in: who it came from.
++            const uint8_t* peer = v6 ? pkt + (dir == 'o' ? 24 : 8) : pkt + (dir == 'o' ? 16 : 12);
++            u128 a = 0;
++            for (int i = 0; i < (v6 ? 16 : 4); i++) a = (a << 8) | peer[i];
++            int port = 0;
++            if ((proto == IPPROTO_TCP || proto == IPPROTO_UDP) && pktLen >= hdr + 4) {
++                port = pkt[hdr + 2] << 8 | pkt[hdr + 3];  // out: the port it went to; in: the phone's port it tried
++            }
++            noteLocked(dir, dir == 'o' ? uid : 0, addrString(v6, a), proto, port);
++        }
++    }
++}
++
++void run() {
++    int nflog = openNflog();
++    if (nflog < 0) ALOGW("Etesian IP filter: no NFLOG (%s): blocked connections aren't noted", strerror(errno));
++    const int ino = inotify_init1(IN_CLOEXEC | IN_NONBLOCK);
++    if (ino >= 0 && inotify_add_watch(ino, kDir, IN_CLOSE_WRITE | IN_MOVED_TO | IN_DELETE) >= 0) {
++        gWatching = true;
++    } else {
++        ALOGW("Etesian IP filter: can't watch %s (%s): checked on DNS lookups instead", kDir, strerror(errno));
++    }
++    {
++        std::lock_guard<std::mutex> guard(gLock);
++        changedLocked();
++        applyLocked();
++    }
++    int64_t dirtySince = -1;
++    while (true) {
++        pollfd fds[2] = {{.fd = gWatching ? ino : -1, .events = POLLIN}, {.fd = nflog, .events = POLLIN}};
++        // Asleep until something happens; a timeout only while there is log to write.
++        int timeout = -1;
++        {
++            std::lock_guard<std::mutex> guard(gLock);
++            if (gLogDirty) {
++                if (dirtySince < 0) dirtySince = nowMs();
++                timeout = std::max<int64_t>(0, kFlushMs - (nowMs() - dirtySince));
++            }
++        }
++        if (fds[0].fd < 0 && fds[1].fd < 0 && timeout < 0) return;  // nothing to wait for
++        const int r = poll(fds, 2, timeout);
++        if (r < 0 && errno != EINTR) {
++            ALOGE("Etesian IP filter: poll: %s", strerror(errno));
++            return;
++        }
++        if (fds[0].revents & POLLIN) {
++            alignas(inotify_event) char ev[4096];
++            while (read(ino, ev, sizeof(ev)) > 0) {}
++            std::lock_guard<std::mutex> guard(gLock);
++            if (changedLocked()) applyLocked();
++        }
++        if (fds[1].revents & POLLIN) readNflog(nflog);
++        std::lock_guard<std::mutex> guard(gLock);
++        if (gLogDirty && dirtySince >= 0 && nowMs() - dirtySince >= kFlushMs) {
++            if (gLogOn) writeLogLocked(); else gLogDirty = false;
++            dirtySince = -1;
++        }
++    }
++}
++
++}  // namespace
++
++IpConf parseConf(const std::string& text) {
++    IpConf c;
++    for (const auto& l : base::Split(text, "\n")) {
++        const std::string line = base::Trim(l);
++        if (line == "out=1") c.out = true;
++        else if (line == "in=1") c.in = true;
++        else if (line == "unsolicited=1") c.unsolicited = true;
++    }
++    return c;
++}
++
++std::vector<IpRange> parseRanges(const std::string& text) {
++    std::vector<IpRange> out;
++    for (const auto& raw : base::Split(text, "\n")) {
++        std::string l = base::Trim(raw.substr(0, raw.find('#')));
++        if (l.empty()) continue;
++        IpRange r;
++        bool v6b = false;
++        const size_t dash = l.find('-');
++        const size_t slash = l.find('/');
++        if (dash != std::string::npos) {
++            if (!parseAddr(l.substr(0, dash), &r.v6, &r.lo) || !parseAddr(l.substr(dash + 1), &v6b, &r.hi) || v6b != r.v6 ||
++                r.hi < r.lo) continue;
++        } else if (slash != std::string::npos) {
++            int len = -1;
++            if (!parseAddr(l.substr(0, slash), &r.v6, &r.lo) || sscanf(l.c_str() + slash + 1, "%d", &len) != 1 || len < 0 ||
++                len > bits(r.v6)) continue;
++            const int host = bits(r.v6) - len;
++            const u128 mask = host >= 128 ? ~static_cast<u128>(0) : ((static_cast<u128>(1) << host) - 1);
++            r.lo &= ~mask;
++            r.hi = r.lo | mask;
++        } else {
++            if (!parseAddr(l, &r.v6, &r.lo)) continue;
++            r.hi = r.lo;
++        }
++        out.push_back(r);
++    }
++    return out;
++}
++
++std::string buildRules(bool v6, const IpConf& conf, const std::vector<IpRange>& block, const std::vector<IpRange>& allow,
++                       const std::vector<uid_t>& exempt, const std::vector<std::string>& existing) {
++    std::vector<IpRange> mine, allowed;
++    for (const auto& r : block) if (r.v6 == v6) mine.push_back(r);
++    for (const auto& r : allow) if (r.v6 == v6) allowed.push_back(r);
++    for (const auto& r : neverBlocked(v6)) allowed.push_back(r);
++    // The allow list wins: allowed addresses are taken out of the list, so no rule is needed for them.
++    const std::vector<IpRange> listed = subtract(merged(mine), merged(allowed));
++
++    std::set<std::string> chains = {"etesian_out", "etesian_in", "etesian_drop_out", "etesian_drop_in", "etesian_tether"};
++    std::string body;
++    const bool out = conf.out && !listed.empty();
++    const bool in = (conf.in && !listed.empty()) || conf.unsolicited;
++    if (out) {
++        body += "-A etesian_out -o lo -j RETURN\n";
++        for (uid_t u : exempt) body += StringPrintf("-A etesian_out -m owner --uid-owner %u -j RETURN\n", u);
++        addListed(&body, &chains, "etesian_out", v6 ? "etesian_o6_" : "etesian_o4_", v6, true, listed, "etesian_drop_out");
++    }
++    if (in) {
++        body += "-A etesian_in -i lo -j RETURN\n-A etesian_in -j etesian_tether\n";
++        if (conf.in) {
++            addListed(&body, &chains, "etesian_in", v6 ? "etesian_i6_" : "etesian_i4_", v6, false, listed, "etesian_drop_in");
++        }
++        if (conf.unsolicited) {
++            // What a network needs from the phone's side: ICMP (neighbour discovery, path MTU) and DHCP answers.
++            body += v6 ? "-A etesian_in -p icmpv6 -j RETURN\n-A etesian_in -p udp --dport 546 -j RETURN\n"
++                       : "-A etesian_in -p icmp -j RETURN\n-A etesian_in -p udp --sport 67 --dport 68 -j RETURN\n";
++            body += "-A etesian_in -p tcp --syn -j etesian_drop_in\n-A etesian_in -p udp -j etesian_drop_in\n";
++        }
++    }
++    const char* logLimit = "-m limit --limit 20/s --limit-burst 40";
++    body += StringPrintf("-A etesian_drop_out %s -j NFLOG --nflog-group %u --nflog-prefix o --nflog-threshold 1\n", logLimit,
++                         kGroup);
++    body += "-A etesian_drop_out -p tcp -j REJECT --reject-with tcp-reset\n-A etesian_drop_out -j REJECT\n";
++    body += StringPrintf("-A etesian_drop_in %s -j NFLOG --nflog-group %u --nflog-prefix i --nflog-threshold 1\n", logLimit,
++                         kGroup);
++    body += "-A etesian_drop_in -j DROP\n";
++
++    std::string s = "*filter\n";
++    // oem_out and oem_in are Etesian's (netd keeps them for the device's maker; no Etesian phone has rules of its own there).
++    s += ":oem_out -\n:oem_in -\n";
++    for (const auto& c : chains) s += ":" + c + " -\n";
++    if (out) s += "-A oem_out -m conntrack --ctstate NEW -j etesian_out\n";
++    if (in) s += "-A oem_in -m conntrack --ctstate NEW -j etesian_in\n";
++    s += body;
++    // Chains of an earlier run no longer used: flushed above only if still listed, so flush and delete them now.
++    for (const auto& c : existing) {
++        if (chains.count(c) == 0 && base::StartsWith(c, "etesian_")) s += "-F " + c + "\n-X " + c + "\n";
++    }
++    return s + "COMMIT\n";
++}
++
++void startIpFilter() {
++    std::thread(run).detach();
++}
++
++void tetheredInterfacesChanged(const std::list<std::string>& interfaces) {
++    std::lock_guard<std::mutex> guard(gLock);
++    gTethered = interfaces;
++    if (!gLogOn) return;  // off: nothing refers to the chain
++    for (bool v6 : {false, true}) execIptablesRestore(v6 ? V6 : V4, tetherRules(v6, gTethered));
++}
++
++void ipFilterPoke() {
++    std::lock_guard<std::mutex> guard(gLock);
++    if (gWatching) return;
++    const int64_t now = nowMs();
++    if (gPokedMs >= 0 && now - gPokedMs < 2000) return;
++    gPokedMs = now;
++    if (changedLocked()) applyLocked();
++}
++
++}  // namespace android::net::etesian
+diff --git a/server/EtesianIpFilter.h b/server/EtesianIpFilter.h
+new file mode 100644
+index 00000000..0512e4c8
+--- /dev/null
++++ b/server/EtesianIpFilter.h
+@@ -0,0 +1,51 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++#pragma once
++
++#include <sys/types.h>
++
++#include <list>
++#include <string>
++#include <vector>
++
++namespace android::net::etesian {
++
++// Etesian's IP protection (EtesianShield writes its files in /data/misc/etesian_dns): blocklists, country and network
++// bans and the user's own, as iptables rules in netd's oem_out and oem_in chains, and unsolicited incoming
++// connections dropped. Off unless /data/misc/etesian_dns/ipconf switches a part on.
++
++// Starts the thread that applies the rules when Shield's files change and notes what was blocked. After gCtls->init().
++void startIpFilter();
++
++// The tethering interfaces changed (TetherController): their clients' connections to the phone are never "unsolicited".
++void tetheredInterfacesChanged(const std::list<std::string>& interfaces);
++
++// A DNS lookup happened: the files are looked at again (at most every two seconds) when watching them isn't possible.
++void ipFilterPoke();
++
++// ── For tests: the rules, from the files' contents ──
++struct IpConf {
++    bool out = false;          // block connections out to listed addresses
++    bool in = false;           // block connections in from listed addresses
++    bool unsolicited = false;  // block every new connection in (tethering and DHCP excepted)
++};
++IpConf parseConf(const std::string& text);
++
++// One IPv4 or IPv6 range, both ends included.
++struct IpRange {
++    bool v6 = false;
++    unsigned __int128 lo = 0;
++    unsigned __int128 hi = 0;
++};
++// "a.b.c.d", "a.b.c.d/n", "a-b" (either family), one a line, '#' comments; anything else is skipped.
++std::vector<IpRange> parseRanges(const std::string& text);
++
++// The iptables-restore input for one family (v6 or not): every chain Etesian uses, filled; [existing] are the etesian_
++// chains there now, removed when no longer used.
++std::string buildRules(bool v6, const IpConf& conf, const std::vector<IpRange>& block, const std::vector<IpRange>& allow,
++                       const std::vector<uid_t>& exempt, const std::vector<std::string>& existing);
++
++}  // namespace android::net::etesian
+diff --git a/server/TetherController.cpp b/server/TetherController.cpp
+index b159d958..820c2d4f 100644
+--- a/server/TetherController.cpp
++++ b/server/TetherController.cpp
+@@ -54,6 +54,7 @@
+ #include "Permission.h"
+ #include "TcUtils.h"
+ #include "TetherController.h"
++#include "EtesianIpFilter.h"
+ 
+ #include "android/net/TetherOffloadRuleParcel.h"
+ 
+@@ -469,6 +470,8 @@ int TetherController::tetherInterface(const char *interface) {
+         configureForIPv6Client(interface);
+         return -EREMOTEIO;
+     } else {
++        // Etesian: clients of the hotspot reach the phone's DHCP and DNS even while unsolicited connections are blocked.
++        android::net::etesian::tetheredInterfacesChanged(mInterfaces);
+         return 0;
+     }
+ }
+@@ -479,6 +482,7 @@ int TetherController::untetherInterface(const char *interface) {
+     for (auto it = mInterfaces.cbegin(); it != mInterfaces.cend(); ++it) {
+         if (!strcmp(interface, it->c_str())) {
+             mInterfaces.erase(it);
++            android::net::etesian::tetheredInterfacesChanged(mInterfaces);
+ 
+             configureForIPv6Client(interface);
+             return applyDnsInterfaces() ? 0 : -EREMOTEIO;
 diff --git a/server/main.cpp b/server/main.cpp
-index be9a1d03..ae67aee1 100644
+index be9a1d03..f2d3a923 100644
 --- a/server/main.cpp
 +++ b/server/main.cpp
-@@ -46,6 +46,7 @@
+@@ -46,6 +46,8 @@
  #include "NFLogListener.h"
  #include "NetdConstants.h"
  #include "NetdHwAidlService.h"
 +#include "EtesianDnsFilter.h"
++#include "EtesianIpFilter.h"
  #include "NetdHwService.h"
  #include "NetdNativeService.h"
  #include "NetlinkManager.h"
-@@ -95,7 +96,7 @@ int tagSocketCallback(int sockFd, uint32_t tag, uid_t uid, pid_t) {
+@@ -95,7 +97,7 @@ int tagSocketCallback(int sockFd, uint32_t tag, uid_t uid, pid_t) {
      return libnetd_updatable_tagSocket(sockFd, tag, uid, AID_DNS);
  }
  
@@ -238,14 +880,24 @@ index be9a1d03..ae67aee1 100644
      // OEMs should NOT modify IF statement, or DNS control provided by mainline modules may break.
      if (!gCtls->netCtrl.isUidAllowed(netcontext.app_netid, netcontext.uid)) {
          ALOGI("uid %d is not allowed to use netid %u", netcontext.uid, netcontext.app_netid);
-@@ -103,8 +104,8 @@ bool evaluateDomainNameCallback(const android_net_context& netcontext, const cha
+@@ -103,8 +105,9 @@ bool evaluateDomainNameCallback(const android_net_context& netcontext, const cha
      }
  
      // Add OEM customization from here
 -    // ...
 -    return true;
 +    // Etesian: ad and tracker blocking (off unless EtesianShield switched it on).
++    android::net::etesian::ipFilterPoke();
 +    return android::net::etesian::dnsAllowed(name, netcontext.uid);
  }
  
  bool initDnsResolver() {
+@@ -160,6 +163,8 @@ int main(const int argc, const char* argv[]) {
+ 
+     gCtls = new android::net::Controllers();
+     gCtls->init();
++    // Etesian: IP protection (off unless EtesianShield switched it on), on netd's oem chains made by init().
++    android::net::etesian::startIpFilter();
+ 
+     if (nm->start()) {
+         ALOGE("Unable to start NetlinkManager (%s)", strerror(errno));

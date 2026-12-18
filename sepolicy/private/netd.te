@@ -1,3 +1,5 @@
 # Etesian: the resolver hook reads the blocklist and the exempt apps, and writes its blocked counts.
 allow netd etesian_dns_file:dir rw_dir_perms;
 allow netd etesian_dns_file:file { create_file_perms };
+# IP protection (EtesianIpFilter): notices Shield's ipconf, ipblock and ipallow at once, and writes iplog.
+allow netd etesian_dns_file:dir watch;
