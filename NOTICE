@@ -10,4 +10,7 @@ Third-party code under its own licence:
 - launcher/gradlew*: the Gradle wrapper (Apache-2.0);
 - fonts: Fira Sans, Ubuntu Sans and Archivo (SIL OFL-1.1);
 - meeye/: fetched at build time, not stored here; Meeye icon pack, CC BY-NC-ND 4.0, its dashboard Apache-2.0.
+- shield/ IP protection: data fetched on the phone, not stored here, only when the user turns it on: FireHOL blocklists
+  (iplists.firehol.org; each list under its maintainer's terms), and DB-IP's IP to Country Lite and IP to ASN Lite
+  (IP Geolocation by DB-IP, https://db-ip.com, CC BY 4.0), credited in Shield where the data is shown.
 No Nokia fonts, icons, wallpapers or sounds are included.

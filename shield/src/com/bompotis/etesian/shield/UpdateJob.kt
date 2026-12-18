@@ -3,10 +3,16 @@ package com.bompotis.etesian.shield
 import android.app.job.JobParameters
 import android.app.job.JobService
 
-/** Once a day while blocking is on: fetches the chosen lists again and rewrites the blocklist. */
+/**
+ * Shield's scheduled work: the ad blocking lists once a day while blocking is on, and IP protection's blocklists (as
+ * often as chosen) and DB-IP's monthly database while those are on.
+ */
 class UpdateJob : JobService() {
     override fun onStartJob(p: JobParameters): Boolean {
-        Thread { runCatching { Shield.update(this) }; jobFinished(p, false) }.start()
+        Thread {
+            runCatching { if (IpProtection.isJob(p.jobId)) IpProtection.runJob(this, p.jobId) else Shield.update(this) }
+            jobFinished(p, false)
+        }.start()
         return true
     }
     override fun onStopJob(p: JobParameters) = true

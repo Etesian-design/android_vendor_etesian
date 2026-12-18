@@ -37,7 +37,9 @@ class ShieldActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(title(when (page) { "apps" -> "Apps not filtered"; "allowed" -> "Allowed sites"; "blocked" -> "Blocked sites"
-                "firewall" -> "Firewall"; "usage" -> "Network use"; "app" -> label(intent.getStringExtra("pkg") ?: ""); else -> "Ad blocking and firewall" }))
+                "firewall" -> "Firewall"; "usage" -> "Network use"; "ip" -> "IP protection"; "ipcountries" -> "Countries"
+                "ipnets" -> "Networks"; "ipblock" -> "Blocked addresses"; "ipallow" -> "Allowed addresses"; "iphomes" -> "Home Wi-Fi"
+                "iplog" -> "Blocked connections"; "app" -> label(intent.getStringExtra("pkg") ?: ""); else -> "Ad blocking and firewall" }))
             addView(ScrollView(this@ShieldActivity).apply { addView(content) }, LinearLayout.LayoutParams(-1, 0, 1f))
         }
         root.setOnApplyWindowInsetsListener { v, insets ->
@@ -58,6 +60,13 @@ class ShieldActivity : Activity() {
             "firewall" -> firewall()
             "usage" -> usage()
             "app" -> app(intent.getStringExtra("pkg") ?: "")
+            "ip" -> ip()
+            "ipcountries" -> ipCountries()
+            "ipnets" -> ipNets()
+            "ipblock" -> ipAddresses(allowed = false)
+            "ipallow" -> ipAddresses(allowed = true)
+            "iphomes" -> ipHomes()
+            "iplog" -> ipLog()
             else -> home()
         }
     }
@@ -89,6 +98,7 @@ class ShieldActivity : Activity() {
             switch(Firewall.askNewApps(this), "New apps start blocked") { v -> Firewall.setAskNewApps(this, v) })
         row("Firewall", blockedSummary(), null) { open("firewall") }
         row("Network use", "Today's data, per app", null) { open("usage") }
+        row("IP protection", if (IpProtection.choices(this).on) "On: ${IpProtection.blockedCount(this)} addresses blocked" else "Off", null) { open("ip") }
         header("Lists")
         Shield.SOURCES.forEach { s ->
             row(s.name, s.credit, switch(Shield.sourceOn(this, s), s.name) { v -> Shield.setSource(this, s, v); background { Shield.update(this) } })
@@ -187,6 +197,177 @@ class ShieldActivity : Activity() {
             row(x.name, (if (x.blocked) "Blocked, " else "") + "${x.count}\u00d7, " +
                 DateUtils.getRelativeTimeSpanString(x.last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS), null)
         }
+    }
+
+    // ── IP protection ──
+
+    private fun ip() {
+        val c = IpProtection.choices(this)
+        row("IP protection", "Blocks addresses known for attacks and malware, and those you choose, for every app. Off unless you turn it on",
+            switch(c.on, "IP protection") { v -> background { IpProtection.setOn(this, v) } })
+        if (!c.on) return
+        val at = IpProtection.updatedAt(this)
+        note(if (at == 0L) "Fetching the lists…" else "${IpProtection.blockedCount(this)} addresses blocked, lists updated " +
+            DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS))
+        IpProtection.lastError(this)?.let { note(it) }
+        row("Blocked connections", "What was stopped, by app, country and address", null) { open("iplog") }
+        header("Blocklists")
+        IpProtection.SOURCES.forEach { s ->
+            row(s.name, s.credit, switch(IpProtection.sourceOn(this, s), s.name) { v -> IpProtection.setSource(this, s, v); background { IpProtection.update(this) } })
+        }
+        val custom = IpProtection.customUrls(this)
+        row("Your own list", custom.firstOrNull() ?: "A web address of a list of addresses (https)", null) { askUrl(custom.firstOrNull() ?: "") }
+        val e = IpProtection.every(this)
+        row("Update", e.label, null) {
+            IpProtection.setEvery(this, IpProtection.Every.entries[(e.ordinal + 1) % IpProtection.Every.entries.size]); build()
+        }
+        header("Your choices")
+        row("Countries", IpProtection.countries(this).joinToString { country(it) }.ifEmpty { "None blocked" }, null) { open("ipcountries") }
+        row("Networks", IpProtection.networks(this).joinToString().ifEmpty { "None blocked" }, null) { open("ipnets") }
+        row("Blocked addresses", IpProtection.ownBlocked(this).joinToString().ifEmpty { "None" }, null) { open("ipblock") }
+        row("Allowed addresses", IpProtection.ownAllowed(this).joinToString().ifEmpty { "None: always win over the lists" }, null) { open("ipallow") }
+        header("Incoming")
+        row("Block connections nobody asked for", "Other devices can't reach the phone first; replies to its own connections still come in",
+            switch(c.incoming, "Block connections nobody asked for") { v -> IpProtection.setChoice(this, "incoming", v); background { IpProtection.writeConf(this) } })
+        header("At home")
+        row("Home Wi-Fi", IpProtection.homes(this).joinToString().ifEmpty { "None" }, null) { open("iphomes") }
+        row("Blocklists at home too", null, switch(c.listsAtHome, "Blocklists at home too") { v -> IpProtection.setChoice(this, "lists_home", v); background { IpProtection.writeConf(this) } })
+        row("Block incoming at home too", null, switch(c.incomingAtHome, "Block incoming at home too") { v -> IpProtection.setChoice(this, "incoming_home", v); background { IpProtection.writeConf(this) } })
+        if (IpProtection.hasGeo(this, true) || IpProtection.hasGeo(this, false)) note(IpProtection.GEO_CREDIT)
+    }
+
+    private fun askUrl(now: String) {
+        val f = field("https://…", now)
+        android.app.AlertDialog.Builder(this).setTitle("Your own list").setView(f)
+            .setPositiveButton("Save") { _, _ ->
+                val u = f.text.toString().trim()
+                IpProtection.setCustomUrls(this, if (u.startsWith("https://")) listOf(u) else emptyList())
+                background { IpProtection.update(this) }
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun country(cc: String) = java.util.Locale("", cc).displayCountry.ifEmpty { cc }
+
+    /** Needs DB-IP's database: fetched on first use (a few MB), then monthly on Wi-Fi. */
+    private fun needGeo(country: Boolean): Boolean {
+        if (IpProtection.hasGeo(this, country)) return false
+        note("The ${if (country) "country" else "network"} database isn't on the phone yet.")
+        row("Download it", "About ${if (country) 5 else 7} MB from DB-IP, then once a month on Wi-Fi", null) {
+            note("Downloading…")
+            background { IpProtection.fetchGeo(this, country = country, asn = !country) }
+        }
+        note(IpProtection.GEO_CREDIT)
+        return true
+    }
+
+    private fun ipCountries() {
+        if (needGeo(true)) return
+        note("Connections to and from these countries are blocked. ${IpProtection.GEO_CREDIT}")
+        val chosen = IpProtection.countries(this).toMutableSet()
+        java.util.Locale.getISOCountries().sortedBy { country(it) }.forEach { cc ->
+            row(country(cc), null, switch(cc in chosen, country(cc)) { v ->
+                if (v) chosen += cc else chosen -= cc
+                IpProtection.setCountries(this, chosen); background { IpProtection.build(this) }
+            })
+        }
+    }
+
+    private fun ipNets() {
+        if (needGeo(false)) return
+        note("Block a company's or provider's whole network (its ASN). ${IpProtection.GEO_CREDIT}")
+        val chosen = IpProtection.networks(this).toMutableSet()
+        val f = field("Name or AS number", "")
+        content.addView(f, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        chosen.forEach { n -> row(n, "Blocked: tap to allow again", null) { chosen -= n; IpProtection.setNetworks(this, chosen); background { IpProtection.build(this) } } }
+        content.addView(results)
+        f.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+            override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+            override fun afterTextChanged(e: android.text.Editable?) {
+                val q = e.toString()
+                Thread {
+                    val found = if (q.length < 2) emptyList() else IpProtection.geo(this@ShieldActivity, false)?.search(q) ?: emptyList()
+                    main.post {
+                        results.removeAllViews()
+                        found.filter { it !in chosen }.forEach { n ->
+                            results.addView(TextView(this@ShieldActivity).apply {
+                                text = n; textSize = 18f; typeface = font; setTextColor(Color.WHITE); setPadding(0, dp(12), 0, dp(12))
+                                setOnClickListener { chosen += n; IpProtection.setNetworks(this@ShieldActivity, chosen); background { IpProtection.build(this@ShieldActivity) } }
+                            })
+                        }
+                    }
+                }.start()
+            }
+        })
+    }
+
+    private fun ipAddresses(allowed: Boolean) {
+        note(if (allowed) "Never blocked, whatever a list, country or network says." else "Blocked as well as the lists: an address, a range (1.2.3.0/24) or from-to.")
+        val l = (if (allowed) IpProtection.ownAllowed(this) else IpProtection.ownBlocked(this)).toMutableList()
+        val f = field("1.2.3.4 or 1.2.3.0/24", "")
+        content.addView(f, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        fun save() { if (allowed) IpProtection.setOwnAllowed(this, l) else IpProtection.setOwnBlocked(this, l); background { IpProtection.build(this) } }
+        row("Add", null, null) {
+            val r = com.bompotis.etesian.shield.ip.Ranges.parse(f.text.toString())
+            if (r == null) { f.error = "Not an address or range"; return@row }
+            if (r.toString() !in l) l += r.toString()
+            save()
+        }
+        l.forEach { a -> row(a, "Tap to remove", null) { l -= a; save() } }
+    }
+
+    private fun ipHomes() {
+        note("On these Wi-Fi networks IP protection can be lighter (see \u201cAt home\u201d). Everywhere else, everything applies.")
+        val homes = IpProtection.homes(this).toMutableSet()
+        IpProtection.currentWifi(this)?.takeIf { it !in homes }?.let { now ->
+            row("Add $now", "The Wi-Fi you're on now", null) { homes += now; background { IpProtection.setHomes(this, homes) } }
+        }
+        homes.forEach { h -> row(h, "Tap to remove", null) { homes -= h; background { IpProtection.setHomes(this, homes) } } }
+    }
+
+    private fun ipLog() {
+        val all = IpProtection.log()
+        if (all.isEmpty()) { note("Nothing blocked yet."); return }
+        val cdb = IpProtection.geo(this, true); val adb = IpProtection.geo(this, false)
+        val pm = packageManager
+        val names = HashMap<Int, String>()
+        fun app(uid: Int) = names.getOrPut(uid) { pm.getPackagesForUid(uid)?.firstOrNull()?.let { label(it) } ?: when (uid) { 0 -> "From outside"; 1000 -> "Android system"; else -> "uid $uid" } }
+        val where = HashMap<String, String>()
+        fun place(a: String) = where.getOrPut(a) { listOfNotNull(cdb?.lookup(a)?.let { country(it) }, adb?.lookup(a)).joinToString(", ") }
+        fun describe(e: com.bompotis.etesian.shield.ip.IpLog.Entry) = app(e.uid) + " " + place(e.address)
+        header("Most blocked")
+        com.bompotis.etesian.shield.ip.IpLog.top(all, { if (it.incoming) null else it.uid }, 3).forEach { (u, n) -> row(app(u), "$n connections", null) }
+        com.bompotis.etesian.shield.ip.IpLog.top(all, { cdb?.lookup(it.address) }, 3).forEach { (cc, n) -> row(country(cc), "$n connections", null) }
+        com.bompotis.etesian.shield.ip.IpLog.top(all, { it.address }, 3).forEach { (a, n) -> row(a, "$n, ${place(a)}", null) }
+        header("Latest")
+        val f = field("Search: app, address, country, network", "")
+        content.addView(f, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(list)
+        fun show(q: String) {
+            list.removeAllViews()
+            com.bompotis.etesian.shield.ip.IpLog.search(all, q) { describe(it) }.take(200).forEach { e ->
+                list.addView(TextView(this).apply {
+                    textSize = 16f; typeface = font; setTextColor(Color.WHITE); setPadding(0, dp(8), 0, dp(8))
+                    text = "${if (e.incoming) "In" else app(e.uid)}: ${e.address} ${e.protocolName} ${e.port}\n" +
+                        listOf(place(e.address), "${e.count}\u00d7", DateUtils.getRelativeTimeSpanString(e.last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS))
+                            .filter { it.isNotEmpty() }.joinToString(", ")
+                })
+            }
+        }
+        show("")
+        f.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+            override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+            override fun afterTextChanged(e: android.text.Editable?) = show(e.toString())
+        })
+        if (cdb != null || adb != null) note(IpProtection.GEO_CREDIT)
+    }
+
+    private fun field(hintText: String, value: String) = EditText(this).apply {
+        hint = hintText; setText(value); setSingleLine(); textSize = 18f; typeface = font; setTextColor(Color.WHITE); setHintTextColor(0xFF8C8C8C.toInt())
+        setBackgroundColor(0xFF262626.toInt()); setPadding(dp(16), dp(12), dp(16), dp(12)); contentDescription = hintText
     }
 
     private fun small(t: String) = TextView(this).apply { text = t; textSize = 14f; typeface = font; setTextColor(0xFF8C8C8C.toInt()); setPadding(dp(8), 0, dp(2), 0) }
