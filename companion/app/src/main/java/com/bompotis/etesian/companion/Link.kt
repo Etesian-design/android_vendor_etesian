@@ -267,7 +267,7 @@ object Link {
                 val f = Frame.of(m.data.getByteArray(Companion.K_FRAME) ?: return)
                 val p = Pending(out, m.arg1, "")
                 val path = f.str("path")
-                if (!allowedRest(path)) return reply(p, null, "not allowed on this phone")
+                if (!allowedRest(f.str("method").ifEmpty { "GET" }, path)) return reply(p, null, "not allowed on this phone")
                 restPool.execute {
                     val r = runCatching { Rest.raw(app, f.str("method").ifEmpty { "GET" }, path, f.m["body"] as? String) }
                     h.post {
@@ -290,10 +290,14 @@ object Link {
 
     private val restPool = java.util.concurrent.Executors.newFixedThreadPool(2)
 
-    /** An app's REST call goes out only for what the user lets this phone sync: Feeds' own paths, while Feeds is on. */
-    private fun allowedRest(path: String): Boolean {
+    /**
+     * An app's REST call goes out only for what the user lets this phone sync: Feeds' own paths, while Feeds is on. And
+     * where the server's AI models are (GET /phe/ai: an address, nothing of the user's), for Glance's assistant.
+     */
+    private fun allowedRest(method: String, path: String): Boolean {
         val p = path.substringBefore('?')
         if (".." in p || "//" in p) return false
+        if (p == "/phe/ai") return method == "GET"
         return (p == "/phe/feeds" || p.startsWith("/phe/feeds/")) && !p.startsWith("/phe/feeds/share") && Grants.allowed(app, "feeds")
     }
 
