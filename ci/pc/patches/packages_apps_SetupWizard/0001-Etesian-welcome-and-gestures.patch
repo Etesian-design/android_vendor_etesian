@@ -437,17 +437,18 @@ index 7e68e96..1842dc2 100644
  import android.content.Context
  import android.os.Bundle
  import android.os.UserHandle
-@@ -22,6 +23,9 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -22,6 +23,10 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
  
      private val metricsItem by lazy { toggle(R.id.metrics_item) }
      private val navKeysItem by lazy { toggle(R.id.nav_keys_item) }
 +    private val adblockItem by lazy { toggle(R.id.etesian_adblock_item) }
 +    private val firewallItem by lazy { toggle(R.id.etesian_firewall_item) }
++    private val ipItem by lazy { toggle(R.id.etesian_ip_item) }
 +    private val weatherItem by lazy { toggle(R.id.etesian_weather_item) }
  
      private var supportsKeyDisabler = false
  
-@@ -29,7 +33,41 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -29,7 +33,47 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
          super.onCreate(savedInstanceState)
  
          val osName = getString(R.string.os_name)
@@ -472,6 +473,12 @@ index 7e68e96..1842dc2 100644
 +        firewallItem.setOnCheckedChangeListener { isChecked ->
 +            SetupWizardApp.settingsBundle.putBoolean(KEY_FIREWALL, isChecked)
 +            sendBroadcast(android.content.Intent("com.bompotis.etesian.shield.SET").setPackage(SHIELD).putExtra("monitor", isChecked))
++        }
++        ipItem.isVisible = shield
++        ipItem.isChecked = SetupWizardApp.settingsBundle.getBoolean(KEY_IP, false)
++        ipItem.setOnCheckedChangeListener { isChecked ->
++            SetupWizardApp.settingsBundle.putBoolean(KEY_IP, isChecked)
++            sendBroadcast(android.content.Intent("com.bompotis.etesian.shield.SET").setPackage(SHIELD).putExtra("ip", isChecked))
 +        }
 +        // Weather for where the phone is (owner 2026-12-08): off unless chosen, so leaving it is the skip. The place is
 +        // found once here and handed to the launcher, which never reads the location on its own.
@@ -500,7 +507,7 @@ index 7e68e96..1842dc2 100644
          metricsItem.isChecked = metricsChecked
          myPageBundle.putBoolean(KEY_SEND_METRICS, metricsChecked)
      }
-@@ -99,8 +136,39 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+@@ -99,8 +136,40 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
          }
      }
  
@@ -536,6 +543,7 @@ index 7e68e96..1842dc2 100644
 +        private const val SHIELD = "com.bompotis.etesian.shield"
 +        private const val KEY_ADBLOCK = "etesian_adblock"
 +        private const val KEY_FIREWALL = "etesian_firewall"
++        private const val KEY_IP = "etesian_ip"
 +
 +        fun isKeyDisablerSupported(context: Context): Boolean {
              val hardware = LineageHardwareManager.getInstance(context)
@@ -6601,7 +6609,7 @@ index ed0a970..1945a3a 100644
      <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
      <string name="services_find_privacy_policy">You can read the privacy policy on another device by visiting:</string>
      <string name="services_privacy_policy_uri" translatable="false"><b>https://lineageos.org/legal</b></string>
-@@ -112,7 +112,22 @@
+@@ -112,7 +112,24 @@
      <string name="theme_preview">Theme preview</string>
  
      <!-- Finish Screen -->
@@ -6616,6 +6624,8 @@ index ed0a970..1945a3a 100644
 +    <string name="etesian_adblock_title">Block ads and trackers</string>
 +    <string name="etesian_firewall_title">Watch what apps connect to</string>
 +    <string name="etesian_firewall_summary">See the data and sites each app uses, and new apps start blocked until you allow them. Kept on the phone.</string>
++    <string name="etesian_ip_title">IP protection</string>
++    <string name="etesian_ip_summary">Block addresses known for attacks and malware, and connections nobody asked for away from home.</string>
 +    <string name="etesian_adblock_summary">For every app, in the phone\'s own DNS, without a VPN. You can change this later in Settings, System, Ad blocking and firewall.</string>
 +    <string name="etesian_weather_title">Weather for where you are</string>
 +    <string name="etesian_weather_summary">Finds the phone\'s place once, now; it isn\'t followed. Leave off to skip: the weather shows NO DATA until you choose a place in the home screen settings, Weather location.</string>
@@ -6629,7 +6639,7 @@ diff --git a/app/src/main/res/xml/lineage_settings_items.xml b/app/src/main/res/
 index 63caa36..cf6085b 100644
 --- a/app/src/main/res/xml/lineage_settings_items.xml
 +++ b/app/src/main/res/xml/lineage_settings_items.xml
-@@ -10,6 +10,24 @@
+@@ -10,6 +10,30 @@
          android:layout="@layout/setup_items_switch"
          android:title="@string/services_metrics_title" />
  
@@ -6644,6 +6654,12 @@ index 63caa36..cf6085b 100644
 +        android:layout="@layout/setup_items_switch"
 +        android:title="@string/etesian_firewall_title"
 +        android:summary="@string/etesian_firewall_summary" />
++
++    <SwitchItem
++        android:id="@+id/etesian_ip_item"
++        android:layout="@layout/setup_items_switch"
++        android:title="@string/etesian_ip_title"
++        android:summary="@string/etesian_ip_summary" />
 +
 +    <SwitchItem
 +        android:id="@+id/etesian_weather_item"
