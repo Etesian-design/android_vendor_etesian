@@ -66,8 +66,8 @@ repo forall -c "git am --abort 2>/dev/null; git reset -q --hard && git clean -fd
 cp /etesian/manifest/etesian.xml .repo/local_manifests/etesian.xml
 '"${MANIFEST:+cp /etesian/ci/$DEVICE/$MANIFEST .repo/local_manifests/$MANIFEST}"'
 # repo sync, tried 3 times: a source server quota or a dropped connection fails one fetch, and one fetch must not cost a
-# release. Each try is the same full sync, so a later one only fetches what is missing.
-sync_tree() { for i in 1 2 3; do repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync && return 0
+# release (GitHub answered 503 to 27 fetches on 2026-12-18). Each try fetches only what is missing, with fewer connections.
+sync_tree() { for i in 1 2 3; do repo sync -d -c -j$((8 / i)) --no-tags --no-clone-bundle --optimized-fetch --force-sync && return 0
     echo "repo sync failed (try $i of 3)" >&2; [ $i = 3 ] || sleep $((i * 60)); done; return 1; }
 # -d: back on the manifest revision, so patches applied as commits apply again
 sync_tree
