@@ -6669,11 +6669,11 @@ index 86c0dbd..d9d34c2 100644
      <string name="services_help_improve_cm">Ayudar a ameyorar <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
      <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> pente l\'unviu los datos de diagnósticu y d\'usu a <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Esta información nun se pue usar pa identificate mas val p\'agabitar a los desendolcadores pa que trabayen en coses como la duración de la batería, el rindimientu de les aplicaciones y les funciones nueves de <xliff:g id="name" example="LineageOS">%3$s</xliff:g>.</string>
 diff --git a/app/src/main/res/values-az/strings.xml b/app/src/main/res/values-az/strings.xml
-index d290f2e..22dd27a 100644
+index 538ee7e..a260513 100644
 --- a/app/src/main/res/values-az/strings.xml
 +++ b/app/src/main/res/values-az/strings.xml
 @@ -56,7 +56,6 @@
-     <string name="update_recovery_warning">Quraşdırma bitən kimi Geri qaytarma rejimi güncəllənəcək. Sağlam qalmasını istəyirsinizsə, bu özəlliyi sıradan çıxardın.</string>
+     <string name="update_recovery_warning">Qurulum bitən kimi Geri qaytarma rejimi güncəllənəcək. Sağlam qalmasını istəyirsinizsə, bu özəlliyi sıradan çıxardın.</string>
      <string name="update_recovery_setting">ƏS ilə birgə Lineage Geri qaytarma rejimini də güncəllə</string>
      <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
 -    <string name="setup_services">LineageOS özəllikləri</string>
@@ -7223,17 +7223,17 @@ index 4747705..1bd5616 100644
      <string name="services_help_improve_cm">Help mee met het verbeteren van <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
      <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> door automatisch diagnose- en verbruiksgegevens te verzenden naar  <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. Deze informatie kan niet gebruikt worden om u te identificeren en helpt de teams om te werken aan zaken zoals levensduur van de accu, app-prestaties en nieuwe <xliff:g id="name" example="LineageOS">%3$s</xliff:g> features.</string>
 diff --git a/app/src/main/res/values-nn-rNO/strings.xml b/app/src/main/res/values-nn-rNO/strings.xml
-index fd30e3f..b5a786c 100644
+index c884145..26c120f 100644
 --- a/app/src/main/res/values-nn-rNO/strings.xml
 +++ b/app/src/main/res/values-nn-rNO/strings.xml
-@@ -36,7 +36,6 @@
+@@ -56,7 +56,6 @@
      <string name="update_recovery_warning">Recovery vert oppdatert så snart du er ferdig med oppsettet. Slå av denne funksjonen om du vil halda på noverande versjon.</string>
      <string name="update_recovery_setting">Oppdater Lineage Recovery saman med operativsystemet</string>
      <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
 -    <string name="setup_services">LineageOS-funksjonar</string>
      <string name="services_pp_explanation">Desse tenestene utvidar kva eininga di kan gjera. Data vert brukt i samsvar med personvernreglane til <xliff:g id="name" example="LineageOS">%1$s</xliff:g>.</string>
+     <string name="services_find_privacy_policy">Du kan lesa retningslinjene for personvern på ei anna eining ved å gå til:</string>
      <string name="services_help_improve_cm">Hjelp til med å gjera <xliff:g id="name" example="LineageOS">%s</xliff:g> betre</string>
-     <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> ved å senda diagnose- og brukdata til <xliff:g id="name" example="LineageOS">%2$s</xliff:g> automatisk. Informasjonen kan ikkje brukast til å identifisera deg, men hjelper utviklarane med ting som batteritid, app-yting og nye <xliff:g id="name" example="LineageOS">%3$s</xliff:g>-funksjonar.</string>
 diff --git a/app/src/main/res/values-pl/strings.xml b/app/src/main/res/values-pl/strings.xml
 index fb5a073..ec7a8e6 100644
 --- a/app/src/main/res/values-pl/strings.xml
@@ -7379,10 +7379,10 @@ index 149febb..89e244a 100644
      <string name="press_center_to_go_home">Pritisnite sredinski gumb za domov</string>
  </resources>
 diff --git a/app/src/main/res/values-sq/strings.xml b/app/src/main/res/values-sq/strings.xml
-index 25420d6..0198096 100644
+index 22c1832..2c4cced 100644
 --- a/app/src/main/res/values-sq/strings.xml
 +++ b/app/src/main/res/values-sq/strings.xml
-@@ -36,7 +36,6 @@
+@@ -51,7 +51,6 @@
      <string name="update_recovery_warning">Rikuperimi do të përditësohet sapo të keni mbaruar konfigurimin. Nëse dëshironi ta mbani të paprekur, mbylleni këtë veçori.</string>
      <string name="update_recovery_setting">Përditësoni rikuperimin Lineage krahas OS</string>
      <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
@@ -7415,10 +7415,10 @@ index fc7e9b8..f15f7a1 100644
      <string name="setup_navigation">Navigering</string>
      <string name="navigation_summary">Välj önskad navigeringsmetod</string>
 diff --git a/app/src/main/res/values-ta/strings.xml b/app/src/main/res/values-ta/strings.xml
-index a8333da..5707341 100644
+index 15838e6..8757a48 100644
 --- a/app/src/main/res/values-ta/strings.xml
 +++ b/app/src/main/res/values-ta/strings.xml
-@@ -36,7 +36,6 @@
+@@ -46,7 +46,6 @@
      <string name="update_recovery_warning">நீர் அமைப்பை முடித்தவுடனே மீட்டெடுப்பு புதுப்பிக்கப்படும். அப்படியே வைக்க வேண்டுமானால், இச்சிறப்பியலை முடக்குக.</string>
      <string name="update_recovery_setting">OS உடன் இணைந்து Lineage மீட்டெடுப்பைப் புதுப்பிக்க</string>
      <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
@@ -7535,7 +7535,7 @@ index 24463cd..573304e 100644
      <string name="services_help_improve_cm">協助改善 <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
      <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> 經由傳送錯誤報告及使用資料給 <xliff:g id="name" example="LineageOS">%2$s</xliff:g>，這些資料不會用於識別您的身分，而是用於幫助團隊改善電池壽命、應用程式效能與新的 <xliff:g id="name" example="LineageOS">%3$s</xliff:g> 功能。</string>
 diff --git a/app/src/main/res/values/dimens.xml b/app/src/main/res/values/dimens.xml
-index a264d61..3a8db69 100644
+index 1c5febe..76337c8 100644
 --- a/app/src/main/res/values/dimens.xml
 +++ b/app/src/main/res/values/dimens.xml
 @@ -62,4 +62,5 @@

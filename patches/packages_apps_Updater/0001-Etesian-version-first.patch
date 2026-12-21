@@ -42,10 +42,10 @@ index 126a7a4..978dafe 100644
      val buildVersionIncremental: String = SystemProperties.get(PROP_BUILD_VERSION_INCREMENTAL, "")
  
 diff --git a/app/src/main/java/org/lineageos/updater/deviceinfo/UpdaterCard.kt b/app/src/main/java/org/lineageos/updater/deviceinfo/UpdaterCard.kt
-index 2d7795f..a02859c 100644
+index 2176c92..be1ce08 100644
 --- a/app/src/main/java/org/lineageos/updater/deviceinfo/UpdaterCard.kt
 +++ b/app/src/main/java/org/lineageos/updater/deviceinfo/UpdaterCard.kt
-@@ -247,6 +247,22 @@ fun UpdaterCard(
+@@ -254,6 +254,22 @@ fun UpdaterCard(
                          .fillMaxWidth()
                          .padding(SettingsDimension.paddingLarge),
                  ) {
@@ -68,14 +68,14 @@ index 2d7795f..a02859c 100644
                      Image(
                          painter = painterResource(R.drawable.lineage_mark_tight),
                          contentDescription = stringResource(R.string.brand_name),
-@@ -265,6 +281,7 @@ fun UpdaterCard(
+@@ -272,6 +288,7 @@ fun UpdaterCard(
                          style = versionStyle,
                          modifier = Modifier.alignByBaseline(),
                      )
 +                    }
                  }
  
-                 Spacer(modifier = Modifier.height(SettingsSpace.medium5))
+                 if (!compact) {
 diff --git a/app/src/main/java/org/lineageos/updater/notifications/NotificationHelper.kt b/app/src/main/java/org/lineageos/updater/notifications/NotificationHelper.kt
 index 47489ac..448f29d 100644
 --- a/app/src/main/java/org/lineageos/updater/notifications/NotificationHelper.kt
