@@ -60,8 +60,12 @@ repo forall -c "git am --abort 2>/dev/null; git reset -q --hard && git clean -fd
 # Etesian'"'"'s apps in their own repos (Glance), fetched and built from source with the ROM.
 cp /etesian/manifest/etesian.xml .repo/local_manifests/etesian.xml
 '"${MANIFEST:+cp /etesian/ci/$DEVICE/$MANIFEST .repo/local_manifests/$MANIFEST}"'
+# repo sync, tried 3 times: a source server quota or a dropped connection fails one fetch, and one fetch must not cost a
+# release. Each try is the same full sync, so a later one only fetches what is missing.
+sync_tree() { for i in 1 2 3; do repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync && return 0
+    echo "repo sync failed (try $i of 3)" >&2; [ $i = 3 ] || sleep $((i * 60)); done; return 1; }
 # -d: back on the manifest revision, so patches applied as commits apply again
-repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync
+sync_tree
 '"$PREPARE"'
 # LineageOS includes vendor/extra/product.mk in every product when it exists: Etesian comes in there.
 mkdir -p vendor/extra && echo "\$(call inherit-product, vendor/etesian/etesian.mk)" > vendor/extra/product.mk

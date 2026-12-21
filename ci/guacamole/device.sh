@@ -9,7 +9,7 @@ MANIFEST=device.xml
 PREPARE='
 if ! cmp -s device/oneplus/guacamoleg/manifest/guacamoleg.xml .repo/local_manifests/guacamoleg.xml; then
     cp device/oneplus/guacamoleg/manifest/guacamoleg.xml .repo/local_manifests/guacamoleg.xml
-    repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync
+    sync_tree
 fi
 # The same upstream clash as the 5G model (ci/guacamoleg/device.sh): sepolicy_vndr and hardware/oplus label the LSM Listen
 # wakeup node twice.

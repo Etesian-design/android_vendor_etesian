@@ -10,7 +10,7 @@ PREPARE='
 # The device tree'"'"'s own manifest, synced again when it changed (a first run, or a new dependency).
 if ! cmp -s device/oneplus/guacamoleg/manifest/guacamoleg.xml .repo/local_manifests/guacamoleg.xml; then
     cp device/oneplus/guacamoleg/manifest/guacamoleg.xml .repo/local_manifests/guacamoleg.xml
-    repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync
+    sync_tree
 fi
 [ -d vendor/oneplus/guacamoleg/radio ] || {
     echo "no 5G firmware in vendor/oneplus/guacamoleg: run device/oneplus/guacamoleg/extract-radio.sh once (ci/guacamoleg/device.sh)" >&2; exit 1; }

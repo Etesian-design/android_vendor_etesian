@@ -8,7 +8,7 @@ PREPARE='
 # The device tree'"'"'s own manifest, synced again when it changed (a first run, or a new dependency).
 if ! cmp -s device/sony/griffin/manifest/griffin.xml .repo/local_manifests/griffin.xml; then
     cp device/sony/griffin/manifest/griffin.xml .repo/local_manifests/griffin.xml
-    repo sync -d -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync
+    sync_tree
 fi
 device/sony/griffin/patches/apply.sh /src
 '
