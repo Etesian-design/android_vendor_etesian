@@ -22,7 +22,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; ETESIAN="$(cd "$HERE/.." && pwd)"
 # GitHub only and keeps no copy, so a failed step could not be read on the machine that ran it. The newest 30 are kept.
 mkdir -p "$CI/logs"; LOG="$CI/logs/$DEVICE-$VERSION-$(date -u +%Y%m%d-%H%M%S).log"
 exec > >(tee -a "$LOG") 2>&1
-ls -1t "$CI"/logs/*.log 2>/dev/null | tail -n +31 | xargs -r rm -f --
+# find, not ls of a glob: on a first run tee may not have made the log yet, the glob matches nothing, ls fails and
+# pipefail ended the release in its first second (2026-12-21). Keeping logs tidy never fails a release.
+find "$CI/logs" -maxdepth 1 -name '*.log' -printf '%T@ %p\n' | sort -rn | tail -n +31 | cut -d' ' -f2- | xargs -r rm -f -- || true
 [ -f "$HERE/$DEVICE/device.sh" ] || { echo "no ci/$DEVICE/device.sh" >&2; exit 1; }
 LUNCH=""; PREPARE=""; MANIFEST=""; TREE=""
 # shellcheck source=/dev/null
