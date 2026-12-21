@@ -18,6 +18,11 @@ DEVICE="${1:?usage: release.sh <device> <version>, the passphrase on stdin}"
 VERSION="${2:?usage: release.sh <device> <version>, the passphrase on stdin}"
 CI="${CI_DIR:?CI_DIR: ~/ci of the host, as the runner sees it}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; ETESIAN="$(cd "$HERE/.." && pwd)"
+# Everything this prints also goes to $CI/logs/<device>-<version>-<time>.log on the host: the runner sends a step's output to
+# GitHub only and keeps no copy, so a failed step could not be read on the machine that ran it. The newest 30 are kept.
+mkdir -p "$CI/logs"; LOG="$CI/logs/$DEVICE-$VERSION-$(date -u +%Y%m%d-%H%M%S).log"
+exec > >(tee -a "$LOG") 2>&1
+ls -1t "$CI"/logs/*.log 2>/dev/null | tail -n +31 | xargs -r rm -f --
 [ -f "$HERE/$DEVICE/device.sh" ] || { echo "no ci/$DEVICE/device.sh" >&2; exit 1; }
 LUNCH=""; PREPARE=""; MANIFEST=""; TREE=""
 # shellcheck source=/dev/null
