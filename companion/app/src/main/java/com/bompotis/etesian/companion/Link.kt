@@ -364,11 +364,14 @@ object Link {
     /**
      * An app's REST call goes out only for what the user lets this phone sync: Feeds' own paths, while Feeds is on. And
      * where the server's AI models are (GET /phe/ai: an address, nothing of the user's), for Glance's assistant.
+     * And whether a link's site is on one of the server's lists of harmful sites (/phe/linkcheck), for Messaging's question before a link.
      */
     private fun allowedRest(method: String, path: String): Boolean {
         val p = path.substringBefore('?')
         if (".." in p || "//" in p) return false
         if (p == "/phe/ai") return method == "GET"
+        if (p == "/phe/linkcheck") return method == "GET"
+        if (p == "/phe/linkcheck/check") return method == "POST"
         return (p == "/phe/feeds" || p.startsWith("/phe/feeds/")) && !p.startsWith("/phe/feeds/share") && Grants.allowed(app, "feeds")
     }
 
