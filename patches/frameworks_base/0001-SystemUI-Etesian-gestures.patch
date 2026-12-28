@@ -153,7 +153,7 @@ index 73794b8e0a85..661bca3ec068 100644
      @Retention(RetentionPolicy.SOURCE)
      public @interface KeyGestureType {
 diff --git a/core/java/android/widget/Button.java b/core/java/android/widget/Button.java
-index 2864aaadfd0b..a640214f2b47 100644
+index 2864aaadfd0b..8fb073ca45b9 100644
 --- a/core/java/android/widget/Button.java
 +++ b/core/java/android/widget/Button.java
 @@ -24,6 +24,7 @@ import android.app.compat.CompatChanges;
@@ -164,7 +164,7 @@ index 2864aaadfd0b..a640214f2b47 100644
  import android.content.pm.PackageManager;
  import android.util.AttributeSet;
  import android.view.InputDevice;
-@@ -193,6 +194,41 @@ public class Button extends TextView {
+@@ -193,6 +194,45 @@ public class Button extends TextView {
          super(context, attrs, defStyleAttr, defStyleRes);
      }
  
@@ -181,13 +181,17 @@ index 2864aaadfd0b..a640214f2b47 100644
 +        super.setTextColor(colors);
 +    }
 +
++    // An override needs the annotation again: without it no notification or widget can colour a button, and one that
++    // tries is refused; for an incoming call's that crashed the Phone app (2026-12-08 to 12-28).
 +    @Override
++    @android.view.RemotableViewMethod
 +    public void setTextColor(int color) {
 +        if (mEtesianTextColors != null) return;
 +        super.setTextColor(color);
 +    }
 +
 +    @Override
++    @android.view.RemotableViewMethod
 +    public void setTextColor(ColorStateList colors) {
 +        if (mEtesianTextColors != null && colors != mEtesianTextColors) return;
 +        super.setTextColor(colors);
