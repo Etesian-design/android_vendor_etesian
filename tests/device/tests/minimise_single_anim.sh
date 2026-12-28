@@ -1,8 +1,8 @@
 # Edge swipe minimise: the swipe feedback slides the app away ONCE; home is then started with no
 # system window animation (a second slide of the app over Open applications was the bug).
-G=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/GestureService.kt
+G=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/GestureService.kt
 check "goHome starts home without a window animation" 'grep -q "makeCustomAnimation(this, 0, 0)" $G && grep -q "startActivity(home, still)" $G'
-D=~/android/lineage/vendor/etesian/launcher/app/src/platform/java/com/bompotis/etesian/launcher/platform/WindowDrag.kt
+D=~/android/lineage/packages/apps/EtesianLauncher/app/src/platform/java/com/bompotis/etesian/launcher/platform/WindowDrag.kt
 check "window drag shows Open applications without a window animation" '! grep -q "startActivity(HomeActivity.switcherIntent" $D && grep -q "HomeActivity.showStill" $D'
 # Regression 2026-10-28: after the window-drag minimise, home was started again with the default
 # window animation, so Open applications slid in a second time. Ask the window manager directly:

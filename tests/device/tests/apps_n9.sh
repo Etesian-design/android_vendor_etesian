@@ -25,7 +25,7 @@ SH=$(A shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f2); cy=$(ec
 check "the world clock's Add city is on the bar (${cy:-?} of $SH)" '[ -n "$cy" ] && [ "$cy" -gt $((SH * 7 / 8)) ]'
 check "and there is no floating pill" '! echo "$u" | grep -q "resource-id=\"com.android.deskclock:id/fab\""'
 
-open_app org.lineageos.etar; u=$(dump); A exec-out screencap -p > "$SHOTS/apps_calendar.png"
+open_app com.bompotis.etesian.calendar; u=$(dump); A exec-out screencap -p > "$SHOTS/apps_calendar.png"
 check "Calendar opens on the month (its tab selected, not only lit)" 'echo "$u" | grep -q "content-desc=\"Month\"[^>]*selected=\"true\""'
 
 sh_ pm clear com.android.calculator2 >/dev/null   # a fresh calculator: no result kept from an earlier run
@@ -56,7 +56,7 @@ set -- $(cb "$u" licenses | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr '[
 check "Licences button opens the licences" 'A shell dumpsys activity activities | grep -m1 ResumedActivity | grep -q Licenses'
 sh_ input keyevent BACK; sleep 1
 
-open_app com.android.contacts; u=$(dump); A exec-out screencap -p > "$SHOTS/apps_contacts.png"
+open_app com.bompotis.etesian.contacts; u=$(dump); A exec-out screencap -p > "$SHOTS/apps_contacts.png"
 check "Contacts has no drawer button on top" '! echo "$u" | grep -qi "content-desc=\"Open navigation drawer\""'
 m=$(echo "$u" | grep -o 'content-desc="More options"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | tail -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr '[],' '   ')
 if [ -n "$m" ]; then set -- $m; A shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 1.5; fi
@@ -82,7 +82,7 @@ check "the browser's address bar is at the bottom ($ubt of $SHt)" '[ "$ubt" -gt 
 check "Top sites is a list of names, no tiles" 'echo "$u" | grep -q "text=\"Top sites\"" && ! echo "$u" | grep -q "class=\"android.widget.GridLayout\""'
 sh_ am force-stop org.lineageos.jelly
 
-for p in com.android.deskclock org.lineageos.etar com.android.calculator2 com.android.contacts com.android.documentsui; do sh_ am force-stop $p; done
-check "Events' Clear and Refresh are filled N9 pills" 'grep -q "background = N9.sectionButton(context)" ~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/EventsPage.kt'
-check "the launcher's menu glyph is three bars" 'grep -q "M4,5.5h16" ~/android/lineage/vendor/etesian/launcher/app/src/main/res/drawable/tb_menu.xml'
+for p in com.android.deskclock com.bompotis.etesian.calendar com.android.calculator2 com.bompotis.etesian.contacts com.android.documentsui; do sh_ am force-stop $p; done
+check "Events' Clear and Refresh are filled N9 pills" 'grep -q "background = N9.sectionButton(context)" ~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/EventsPage.kt'
+check "the launcher's menu glyph is three bars" 'grep -q "M4,5.5h16" ~/android/lineage/packages/apps/EtesianLauncher/app/src/main/res/drawable/tb_menu.xml'
 home

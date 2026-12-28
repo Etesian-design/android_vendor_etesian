@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Belle Wi-Fi glyph (belle-ref2/4): a dot and three separate arcs of one weight with round ends. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:pathData="M8.02,15.86A5.2,5.2 0,0 1,15.98,15.86M4.80,13.16A9.4,9.4 0,0 1,19.20,13.16M1.58,10.46A13.6,13.6 0,0 1,22.42,10.46"/>
-    <path android:fillColor="#FFFFFFFF" android:pathData="M12,17.2a1.9,1.9 0,1 1,0 3.8a1.9,1.9 0,1 1,0 -3.8z"/>
-</vector>

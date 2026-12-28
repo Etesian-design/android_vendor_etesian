@@ -42,6 +42,8 @@ mkdir -p "$OUT" "$W/ccache"; rm -f "$OUT"/etesian-*-"$DEVICE".zip "$OUT"/etesian
 # Meeye, the launcher's default icon pack, is never committed (third-party): fetched here, pinned and checksummed, so the
 # release has it as a local build does (etesian.mk leaves it out when it is missing, and the copy below would delete it).
 "$ETESIAN/meeye/fetch.sh"
+# Etesian's released apps, the same way (apps/apps.lock)
+"$ETESIAN/apps/fetch.sh"
 
 docker build -q -t etesian-rom-builder "$HERE/builder" >/dev/null
 # One ROM build at a time: two at once run the DeskMini out of memory and the kernel kills the Java steps of both
@@ -64,7 +66,7 @@ run '
 cd /src
 ccache -M 60G >/dev/null
 repo forall -c "git am --abort 2>/dev/null; git reset -q --hard && git clean -fdq"
-# Etesian'"'"'s apps in their own repos (Glance), fetched and built from source with the ROM.
+# Etesian'"'"'s projects in their own repos (the launcher, the shared UI parts, Glance), fetched and built from source with the ROM.
 cp /etesian/manifest/etesian.xml .repo/local_manifests/etesian.xml
 '"${MANIFEST:+cp /etesian/ci/$DEVICE/$MANIFEST .repo/local_manifests/$MANIFEST}"'
 # repo sync, tried 3 times: a source server quota or a dropped connection fails one fetch, and one fetch must not cost a

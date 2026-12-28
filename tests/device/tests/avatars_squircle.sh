@@ -1,11 +1,11 @@
 # Contact avatars and icon tiles are N9 squircles (n = 2.8), never circles: the recipient chip
 # (libchips, used by Messaging; Etar's copy), settingslib's user avatar, Settings' modes contact
 # photos / icon tiles (bug 2026-10-25 follow-up). Content (album art, photos) stays square.
-R=/home/memphisx/android/lineage
+R=/home/memphisx/android/lineage; G=$HOME/Git   # Etesian's app repos (tools/fetch.sh there puts the sources in work/)
 for f in frameworks/opt/chips/src/com/android/ex/chips/RecipientEditTextView.java \
          frameworks/opt/chips/src/com/android/ex/chips/CircularImageView.java \
-         packages/apps/Etar/app/src/main/java/com/android/calendar/chips/RecipientEditTextView.java \
-         packages/apps/Etar/app/src/main/java/com/android/calendar/chips/CircularImageView.java \
+         ../../Git/etesian-calendar/work/etar/app/src/main/java/com/android/calendar/chips/RecipientEditTextView.java \
+         ../../Git/etesian-calendar/work/etar/app/src/main/java/com/android/calendar/chips/CircularImageView.java \
          packages/apps/Settings/src/com/android/settings/notification/modes/IconUtil.java; do
   check "no circles: ${f##*/} (source)" "[ -f $R/$f ] && ! grep -q 'drawCircle\|OvalShape' $R/$f"
 done
@@ -16,7 +16,7 @@ check "modes contact photos not circular (source)" "[ -f $f ] && ! grep -q 'setC
 # On the phone: the chip avatar for a test number is a squircle. At the avatar's 45° diagonal
 # a circle reaches 1.0 of the radius, an n=2.8 squircle ~1.10.
 PY=${PY:-/home/memphisx/android/.venv-tools/bin/python}
-M=com.android.messaging
+M=com.bompotis.etesian.messaging
 unlock; sh_ am force-stop $M
 sh_ am start -a android.intent.action.SENDTO -d smsto: >/dev/null; sleep 3
 if top_activity | grep -q $M; then
@@ -55,5 +55,5 @@ PYEOF
   for _ in 1 2 3; do sh_ input keyevent BACK; sleep 1; done
   sh_ am force-stop $M
 fi
-check "messaging did not crash" '! crashed com.android.messaging'
+check "messaging did not crash" '! crashed com.bompotis.etesian.messaging'
 home

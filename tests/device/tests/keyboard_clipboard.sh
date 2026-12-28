@@ -1,7 +1,7 @@
 # Upstream LatinIME (2026-11, rebased onto in 2f1bdc9) added a clipboard suggestion to the strip. With the
 # N9 strip hosted, a fresh copy must show inside it next to attach, emoticon, the counter and Send.
 # Nothing is sent; the copied word is typed into an empty draft, copied, and deleted again.
-M=com.android.messaging; K=com.android.inputmethod.latin
+M=com.bompotis.etesian.messaging; K=com.android.inputmethod.latin
 wdump() { sh_ uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1; sh_ cat /sdcard/w.xml; }
 unlock
 sh_ am force-stop $M

@@ -2,7 +2,7 @@
 # rectangles instead of squircles, a black dial instead of warm charcoal, no second hand on the small clock, a round data meter.
 # Places them on an emptied Widgets view, checks the dial colour and that the small clock's second hand moves, then puts the
 # user's widgets back.
-R=~/android/lineage/vendor/etesian/launcher/app/src/main/res
+R=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/res
 check "drawables come from tools/belle_art.py (no rounded rectangles)" 'bash ~/android/lineage/vendor/etesian/tests/source/belle_shapes.sh | grep -q ^PASS'
 check "small analog clock has a second hand" 'grep -q hand_second $R/layout/bc_analog.xml'
 unlock

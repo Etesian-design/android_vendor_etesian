@@ -2,7 +2,7 @@
 # within reach of the thumb. Its size is the user's (a slider with a live preview in Etesian settings, default 70%:
 # half suits only very large phones). It always sits in a corner, never the middle; a tap in the empty space moves
 # it to the corner nearest the tap; a double tap there returns to full screen. On from an app shortcut, a toolbar or Breeze button, or a Breeze gesture.
-L=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher
+L=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher
 G=com.bompotis.etesian.glance
 # Real screen coordinates throughout (the library maps taps and dumps onto 1080 x 2160): raw adb.
 A() { command adb "$@"; }

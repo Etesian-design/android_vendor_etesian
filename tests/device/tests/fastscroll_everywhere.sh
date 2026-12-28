@@ -1,24 +1,24 @@
 # The N9 fast scroll is universal: every list with a fast scroller uses the Etesian one
 # (grey band, section labels, dot, dark finger band with the big section), and Calendar's agenda
 # shows full dates ("Mon 27 Oct").
-R=/home/memphisx/android/lineage
-FS=$R/vendor/etesian/fastscroll/src/com/bompotis/etesian/fastscroll
+R=/home/memphisx/android/lineage; G=$HOME/Git   # Etesian's app repos (tools/fetch.sh there puts the sources in work/)
+FS=$R/frameworks/libs/etesian-ui/fastscroll/src/com/bompotis/etesian/fastscroll
 check "one shared look (source)" '[ -f $FS/FastScrollCore.java ] && grep -q "FastScrollCore" $FS/EtesianFastScroller.java && grep -q "FastScrollCore" $FS/EtesianListFastScroller.java && grep -q "70f / 480f" $FS/FastScrollCore.java'
 for f in packages/apps/Dialer/java/com/android/dialer/contactsfragment/ContactsFragment.java \
-         packages/apps/Etar/app/src/main/java/com/android/calendar/agenda/AgendaListView.java \
+         ../../Git/etesian-calendar/work/etar/app/src/main/java/com/android/calendar/agenda/AgendaListView.java \
          packages/apps/DeskClock/res/layout/cities_activity.xml \
          packages/apps/Twelve/app/src/main/java/org/lineageos/twelve/fragments/N9LibraryListFragment.kt \
          packages/apps/DocumentsUI/src/com/android/documentsui/dirlist/DirectoryFragment.java \
-         packages/apps/Contacts/src/com/android/contacts/list/PinnedHeaderListView.java; do
+         ../../Git/etesian-contacts/work/contacts/src/com/android/contacts/list/PinnedHeaderListView.java; do
   check "uses the Etesian scroller: ${f##*/}" "[ -f $R/$f ] && grep -q 'com.bompotis.etesian.fastscroll\|EtesianFastScroller\|EtesianListFastScroller' $R/$f"
 done
-check "agenda sections are full dates (source)" "grep -q 'EEE d MMM' $R/packages/apps/Etar/app/src/main/java/com/android/calendar/agenda/AgendaListView.java"
+check "agenda sections are full dates (source)" "grep -q 'EEE d MMM' $G/etesian-calendar/work/etar/app/src/main/java/com/android/calendar/agenda/AgendaListView.java"
 # Row text never runs under the band (70/480 of the width, reserved at the list's end).
 under_band() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -o '<node[^>]*text="[^"]\+"[^>]*bounds="[^"]*"' | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | tr -c '0-9\n' ' ' | awk -v lim=$(( 1080 - 1080 * 70 / 480 + 4 )) '$2 > 300 && $4 < 2000 && $3 > lim {n++} END {print n+0}'; }
 # On the phone: Calendar's agenda, finger on the band shows a date.
 PY=${PY:-/home/memphisx/android/.venv-tools/bin/python}
 unlock
-E=org.lineageos.etar
+E=com.bompotis.etesian.calendar
 # A local test calendar with an event a day (no reminders), removed afterwards.
 had=$(sh_ content query --uri content://com.android.calendar/calendars --projection _id:name | grep -c "name=hdtest")
 [ "$had" = 0 ] && sh_ "content insert --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=hdtest&account_type=LOCAL' --bind account_name:s:hdtest --bind account_type:s:LOCAL --bind name:s:hdtest --bind calendar_displayName:s:hdtest --bind calendar_color:i:-16776961 --bind calendar_access_level:i:700 --bind ownerAccount:s:hdtest --bind visible:i:1 --bind sync_events:i:1"
@@ -74,7 +74,7 @@ c=im.crop((40,int(h*.3),w//2,int(h*.7))); px=list(c.tobytes()); print(sum(1 for 
 fi
 sh_ "content delete --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=hdtest&account_type=LOCAL' --where \"name='hdtest'\""
 check "test calendar removed" '! sh_ content query --uri content://com.android.calendar/calendars | grep -q name=hdtest'
-check "calendar did not crash" '! crashed org.lineageos.etar'
+check "calendar did not crash" '! crashed com.bompotis.etesian.calendar'
 sh_ am force-stop $E
 # Store categories: the counts stay left of the band.
 S=com.bompotis.etesian.store

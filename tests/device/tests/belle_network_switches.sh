@@ -2,7 +2,7 @@
 # the phone and its carrier support (5G only with a 5G modem, 4G, VoLTE and Wi-Fi calling when the carrier has them); a switch
 # that was set to 3G becomes the 4G one. Checks the picker, the 3G-to-4G change and that the 4G switch takes LTE (and 5G) away
 # and gives them back. Puts the widgets, the switch prefs and the allowed network types back as it found them.
-SRC=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/BelleClassic2.kt
+SRC=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/BelleClassic2.kt
 check "no 3G switch kind in the source" '! grep -q "Kind(\"3g\"" $SRC'
 unlock
 PF=/data/data/$LAUNCHER/shared_prefs/belle_classic.xml

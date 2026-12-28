@@ -4,7 +4,7 @@
 # composer; ongoing progress is pinned first under Notifications.
 # Silent: the launcher's own test channel, no sound; the reply goes back to the launcher itself.
 for f in EventsPage.kt EventsReply.kt N9Sheet.kt TestNotifyReceiver.kt; do
-  check "$f exists" '[ -f /home/memphisx/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/$f ]'
+  check "$f exists" '[ -f /home/memphisx/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/$f ]'
 done
 dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }
 post() { sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind ${1:-message} >/dev/null; }

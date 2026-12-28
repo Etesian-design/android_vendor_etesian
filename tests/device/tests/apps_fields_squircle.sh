@@ -18,7 +18,7 @@ field() {  # field <name> <package> <uiautomator match> [pull: the field sits ab
   check "$1: squircle-half ends (rim at ${p}% in; 12-27)" '[ "$p" -ge 12 ] && [ "$p" -le 27 ]'
 }
 field Browser org.lineageos.jelly 'resource-id="org.lineageos.jelly:id/urlCardView"'
-field Messaging com.android.messaging 'resource-id="com.android.messaging:id/conversation_list_search_field"' pull
+field Messaging com.bompotis.etesian.messaging 'resource-id="com.bompotis.etesian.messaging:id/conversation_list_search_field"' pull
 field Phone com.android.dialer 'resource-id="com.android.dialer:id/search_box_collapsed"'
 home
-for p in org.lineageos.jelly com.android.messaging com.android.dialer; do check "$p did not crash" '! crashed $p'; done
+for p in org.lineageos.jelly com.bompotis.etesian.messaging com.android.dialer; do check "$p did not crash" '! crashed $p'; done

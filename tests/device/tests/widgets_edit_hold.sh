@@ -1,8 +1,8 @@
 # Bugs 2026-10-29 #3 #4 #6 #7: swiping across the Widgets view turned edit mode on (the hold timer
 # on a widget kept running once the pager took the swipe); edit mode only started on a widget, not
 # on empty space; the picker opened collapsed; widgets resized from one corner only.
-W=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/WidgetsPage.kt
-P=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/WidgetPicker.kt
+W=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/WidgetsPage.kt
+P=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/WidgetPicker.kt
 check "edit hold is timed on the page and cancelled by moves/cancel" 'grep -q "private val editHold" $W && grep -q "ACTION_CANCEL -> removeCallbacks(editHold)" $W'
 check "no per-widget hold timer left" '! grep -q "postDelayed(longPress" $W'
 check "resize handles on three corners (not the top right)" 'grep -q "Gravity.BOTTOM or Gravity.START, -1, 1" $W && grep -q "Gravity.TOP or Gravity.START, -1, -1" $W && ! grep -q "Gravity.TOP or Gravity.END, 1" $W'

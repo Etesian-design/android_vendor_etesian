@@ -1,6 +1,6 @@
 # User 2026-10-27: edit mode in Open applications must start from a long-press anywhere on the
 # view, not only on a card (none: nothing to edit). Also no help text while merging/splitting.
-L=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher
+L=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher
 check "no merge/split hint text left" '! grep -q "showHint\|Pull apart to separate\|Release to split" $L/SwitcherPage.kt'
 dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }
 unlock; home

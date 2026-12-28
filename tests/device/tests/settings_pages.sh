@@ -3,7 +3,7 @@
 # with such settings starts with a live preview that redraws when one of them changes. All additions
 # stay off by default (Settings.Secure etesian_extra_<name>, unset = 0).
 dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }
-E=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher
+E=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher
 PY=/home/memphisx/android/.venv-tools/bin/python
 page() { sh_ am start -f 0x10008000 -n $LAUNCHER/.SettingsActivity --es section $1 >/dev/null; sleep 2.5; }
 has() { local i; for i in $(seq 1 16); do dump | grep -q "text=\"$1\"" && return 0; sh_ input swipe 540 1800 540 1250 400; sleep 0.7; done; return 1; }

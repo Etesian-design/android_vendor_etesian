@@ -13,10 +13,10 @@ nav_touchable() { sh_ dumpsys window windows | grep -A6 'Window{.* NavigationBar
 sh_ am start -a android.settings.WIFI_SETTINGS >/dev/null; sleep 3
 check "Settings sub page: Back is drawn in Settings' own window ($(back_pkg))" '[ "$(back_pkg)" = com.android.settings ]'
 check "SystemUI's bar takes no touches over it" '[ "$(nav_touchable)" = no ]'
-sh_ am start -n com.android.messaging/.ui.conversationlist.ConversationListActivity >/dev/null; sleep 3
+sh_ am start -n com.bompotis.etesian.messaging/com.android.messaging.ui.conversationlist.ConversationListActivity >/dev/null; sleep 3
 # Its main page has no Back: its New message button, in the bottom strip of its own window
 # (2026-11-04: a page that isn't edge-to-edge got a 0 px bar, the inset consumed by the decor).
-new_msg() { dump | tr '>' '\n' | grep 'package="com.android.messaging"' | grep -i 'content-desc="Start new conversation"' | grep -o 'bounds="\[[0-9]*,[0-9]*\]' | grep -o ',[0-9]*' | tr -d ,; }
+new_msg() { dump | tr '>' '\n' | grep 'package="com.bompotis.etesian.messaging"' | grep -i 'content-desc="Start new conversation"' | grep -o 'bounds="\[[0-9]*,[0-9]*\]' | grep -o ',[0-9]*' | tr -d ,; }
 check "Messaging: its bar is in its own window (New message at y=$(new_msg))" '[ "$(new_msg)" -gt 1900 ] 2>/dev/null'
 # 2026-11-04 (user): Back in the bar did nothing in Messaging, Gallery... (it injected a key, which
 # needs INJECT_EVENTS). A tap on it now goes back.
@@ -34,8 +34,8 @@ check "landscape: Back sits at the left edge (x=$bx)" '[ -n "$bx" ] && [ "$bx" -
 sh_ settings put system user_rotation 0; sleep 2
 # 2026-11-04: in Calendar the decor pads its children for the navigation bar, and the bar sat a
 # bar's height above the bottom edge over an empty strip (taps there did nothing).
-sh_ am start -n org.lineageos.etar/com.android.calendar.AllInOneActivity >/dev/null; sleep 3
-cal_btn_y() { dump | tr '>' '\n' | grep 'package="org.lineageos.etar"' | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | sed 's/.*,\([0-9]*\)\]"$/\1/' | sort -n | tail -1; }
+sh_ am start -n com.bompotis.etesian.calendar/com.android.calendar.AllInOneActivity >/dev/null; sleep 3
+cal_btn_y() { dump | tr '>' '\n' | grep 'package="com.bompotis.etesian.calendar"' | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | sed 's/.*,\([0-9]*\)\]"$/\1/' | sort -n | tail -1; }
 cy=$(cal_btn_y)
 check "Calendar: its bar sits on the bottom edge (lowest button ends at y=$cy)" '[ -n "$cy" ] && [ "$cy" -gt 2080 ]'
 check "page animation is the N9 push" 'sh_ cmd overlay lookup --verbose android android:anim/activity_open_enter | grep -q "from default configuration of com.bompotis.etesian.overlay.framework"'
@@ -55,7 +55,7 @@ if [ -n "$id" ]; then
 else
     bad "Gallery: no photo on the phone to open"
 fi
-for p in com.android.settings com.android.messaging org.lineageos.glimpse com.android.systemui; do
+for p in com.android.settings com.bompotis.etesian.messaging org.lineageos.glimpse com.android.systemui; do
     check "$p did not crash" '! crashed $p'
 done
 home

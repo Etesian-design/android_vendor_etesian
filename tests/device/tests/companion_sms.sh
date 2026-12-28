@@ -3,7 +3,7 @@
 # state, reads follow across devices, and a new pairing gets the texts back; "Send texts through this phone" sends what
 # is written on the web desktop. A fresh test server (cc_start); sending runs in flight mode, so no text leaves the phone.
 C=com.bompotis.etesian.companion
-M=com.android.messaging
+M=com.bompotis.etesian.messaging
 unlock
 check "Messaging is the SMS app" 'sh_ cmd role get-role-holders android.app.role.SMS | grep -q $M'
 cc_start

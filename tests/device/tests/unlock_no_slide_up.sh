@@ -4,7 +4,7 @@
 # screen off.
 K=~/android/lineage/frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardUnlockAnimationController.kt
 check "N9 slide: surface behind is neither moved up nor scaled" 'grep -q "if (etesianDriven) 0f" $K && grep -q "if (etesianDriven) scaleFactor = 1f" $K'
-P=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/WidgetPicker.kt
+P=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/WidgetPicker.kt
 check "widget picker closes when the screen goes off" 'grep -q "ACTION_SCREEN_OFF" $P'
 check "patch carries the unlock fix" 'grep -q etesianDriven ~/android/lineage/vendor/etesian/patches/frameworks_base/*.patch'
 # Device: hold the lock screen half way; home's window must sit at the screen's top (no offset).

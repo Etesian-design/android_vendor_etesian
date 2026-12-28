@@ -6,7 +6,7 @@
 #   - a message coming while it is open shows there and is not notified; read elsewhere clears the notification;
 #   - written offline, a reply waits ("Sending…") and goes when the phone is back; switched off, chats leave the list.
 C=com.bompotis.etesian.companion
-M=com.android.messaging
+M=com.bompotis.etesian.messaging
 T=$(date +%s)
 shown() { sh_ dumpsys notification --noredact | sed -n '/Notification List:/,/Snoozed/p' | grep -q "$1"; }
 list() { sh_ am start -W -n $M/.ui.conversationlist.ConversationListActivity >/dev/null; sleep 1.5; }
@@ -31,17 +31,17 @@ check "still unread on Cloud Companion" '[ "$(cc_chat_unread)" -ge 1 ]'
 look companion_chat_list
 tap_text alice; sleep 2
 check "opened: the chat screen shows her messages" 'screen_has "text=\"hello $T\"" && screen_has "text=\"before $T\""'
-check "her picture beside what she wrote, as in Messaging's own conversations" 'screen_has "resource-id=\"com.android.messaging:id/chat_icon_end\""'
+check "her picture beside what she wrote, as in Messaging's own conversations" 'screen_has "resource-id=\"com.bompotis.etesian.messaging:id/chat_icon_end\""'
 check "the composer shows IRC's squircle (the green one is for texts)" 'screen_has "content-desc=\"IRC\" checkable"'
 check "and Cloud Companion's squircle at the top right, level with her name" 'screen_has "content-desc=\"Through Cloud Companion\""'
-check "and its title is her name" 'screen_has "resource-id=\"com.android.messaging:id/conversation_title\"" && screen_has "text=\"alice\""'
+check "and its title is her name" 'screen_has "resource-id=\"com.bompotis.etesian.messaging:id/conversation_title\"" && screen_has "text=\"alice\""'
 check "read here: read on Cloud Companion" 'until_ok "[ \"\$(cc_chat_unread)\" = 0 ]" 15'
 check "and the notification goes" 'until_ok "! shown \"hello $T\"" 10'
 tap_desc "Write your message here" || tap_text "Write your message here"
 sh_ input text "reply%s$T"; sleep 1
 check "Send shows with the keyboard, and sends" 'ime_send'
 check "the reply reaches alice on IRC" 'until_ok "irc_heard \"reply $T\"" 30'
-bubble() { screen_has "text=\"$1\" resource-id=\"com.android.messaging:id/message_text\""; }
+bubble() { screen_has "text=\"$1\" resource-id=\"com.bompotis.etesian.messaging:id/message_text\""; }
 check "and is in the conversation, sent (a bubble, not the text field)" 'until_ok "bubble \"reply $T\" && ! screen_has Sending" 15'
 irc_say "while open $T"
 check "a message while it is open shows at once" 'until_ok "bubble \"while open $T\"" 20'

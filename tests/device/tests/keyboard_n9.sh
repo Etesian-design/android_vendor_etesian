@@ -5,15 +5,15 @@
 L=~/android/lineage/packages/inputmethods/LatinIME
 xml() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }
 # The node's text comes before its resource-id in the dump: read the whole node.
-field() { xml | grep -o '<node [^>]*resource-id="com.android.messaging:id/compose_message_text"[^>]*' | grep -o ' text="[^"]*"' | cut -d'"' -f2; }
+field() { xml | grep -o '<node [^>]*resource-id="com.bompotis.etesian.messaging:id/compose_message_text"[^>]*' | grep -o ' text="[^"]*"' | cut -d'"' -f2; }
 tapr() { command adb shell input tap $1 $2; sleep 0.45; }
 unlock
-sh_ am start -a android.intent.action.SENDTO -d sms:5550100 -p com.android.messaging >/dev/null; sleep 3
+sh_ am start -a android.intent.action.SENDTO -d sms:5550100 -p com.bompotis.etesian.messaging >/dev/null; sleep 3
 # No white bar: the gap view above the composer is gone (0 px high).
-TM=$(xml | grep -o 'resource-id="com.android.messaging:id/top_margin"[^>]*bounds="[^"]*"' | grep -o 'bounds="[^"]*"')
+TM=$(xml | grep -o 'resource-id="com.bompotis.etesian.messaging:id/top_margin"[^>]*bounds="[^"]*"' | grep -o 'bounds="[^"]*"')
 check "no gap above the SMS composer ($TM)" 'echo "$TM" | python3 -c "
 import sys,re; b=sys.stdin.read(); m=re.findall(r\"\\d+\",b); sys.exit(0 if not m or int(m[3])-int(m[1])==0 else 1)"'
-CB=$(xml | grep -o 'resource-id="com.android.messaging:id/compose_message_text"[^>]*bounds="[^"]*"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
+CB=$(xml | grep -o 'resource-id="com.bompotis.etesian.messaging:id/compose_message_text"[^>]*bounds="[^"]*"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
 CY=$(echo "$CB" | python3 -c "import sys,re;n=list(map(int,re.findall(r'\d+',sys.stdin.read())));print((n[1]+n[3])//2)")
 sh_ input tap 540 $CY; sleep 1.5  # from the UI dump: mapped coordinates
 check "keyboard shown" 'sh_ dumpsys input_method | grep -q "mInputShown=true"'
@@ -80,7 +80,7 @@ command adb shell input keyevent BACK; sleep 0.5
 # the key) for a quick tap, a long hold (the accents panel), a held backspace (repeating) and a hold on the space bar.
 # BACK after the chooser can close the composer too: open it again, as at the start, until the keyboard is up.
 for _ in 1 2 3; do sh_ dumpsys input_method | grep -q "mInputShown=true" && break
-  sh_ dumpsys window | grep -q "mCurrentFocus.*messaging" || { sh_ am start -a android.intent.action.SENDTO -d sms:5550100 -p com.android.messaging >/dev/null; sleep 3; }
+  sh_ dumpsys window | grep -q "mCurrentFocus.*messaging" || { sh_ am start -a android.intent.action.SENDTO -d sms:5550100 -p com.bompotis.etesian.messaging >/dev/null; sleep 3; }
   sh_ input tap 540 $CY; sleep 1.5; done
 check "the keyboard is up again for the click counts" 'sh_ dumpsys input_method | grep -q "mInputShown=true"'
 clicks() { command adb logcat -c; command adb shell "$1"; sleep 0.6; command adb logcat -d -s EtesianKeyClick:V | grep -c " $2\$"; }

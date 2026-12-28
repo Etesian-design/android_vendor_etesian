@@ -1,5 +1,5 @@
 # 2026-11-18 (user): every choice in Etesian settings is the N9 selection sheet, never Android's radio-button dialog.
-L=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher
+L=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher
 check "list and multi-choice settings go to N9Sheet" 'grep -q "override fun onDisplayPreferenceDialog" $L/SettingsActivity.kt && grep -q "N9Sheet.choose(" $L/SettingsActivity.kt && grep -q "N9Sheet.chooseMany(" $L/SettingsActivity.kt'
 check "no radio-button or Android item dialogs left in settings" '! grep -q "setSingleChoiceItems\|setMultiChoiceItems\|AlertDialog" $L/SettingsActivity.kt'
 xml() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }

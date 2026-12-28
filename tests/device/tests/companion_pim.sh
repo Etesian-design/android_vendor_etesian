@@ -73,4 +73,4 @@ check "and the hub keeps everything" 'hub_contacts | grep -q "Bob Builder $T" &&
 cc_signout
 cc_stop
 check "Companion did not crash" '! crashed $C'
-check "Contacts did not crash" '! crashed com.android.contacts'
+check "Contacts did not crash" '! crashed com.bompotis.etesian.contacts'

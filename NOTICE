@@ -7,7 +7,7 @@ terms in ADDITIONAL-TERMS.md (section 7(b) attribution, section 7(e) names and l
 Third-party code under its own licence:
 - patches/: changes to AOSP and LineageOS projects, under the licence of the project they apply to (Apache-2.0 for most);
 - mail/: Thunderbird for Android (Apache-2.0) build scaffolding and patches, rebranded as Mail;
-- launcher/gradlew*: the Gradle wrapper (Apache-2.0);
+- shield/jvmtest/gradlew*: the Gradle wrapper (Apache-2.0);
 - fonts: Fira Sans, Ubuntu Sans and Archivo (SIL OFL-1.1);
 - meeye/: fetched at build time, not stored here; Meeye icon pack, CC BY-NC-ND 4.0, its dashboard Apache-2.0.
 - shield/ IP protection: data fetched on the phone, not stored here, only when the user turns it on: FireHOL blocklists

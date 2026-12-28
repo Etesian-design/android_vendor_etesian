@@ -51,13 +51,15 @@ PRODUCT_SYSTEM_EXT_PROPERTIES += \
 PRODUCT_SYSTEM_PROPERTIES += \
     ro.etesian.version=$(if $(ETESIAN_VERSION),$(ETESIAN_VERSION),dev)
 
-# Etesian Store: F-Droid client in the Nokia Store style.
+# Etesian's apps as released on GitHub, with the Etesian app key's signature, so that the Store updates them between ROM
+# releases (apps/apps.lock, downloaded by apps/fetch.sh). They take the place of LineageOS's Messaging, Etar and Contacts.
 PRODUCT_PACKAGES += \
-    EtesianStore
-
-# Etesian Feeds: the N9 Feeds app; the launcher's Feed section reads it.
-PRODUCT_PACKAGES += \
-    EtesianFeeds
+    EtesianStore \
+    EtesianFeeds \
+    EtesianMessaging \
+    EtesianCalendar \
+    EtesianContacts \
+    etesian-released-apps.xml
 
 # Etesian Companion: the Cloud Companion account (Settings → Accounts) and the phone's one connection to it.
 PRODUCT_PACKAGES += \

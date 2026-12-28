@@ -2,8 +2,8 @@
 # down, so the squircle/gear faces stayed small inside a big empty widget with the day and date
 # outside the face; the LCD clock was a big mostly empty dark box; the Belle clock and analog clock
 # sat on dark panels; the 2x1 flip clock's date ran over the digits.
-R=~/android/lineage/vendor/etesian/launcher/app/src/main/res
-J=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher
+R=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/res
+J=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher
 check "dial and hands share one large size (scaled down to fit)" 'grep -q "android:width=\"400dp\"" $R/drawable/bc_square_dial.xml && grep -q "400dp" $R/drawable/bc_hand_hour_l.xml && grep -q "400dp" $R/drawable/bc_hand_second.xml'
 check "faces sized to the widget, day/date inside" 'grep -q "fun fitFace" $J/BelleClassic2.kt && grep -q "fitFace(awm, id, v, BelleClassic2.SQUIRCLE, day = false)" $J/BelleClassic.kt'
 check "LCD frame hugs its digits" 'grep -q "android:layout_width=\"wrap_content\" android:layout_height=\"wrap_content\" android:layout_gravity=\"center\"" $R/layout/bc_lcdclock.xml'

@@ -16,6 +16,7 @@ set -euo pipefail
 ETESIAN="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${1:-$HOME/ci/pc/out}"
 mkdir -p "$OUT"
+"$ETESIAN/apps/fetch.sh"   # Etesian's released apps, as ci/release.sh
 
 # One build at a time on this machine, CI's included (two at once ran it out of memory).
 [ -z "$(pgrep -x Runner.Worker)" ] || { echo "the CI runner is running a job" >&2; exit 1; }
@@ -51,7 +52,7 @@ done
 # Etesian, as in a phone release: vendor/extra/product.mk brings etesian.mk into the product.
 mkdir -p vendor/extra && echo "\$(call inherit-product, vendor/etesian/etesian.mk)" > vendor/extra/product.mk
 rsync -a -O --delete --exclude .git --exclude node_modules --exclude /n9-files --exclude /backups --exclude /notes --exclude /local --exclude /release \
-    --exclude "/launcher/app/build" --filter "P /mail/EtesianMail.apk" --filter "P /mail/Android.bp" /etesian/ vendor/etesian/
+    --filter "P /mail/EtesianMail.apk" --filter "P /mail/Android.bp" /etesian/ vendor/etesian/
 ETESIAN_PATCH_VARIANT=pc bash vendor/etesian/patches/apply.sh
 
 # The PC tree'"'"'s host steps (its README, "Building everything in one command"). A quick rebuild keeps the last ones.

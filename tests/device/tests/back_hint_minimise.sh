@@ -1,6 +1,6 @@
 # Bug 2026-10-29 #8: sliding an application away slowly, the Back chevron popped up at about half way
 # (the finger's downward drift counted as the curved Back). A curve is a short move in, then mostly down.
-E=~/android/lineage/vendor/etesian/launcher/app/src/platform/java/com/bompotis/etesian/launcher/platform/EdgeGestures.kt
+E=~/android/lineage/packages/apps/EtesianLauncher/app/src/platform/java/com/bompotis/etesian/launcher/platform/EdgeGestures.kt
 check "curved Back needs more down than in, early in the slide" 'grep -q "across(e) > d && progress < curveMaxProgress" $E'
 unlock
 sh_ am start -n com.android.calculator2/.Calculator >/dev/null 2>&1; sleep 2

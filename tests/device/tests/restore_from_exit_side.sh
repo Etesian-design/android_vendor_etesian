@@ -1,7 +1,7 @@
 # N9: an application opened from Open applications (or the app grid) slides in from the side the
 # last one was swiped out to: swiped from the left edge it leaves to the right, so the next comes
 # from the right; swiped from the right edge, from the left. The minimise action counts as a right-edge swipe.
-R=~/android/lineage/vendor/etesian/launcher/app/src/platform/java/com/bompotis/etesian/launcher/platform
+R=~/android/lineage/packages/apps/EtesianLauncher/app/src/platform/java/com/bompotis/etesian/launcher/platform
 check "minimise records the exit side" 'grep -q "RestoreTransition.fromRight = edge == Edge.LEFT" $R/WindowDrag.kt'
 check "restore enters from that side" 'grep -q "if (fromRight) end.x + off else end.x - off" $R/RestoreTransition.kt'
 dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }

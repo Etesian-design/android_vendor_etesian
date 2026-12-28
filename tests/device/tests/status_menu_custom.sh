@@ -2,7 +2,7 @@
 # strip, edit mode (drag handle, ✕, ✎, Done / Add item), toggles editor, hidden rows with the
 # handle, the small music widget. Off: the N9 menu as before (no strip). Taps only open views;
 # nothing is switched (no toggle tile is tapped).
-SRC=/home/memphisx/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher
+SRC=/home/memphisx/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher
 for f in StatusMenuActivity.kt StatusLayout.kt Glyphs.kt; do check "$f exists" '[ -f $SRC/$f ]'; done
 dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }
 desc() { dump | grep -q "content-desc=\"$1\""; }

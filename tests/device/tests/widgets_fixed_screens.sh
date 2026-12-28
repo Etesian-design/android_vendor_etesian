@@ -1,7 +1,7 @@
 # Request 2026-10-29: lists inside widgets (mail, feeds) could not be scrolled, as the Widgets view
 # scrolled instead. Option: fixed screens that fit the display and do not scroll while their widgets fit.
 # 2026-11-25: more screens are more Widgets cards on the gesture deck.
-W=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/WidgetsPage.kt
+W=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/WidgetsPage.kt
 check "a fixed screen's scroll view only scrolls when it holds too much" 'grep -q "private fun can() = !fixed || overflowing" $W'
 check "one widget host shared by every screen" 'grep -q "sharedHost ?: Host" $W'
 unlock

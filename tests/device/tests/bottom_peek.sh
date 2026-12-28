@@ -9,7 +9,7 @@ peek_up() { sh_ "input motionevent DOWN 540 2155; for y in \$(seq 2155 -50 1500)
 swipe_up() { sh_ "input motionevent DOWN 540 2155; for y in \$(seq 2155 -80 700); do input motionevent MOVE 540 \$y; done; input motionevent UP 540 700"; sleep 2; }
 peek_early() { sh_ "input motionevent DOWN 540 2155; for y in \$(seq 2155 -50 1500); do input motionevent MOVE 540 \$y; done; sleep 0.25"; }
 peek_shown() { sh_ dumpsys window windows | grep -q 'Window{.* EtesianPeek}'; }
-check "no setting for the bottom swipe" '! grep -rq "BOTTOM_ACTION\|Swipe up from the bottom" ~/android/lineage/vendor/etesian/launcher/app/src/main/java'
+check "no setting for the bottom swipe" '! grep -rq "BOTTOM_ACTION\|Swipe up from the bottom" ~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java'
 sh_ am start -a android.settings.SETTINGS >/dev/null; sleep 3
 swipe_up
 check "a plain swipe up: no row, the app goes to Open applications" '! peek_shown && [ "$(home_pane)" = switcher ]'
@@ -44,7 +44,7 @@ check "held: the application falls into shadow behind the row ($B -> $A)" 'peek_
 sh_ "input motionevent UP 540 1500"; sleep 1.5
 sh_ input tap 540 700; sleep 2
 # With the on-screen keyboard up, a held bottom swipe brings no row (it only minimises).
-F=$(sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -o 'resource-id="com.android.messaging:id/compose_message_text"[^>]*bounds="[^"]*"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
+F=$(sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -o 'resource-id="com.bompotis.etesian.messaging:id/compose_message_text"[^>]*bounds="[^"]*"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]')
 FY=$(echo "$F" | python3 -c "import sys,re;n=list(map(int,re.findall(r'\d+',sys.stdin.read())));print((n[1]+n[3])//2)")
 sh_ input tap 540 $FY; sleep 1.5  # from the UI dump: mapped coordinates
 check "keyboard up for the next check" 'sh_ dumpsys input_method | grep -q "mInputShown=true" && [ "$(sh_ settings get secure etesian_ime_shown)" = 1 ]'

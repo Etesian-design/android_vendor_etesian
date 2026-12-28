@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The released Etesian apps (apps.lock, downloaded by fetch.sh), in the ROM exactly as published and with the Etesian app
+// key's signature, so that the Store can update them. Each takes the place of LineageOS's app of the same kind.
+// Their libraries must be stored uncompressed: Android takes those of a system app straight from the APK (the build checks it).
+
+android_app_import {
+    name: "EtesianFeeds",
+    apk: "EtesianFeeds.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "EtesianMessaging",
+    apk: "EtesianMessaging.apk",
+    overrides: [
+        "messaging",
+    ],
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "EtesianCalendar",
+    apk: "EtesianCalendar.apk",
+    overrides: [
+        "Etar",
+        "Calendar",
+    ],
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "EtesianContacts",
+    apk: "EtesianContacts.apk",
+    overrides: [
+        "Contacts",
+    ],
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "EtesianStore",
+    apk: "EtesianStore.apk",
+    presigned: true,
+    preprocessed: true,
+    system_ext_specific: true,
+    // installs and updates apps without a question (its allow-list)
+    privileged: true,
+    required: ["privapp_allowlist_com.bompotis.etesian.store.xml"],
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+prebuilt_etc {
+    name: "privapp_allowlist_com.bompotis.etesian.store.xml",
+    src: "permissions/privapp_allowlist_com.bompotis.etesian.store.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "etesian-released-apps.xml",
+    src: "etesian-released-apps.xml",
+    sub_dir: "sysconfig",
+    product_specific: true,
+}

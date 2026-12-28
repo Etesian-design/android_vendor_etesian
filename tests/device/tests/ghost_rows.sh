@@ -11,7 +11,7 @@ events_pane() { home; for _ in 1 2 3 4; do [ "$(home_pane)" = events ] && break;
 # Dismiss the test message from Events (long-press for edit mode, tap it again where the hint row moved it, for its menu → Dismiss; then leave edit mode).
 dismiss() { local name=$1; set -- $(bounds "text=\"$1\""); [ -n "$4" ] || return 1; local y=$(( ($2+$4)/2 )); sh_ input swipe 540 $y 540 $y 900; sleep 1.2
   tap_text "$name"; sleep 1.2; tap_text Dismiss; sleep 2; sh_ input keyevent BACK; sleep 0.8; }
-SRC=/home/memphisx/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher
+SRC=/home/memphisx/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher
 check "Ghosts.kt and EarlierActivity.kt exist" '[ -f $SRC/Ghosts.kt ] && [ -f $SRC/EarlierActivity.kt ]'
 D=$(raw_sh wm density | tail -1 | grep -o '[0-9]*$'); dp() { echo $(( $1 * D / 160 )); }
 keys="etesian_extra_ghost_rows etesian_extra_actions etesian_ghost_size etesian_ghost_rows etesian_ghost_keep_hours"; declare -A gold

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Etesian's released Messaging and Contacts (apps/) are the phone's own, in place of LineageOS's. -->
+    <string name="config_defaultSms" translatable="false">com.bompotis.etesian.messaging</string>
+    <string name="config_systemContacts" translatable="false">com.bompotis.etesian.contacts</string>
+
     <!-- Etesian's Open applications replaces Launcher3's Recents. -->
     <string name="config_recentsComponentName" translatable="false"
         >com.bompotis.etesian.launcher/com.bompotis.etesian.launcher.HomeActivity</string>

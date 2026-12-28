@@ -1,7 +1,7 @@
 # Bug 2026-10-27 (user): dismissing the status menu slid it DOWN (the system close animation; on
 # targetSdk 37 Back never reached onBackPressed, so the menu's own slide-up close() never ran).
 # N9: it leaves the way it came, up. Also Back in Toolbar settings returned to the list.
-L=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher
+L=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher
 check "no onBackPressed left (never called on targetSdk 37)" '! grep -q "override fun onBackPressed" $L/*.kt'
 unlock; home
 # Wait for the menu to be up (a freshly started launcher takes a while on a slower phone), then a moment more.

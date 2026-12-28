@@ -18,11 +18,11 @@ buzzes() { sh_ dumpsys vibrator_manager | grep "com.bompotis.etesian.launcher" |
 shot_dev() { sh_ screencap -p /sdcard/hm.png; adb pull /sdcard/hm.png "$SHOTS/$1.png" >/dev/null 2>&1; }
 in_split() { [ "$(sh_ dumpsys activity activities | grep "^ *\* Task{" | grep -E "calculator2|contacts" | grep -c "mode=multi-window")" -ge 2 ]; }
 log_has() { sh_ logcat -d -s EtesianSwitcher | grep -q "$1"; }
-CALC=com.android.calculator2/.Calculator; CONT=com.android.contacts/.activities.PeopleActivity
+CALC=com.android.calculator2/.Calculator; CONT=com.bompotis.etesian.contacts/com.android.contacts.activities.PeopleActivity
 old=$(sh_ settings get secure etesian_extra_split_merge)
 P=/data/data/$LAUNCHER/shared_prefs/${LAUNCHER}_preferences.xml
 unlock
-sh_ am force-stop com.android.calculator2; sh_ am force-stop com.android.contacts; sleep 1
+sh_ am force-stop com.android.calculator2; sh_ am force-stop com.bompotis.etesian.contacts; sleep 1
 sh_ am start -n $CALC >/dev/null; sleep 2; sh_ am start -n $CONT >/dev/null; sleep 2
 switcher
 o=$(cards)
@@ -82,7 +82,7 @@ tW=$(echo "$tl" | sed 's/torn w=\([0-9]*\).*/\1/'); tC=$(echo "$tl" | sed 's/.*c
 tI=$(echo "$tl" | sed 's/.* icon=\([0-9]*\).*/\1/'); tG=$(echo "$tl" | sed 's/.*gridicon=//')
 check "torn cards are normal card width ±10% ($tl)" '[ -n "$tC" ] && [ $((tW*10)) -ge $((tC*9)) ] && [ $((tW*10)) -le $((tC*11)) ]'
 check "torn card icon not scaled (= grid icon)" '[ -n "$tI" ] && [ "$tI" = "$tG" ]'
-check "no merge/split hint text (removed 2026-10-27)" '! grep -q "pull apart to cancel" $HOME/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/SwitcherPage.kt'
+check "no merge/split hint text (removed 2026-10-27)" '! grep -q "pull apart to cancel" $HOME/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/SwitcherPage.kt'
 sleep 6
 check "release while torn: the pair is separated" '! in_split'
 check "and Open applications stays on screen" '[ "$(home_pane)" = switcher ]'
@@ -96,7 +96,7 @@ gesture "$ax,$ay,$bx,$by;$(( mx + 10 )),$ay,$(( mx - 10 )),$by;$(( ax - 120 )),$
 check "pulled apart before lifting: tears back buzz(10)" 'log_has "tear back" && [ $(buzzes 10) -gt $b10 ]'
 check "and no split" '! in_split'
 sh_ input keyevent BACK
-sh_ am force-stop com.android.calculator2; sh_ am force-stop com.android.contacts
+sh_ am force-stop com.android.calculator2; sh_ am force-stop com.bompotis.etesian.contacts
 [ "$old" = null ] && sh_ settings delete secure etesian_extra_split_merge >/dev/null || sh_ settings put secure etesian_extra_split_merge $old
 check "launcher did not crash" '! crashed $LAUNCHER'
 home

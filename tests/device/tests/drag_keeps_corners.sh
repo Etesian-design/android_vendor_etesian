@@ -2,7 +2,7 @@
 # Mid-swipe, a corner of the moving (light) window must be cut round, i.e. dark. The body
 # is sampled in the empty list below the contacts (the header carries the app colour, not light).
 unlock; home
-sh_ am start -n com.android.contacts/.activities.PeopleActivity >/dev/null; sleep 2.5
+sh_ am start -n com.bompotis.etesian.contacts/com.android.contacts.activities.PeopleActivity >/dev/null; sleep 2.5
 sh_ input motionevent DOWN 2 1100; for x in 100 250 400; do sh_ input motionevent MOVE $x 1100; sleep 0.1; done; sleep 0.4
 left=$(python3 - <<'PY'
 import subprocess, io

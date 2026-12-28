@@ -33,7 +33,7 @@ app() {  # app <name> <package> <am start args...>
 app wifi com.android.settings -a android.settings.WIFI_SETTINGS
 app display com.android.settings -a android.settings.DISPLAY_SETTINGS
 app clock com.android.deskclock -n com.android.deskclock/.settings.SettingsActivity
-app messaging com.android.messaging -n com.android.messaging/.ui.appsettings.ApplicationSettingsActivity
+app messaging com.bompotis.etesian.messaging -n com.bompotis.etesian.messaging/com.android.messaging.ui.appsettings.ApplicationSettingsActivity
 app location com.android.settings -a android.settings.LOCATION_SOURCE_SETTINGS
 app browser org.lineageos.jelly -n org.lineageos.jelly/.SettingsActivity
 

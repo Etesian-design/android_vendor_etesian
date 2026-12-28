@@ -1,7 +1,7 @@
 # Bug 2026-10-27 (user): opening the status menu (from home or from Open applications edit mode)
 # showed the system toolbar with a Back arrow under it, after a white flash. The N9 status menu has
 # no toolbar (mock n9-status-menu.png): the launcher now registers it as hidden.
-SM=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/StatusMenuActivity.kt
+SM=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/StatusMenuActivity.kt
 check "StatusMenuActivity hides the system toolbar" 'grep -q "hidden = true" $SM'
 unlock
 sh_ am start -n com.android.calculator2/.Calculator >/dev/null; sleep 2; sh_ am start -a android.settings.SETTINGS >/dev/null; sleep 2

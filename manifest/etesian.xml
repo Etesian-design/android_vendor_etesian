@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Local manifest (.repo/local_manifests) for an Etesian ROM: Etesian's apps that live in their own repositories,
-     built from source with the ROM (each has an Android.bp). The build scripts put it in place before repo sync. -->
+<!-- Local manifest (.repo/local_manifests) for an Etesian ROM: Etesian's projects that live in their own repositories and
+     are built from source with the ROM (each has an Android.bp). The build scripts put it in place before repo sync.
+     The other apps are released ones, taken as they are (apps/apps.lock). -->
 <manifest>
+  <!-- The home app and Etesian settings: they need what only the ROM can give -->
+  <project name="Etesian-design/launcher" path="packages/apps/EtesianLauncher" remote="github" revision="main" />
+  <!-- The toolbar, fast scroller, pages and backgrounds that Etesian's and LineageOS's apps share -->
+  <project name="Etesian-design/android-ui" path="frameworks/libs/etesian-ui" remote="github" revision="main" />
   <project name="Etesian-design/glance" path="packages/apps/EtesianGlance" remote="github" revision="main" />
 </manifest>

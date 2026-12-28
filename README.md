@@ -69,6 +69,9 @@ You need a LineageOS 24 build environment for your phone: follow your device's b
 ```sh
 git clone https://github.com/etesian-design/android_vendor_etesian vendor/etesian
 echo '$(call inherit-product, vendor/etesian/etesian.mk)' >> vendor/extra/product.mk
+mkdir -p .repo/local_manifests && cp vendor/etesian/manifest/etesian.xml .repo/local_manifests/ && repo sync
+vendor/etesian/apps/fetch.sh        # Etesian's released apps
+vendor/etesian/meeye/fetch.sh       # the icon pack
 vendor/etesian/patches/apply.sh     # run again after every repo sync
 brunch <your device>             # e.g. pro1x, the reference device
 ```
@@ -78,10 +81,11 @@ brunch <your device>             # e.g. pro1x, the reference device
 
 | Folder | What it holds |
 |---|---|
-| `launcher/` | The home: its views, widgets, status menu and settings |
+| `apps/` | Etesian's released apps that the ROM carries: Store, Feeds, Messaging, Calendar, Contacts |
+| `manifest/` | The projects built from their own repositories: [launcher](https://github.com/Etesian-design/launcher), [android-ui](https://github.com/Etesian-design/android-ui), [Glance](https://github.com/Etesian-design/glance) |
 | `patches/` | Changes to LineageOS's own projects (SystemUI, Settings, the apps) |
-| `overlay/`, `theme/`, `fonts/`, `sounds/`, `bootanimation/` | The look and sound |
-| `mail/`, `feeds/`, `store/`, `toolbar/`, `fastscroll/` | Apps and shared parts |
+| `overlay/`, `fonts/`, `sounds/`, `bootanimation/` | The look and sound |
+| `mail/`, `companion/`, `shield/` | Apps built with the ROM: Mail, the Cloud Companion account, ad blocking and firewall |
 | `tests/` | Tests that run on the phone (`tests/device/run.sh`) |
 | `docs/` | Design notes |
 

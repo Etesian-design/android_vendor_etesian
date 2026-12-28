@@ -1,7 +1,7 @@
 # N9: with no notifications the Events view has no Notifications section at all (no header, no
 # "No new notifications" text). Kept dismissed ones (Android extras) then show alone, with no header.
 # The user's own notifications are never touched: the on-phone check only runs when there are none.
-SRC=/home/memphisx/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher
+SRC=/home/memphisx/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher
 check "no 'No new notifications' text" '! grep -q "No new notifications" $SRC/EventsPage.kt'
 check "Notifications header only when there are some" 'grep -B1 "out += Row.Section(EventsClassifier.Section.NOTIFICATIONS" $SRC/EventsPage.kt | grep -q "if (notifications.isNotEmpty() || pinned.isNotEmpty() || priority.isNotEmpty())"'
 check "kept dismissed rows added outside that block" 'awk "/if \(notifications.isNotEmpty\(\) \|\| live/{b=1} b&&/^        }/{b=0} !b&&/Row.Ghosts\(it\)/{f=1} END{exit !f}" $SRC/EventsPage.kt'

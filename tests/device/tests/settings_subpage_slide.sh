@@ -1,6 +1,6 @@
 # Bug 2026-10-29: in Etesian settings a section page slid in from the left (it reused the
 # application-open slide). On the N9 a sub page comes in from the right and Back sends it right.
-S=~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/SettingsActivity.kt
+S=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/SettingsActivity.kt
 check "a section opens with the sub page slides" 'grep -q "OVERRIDE_TRANSITION_OPEN, R.anim.n9_page_in, R.anim.n9_page_out" $S && grep -q "OVERRIDE_TRANSITION_CLOSE, R.anim.n9_page_back_in, R.anim.n9_page_back_out" $S'
 unlock
 sh_ am start -W --activity-clear-task -n $LAUNCHER/.SettingsActivity >/dev/null 2>&1; sleep 2

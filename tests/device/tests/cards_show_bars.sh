@@ -1,7 +1,7 @@
 # Bug 2026-10-25 #11: Open apps cards showed the snapshot without the app's toolbar. Every card
 # must show the bar along its bottom (dark for Settings' dark pages, light for Messages).
 unlock; home
-sh_ am start -n com.android.messaging/.ui.conversationlist.ConversationListActivity >/dev/null; sleep 2
+sh_ am start -n com.bompotis.etesian.messaging/com.android.messaging.ui.conversationlist.ConversationListActivity >/dev/null; sleep 2
 sh_ am start -a android.settings.SETTINGS >/dev/null; sleep 2; tap_text "Display"; sleep 2
 home; sleep 1
 for _ in 1 2 3 4; do [ "$(home_pane)" = switcher ] && break; sh_ input swipe 1000 1700 100 1700 300; sleep 1.5; done

@@ -20,7 +20,7 @@ set -- $l; lx=$(( ($1 + $3) / 2 ))
 for _ in 1 2 3 4; do sh_ input swipe $lx $(( $4 - 30 )) $lx $(( $2 + 30 )) 400; sleep 0.6; done
 check "swiping inside the widget scrolls down to the oldest" 'dump | grep -q "text=\"Sender 1\""'
 sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind cancel >/dev/null; sleep 2
-src=/home/memphisx/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/BelleClassic2.kt
+src=/home/memphisx/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/BelleClassic2.kt
 check "reads CATEGORY_EMAIL notifications (source)" '[ -f $src ] && grep -q "CATEGORY_EMAIL" $src'
 
 b=$(dump | grep -o "<node[^>]*$acct[^>]*>" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' '); set -- $b

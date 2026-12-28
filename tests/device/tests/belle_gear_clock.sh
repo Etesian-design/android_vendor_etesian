@@ -1,10 +1,10 @@
 # Bug 2026-10-31: the Belle gear clock had no metal rim with ticks and a blue second hand; belle-ref11 has a lighter metal rim with
 # 12 ticks, toothed gears and a thin white second hand. Places it on an emptied Widgets view, checks there is no Belle-blue second
 # hand and that the hand moves, then puts the user's widgets back.
-R=~/android/lineage/vendor/etesian/launcher/app/src/main/res
+R=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/res
 check "the gear clock uses the white gear second hand" 'grep -q bc_hand_second_gear $R/layout/bc_gearclock.xml'
 check "day and date both sit in the dark round bubbles (belle-ref11)" "[ \$(grep -c bc_date_bubble \$R/layout/bc_gearclock.xml) = 2 ]"
-check "the gear clock sizes the day bubble as a circle (height set with the width)" "grep -q 'setViewLayoutHeight(R.id.bc_day, date' ~/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/BelleClassic2.kt"
+check "the gear clock sizes the day bubble as a circle (height set with the width)" "grep -q 'setViewLayoutHeight(R.id.bc_day, date' ~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/BelleClassic2.kt"
 unlock
 wp=$(pref_switch home Widgets 1)
 sh_ cp /data/data/$LAUNCHER/shared_prefs/widgets.xml /data/local/tmp/wbak.xml

@@ -22,6 +22,6 @@ node_modules/
 meeye/Meeye.apk
 meeye/Meeye.apk.part
 meeye/Android.bp
-# Built from its own repo by glance/build-glance.sh; etesian.mk only adds EtesianGlance when it exists.
-glance/EtesianGlance.apk
-glance/Android.bp
+# The released Etesian apps: downloaded by apps/fetch.sh (apps.lock), never committed.
+apps/*.apk
+apps/*.part

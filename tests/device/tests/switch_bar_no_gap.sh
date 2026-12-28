@@ -5,7 +5,7 @@
 [ -x "${FFMPEG:-}" ] || { echo "  skip (set FFMPEG)"; return 0; }
 PY=${PY:-python3}
 unlock
-sh_ am start -n com.android.messaging/.ui.conversationlist.ConversationListActivity >/dev/null; sleep 2
+sh_ am start -n com.bompotis.etesian.messaging/com.android.messaging.ui.conversationlist.ConversationListActivity >/dev/null; sleep 2
 home; sleep 1
 for _ in 1 2 3 4; do [ "$(home_pane)" = switcher ] && break; sh_ input swipe 1000 1700 100 1700 300; sleep 1.5; done
 d=$(mktemp -d -p "$PWD" rec.XXXX)

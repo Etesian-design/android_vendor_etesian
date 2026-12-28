@@ -9,7 +9,7 @@ cleanup
 # ones yet) no column, no letters in it, and the rows take the full width.
 few=$(sh_ content query --uri content://com.android.contacts/contacts --projection _id | grep -c _id=)
 if [ "$few" -le 5 ]; then
-  sh_ am force-stop com.android.contacts; sh_ monkey -p com.android.contacts -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4
+  sh_ am force-stop com.bompotis.etesian.contacts; sh_ monkey -p com.bompotis.etesian.contacts -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4
   adb exec-out screencap -p > /tmp/hd-cf0.png
   # The section rules' own letters may sit at the right end of a rule (the list's headers); what must not be there
   # is the column: no grey band and no reserved strip (the background there is the list's own, row after row).
@@ -24,7 +24,7 @@ print(sum(1 for y in range(300,1900,4) if abs(sorted(i.getpixel((x,y)) for x in 
   shot cf-short
 fi
 for l in A B C D E F G H I J K L M N O P Q R S T U V W X Y Z; do add "${l}ara Hdtest"; done
-sh_ am force-stop com.android.contacts; sh_ monkey -p com.android.contacts -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4
+sh_ am force-stop com.bompotis.etesian.contacts; sh_ monkey -p com.bompotis.etesian.contacts -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4
 # rgb x y -> "r g b"
 rgb() { adb exec-out screencap -p > /tmp/hd-cf.png; python3 -c "from PIL import Image; print(*Image.open('/tmp/hd-cf.png').convert('RGB').getpixel(($1,$2)))"; }
 read r g b <<< "$(rgb 540 150)"
@@ -83,7 +83,7 @@ sh_ input motionevent MOVE 1040 420; sleep 0.8; a=$(first)
 sh_ input motionevent MOVE 1040 465; sleep 0.8; b=$(first)
 sh_ input motionevent UP 1040 465
 check "a small drag steps one section ($a -> $b)" '[ -n "$a" ] && [ -n "$b" ] && [ $(code $b) -eq $(( $(code $a) + 1 )) ]'
-f=/home/memphisx/android/lineage/vendor/etesian/fastscroll/src/com/bompotis/etesian/fastscroll/EtesianListFastScroller.java
+f=/home/memphisx/android/lineage/frameworks/libs/etesian-ui/fastscroll/src/com/bompotis/etesian/fastscroll/EtesianListFastScroller.java
 check "scroller sizes from the N9 (source)" '[ -f $f ] && grep -q "70f / 480f" ${f%/*}/FastScrollCore.java && grep -q "150f / 854f" ${f%/*}/FastScrollCore.java'
-check "contacts did not crash" '! crashed com.android.contacts'
-cleanup; sh_ am force-stop com.android.contacts; home
+check "contacts did not crash" '! crashed com.bompotis.etesian.contacts'
+cleanup; sh_ am force-stop com.bompotis.etesian.contacts; home

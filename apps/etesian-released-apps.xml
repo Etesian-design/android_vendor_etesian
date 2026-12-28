@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What LineageOS gives its own Messaging and calendar, for Etesian's: messages and reminders arrive while the phone sleeps,
+     and the calendar's reminders work before it was opened once. -->
+<config>
+    <allow-in-power-save package="com.bompotis.etesian.messaging" />
+    <allow-in-power-save package="com.bompotis.etesian.calendar" />
+    <initial-package-state package="com.bompotis.etesian.messaging" stopped="false" />
+    <initial-package-state package="com.bompotis.etesian.calendar" stopped="false" />
+    <initial-package-state package="com.bompotis.etesian.feeds" stopped="false" />
+</config>

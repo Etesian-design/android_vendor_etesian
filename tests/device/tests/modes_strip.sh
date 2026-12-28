@@ -1,7 +1,7 @@
 # Settings → Do Not Disturb and Modes as profiles (mocks 09, 10): a "Mode" strip under
 # Profile (Off, Do Not Disturb, the enabled modes); the moon glyph while on; long-press a mode
 # opens its page. Silent: DND only mutes. The previous zen mode is restored.
-check "Modes.kt exists" '[ -f /home/memphisx/android/lineage/vendor/etesian/launcher/app/src/main/java/com/bompotis/etesian/launcher/Modes.kt ]'
+check "Modes.kt exists" '[ -f /home/memphisx/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/Modes.kt ]'
 dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }
 menu() { sh_ am start -n $LAUNCHER/.StatusMenuActivity >/dev/null; sleep 1.5; }
 strip_bounds() { dump | grep -o 'content-desc="Mode: [^"]*"[^>]*bounds="[^"]*"' | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' '; }

@@ -2,7 +2,7 @@
 # emoticon squircles, the suggestions, the "154(1)" counter and a black Send (editor action SEND).
 # Nothing is sent; the typed draft is cleared again.
 IME=/home/memphisx/android/lineage/packages/inputmethods/LatinIME/java
-MSG=/home/memphisx/android/lineage/packages/apps/Messaging
+MSG=$HOME/Git/etesian-messaging/work/messaging
 SV=$IME/src/com/android/inputmethod/latin/suggestions/SuggestionStripView.java
 CV=$MSG/src/com/android/messaging/ui/conversation/ComposeMessageView.java
 check "source: keyboard strip and composer exist" "[ -f $SV ] && [ -f $IME/res/layout/suggestions_strip.xml ] && [ -f $CV ]"
@@ -10,7 +10,7 @@ check "source: Send only for IME_ACTION_SEND" "grep -q 'IME_ACTION_SEND' $SV"
 check "source: Messaging asks for the strip and hands it over" "grep -q 'etesian.strip=attach,emoticon' $MSG/res/layout/compose_message_view.xml && grep -q 'etesian.strip_hosted' $CV"
 check "source: 52dp strip only in the N9 theme, 40dp elsewhere" "grep -q 'config_suggestions_strip_height\">40dp' $IME/res/values/config.xml && grep -q 'etesianStripHeight\">@dimen/config_suggestions_strip_height_n9' $IME/res/values/themes-n9.xml && grep -q 'strip_height_n9\">52dp' $IME/res/values/themes-n9-dimens.xml"
 PY=${PY:-/home/memphisx/android/.venv-tools/bin/python}
-M=com.android.messaging; K=com.android.inputmethod.latin
+M=com.bompotis.etesian.messaging; K=com.android.inputmethod.latin
 ime_up() { sh_ dumpsys input_method | grep -q "mInputShown=true"; }
 dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }
 wdump() { sh_ uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1; sh_ cat /sdcard/w.xml; }

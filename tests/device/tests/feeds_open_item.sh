@@ -15,7 +15,7 @@ check "widget rows carry their feed" '[ "$(grep -c "Feeds.itemFillIn(item)" $SRC
 check "RSS widget dot follows read" 'grep -q "R.id.bc_new, if (item.read)" $SRC/launcher/app/src/main/java/com/bompotis/etesian/launcher/BelleClassic2.kt'
 check "Events lists unread only" 'grep -q "Feeds.forEvents(Feeds.items(context)" $SRC/launcher/app/src/main/java/com/bompotis/etesian/launcher/EventsPage.kt'
 # dumpsys package lists only activities with intent filters: read the manifest
-check "OpenActivity is exported to the launcher" 'grep -A3 "\.OpenActivity" ~/android/lineage/vendor/etesian/feeds/app/src/main/AndroidManifest.xml | grep -q "exported=\"true\""'
+check "OpenActivity is exported to the launcher" 'grep -A3 "\.OpenActivity" ~/Git/etesian-feeds/app/src/main/AndroidManifest.xml | grep -q "exported=\"true\""'
 # Read state is the user's: put it back afterwards.
 sh_ "cp $FP /data/local/tmp/feeds_prefs.bak"
 sh_ logcat -b crash -c

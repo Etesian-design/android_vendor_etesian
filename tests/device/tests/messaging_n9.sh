@@ -1,6 +1,6 @@
 # Task: N9 Messaging — first-run page (n9-messaging-empty.png), new message sheet (n9-sms-compose.png) and
 # conversation (Storybook messaging-conversation). Nothing is sent; the typed draft is cleared again.
-MSG=/home/memphisx/android/lineage/packages/apps/Messaging
+MSG=$HOME/Git/etesian-messaging/work/messaging
 L=$MSG/res/layout/compose_message_view.xml; J=$MSG/src/com/android/messaging/ui/conversation/ComposeMessageView.java
 check "source: compose layout and view exist" "[ -f $L ] && [ -f $J ]"
 check "source: IME strip holds Send and counter" "awk '/n9_ime_strip/{f=1} f&&/send_message_button/{s=1} f&&/message_body_size/{c=1} END{exit !(s&&c)}' $L"
@@ -12,7 +12,7 @@ dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.x
 # With the Etesian keyboard up, its strip (com.android.inputmethod.latin:id/etesian_strip_*)
 # hosts attach, emoticon, counter and Send; the IME window shows only in a --windows dump.
 wdump() { sh_ uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1; sh_ cat /sdcard/w.xml; }
-M=com.android.messaging
+M=com.bompotis.etesian.messaging
 open_list() { sh_ am force-stop $M; sh_ monkey -p $M -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3.5; }
 # First run (forced with a debug property: the user's conversations stay).
 sh_ setprop debug.etesian.messaging_empty true; open_list
@@ -39,7 +39,7 @@ check "Cancel leaves the sheet" '! dump | grep -q "text=\"New text message\""'
 # Conversation: time inside the bubble as dd/mm/yy | h:mm, N9 composer hint.
 open_list
 check "list (not the first-run page) with conversations" '! dump | grep -q "Send texts or chat"'
-b=$(dump | grep -o '<node[^>]*resource-id="com.android.messaging:id/conversation_name"[^>]*>' | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' ')
+b=$(dump | grep -o '<node[^>]*resource-id="com.bompotis.etesian.messaging:id/conversation_name"[^>]*>' | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' ')
 if [ -n "$b" ] && top_activity | grep -q $M; then
   set -- $b; sh_ input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 3
   check "timestamp dd/mm/yy | time" 'dump | grep -q "text=\"[0-9][0-9]/[0-9][0-9]/[0-9][0-9] | [0-9]*:[0-9][0-9]"'
@@ -137,7 +137,7 @@ check "group: received messages on the left with their sender's picture" 'echo "
 check "group: the tail points at the picture" 'echo "$group" | grep -q "in1:left:pic-left:tail"'
 check "group: what you sent on the right" 'echo "$group" | grep -q "out:right"'
 sh_ content delete --uri content://sms --where "thread_id=$gt" >/dev/null; sh_ appops set com.android.shell WRITE_SMS default
-check "messaging did not crash" '! crashed com.android.messaging'
+check "messaging did not crash" '! crashed com.bompotis.etesian.messaging'
 sh_ am force-stop $M
 # New message to a test number: blue chip, "155(1)"-style counter, black Send with the word.
 # Never sent: the text is cleared and the draft dropped.
@@ -195,5 +195,5 @@ print(sum(1 for p in px if p<40)*100//len(px), sum(1 for p in px if p>200)*100//
   sh_ am force-stop $M
   check "nothing sent or drafted" '! adb shell content query --uri content://mms-sms/conversations --projection thread_id:address 2>/dev/null | grep -q 5550100'
 fi
-check "messaging did not crash" '! crashed com.android.messaging'
+check "messaging did not crash" '! crashed com.bompotis.etesian.messaging'
 sh_ am force-stop $M; home

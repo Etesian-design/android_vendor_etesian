@@ -7,7 +7,7 @@ A() { command adb "$@"; }   # real screen coordinates (screenshots and dumps)
 xml() { A shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; A shell cat /sdcard/u.xml; }
 nb() { echo "$1" | grep -o "$2[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' '; }
 set -- $(A shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' '); SW=$1; SH=$2
-E=org.lineageos.etar
+E=com.bompotis.etesian.calendar
 unlock
 # A local test calendar with one event 16 days ahead and nothing today; removed afterwards.
 sh_ "content insert --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=hdtest&account_type=LOCAL' --bind account_name:s:hdtest --bind account_type:s:LOCAL --bind name:s:hdtest --bind calendar_displayName:s:hdtest --bind calendar_color:i:-16776961 --bind calendar_access_level:i:700 --bind ownerAccount:s:hdtest --bind visible:i:1 --bind sync_events:i:1"
@@ -70,7 +70,7 @@ datebar Month month
 datebar Week week
 # 2026-11-20 (user): "a white line at the top of the app (below the top status bar)" in the week view: the layout's old
 # 1dp top padding showed the grid's light background above the dark week strip. Nothing light right above the strip.
-u=$(xml); set -- $(nb "$u" 'resource-id="org.lineageos.etar:id/n9_week_strip"')
+u=$(xml); set -- $(nb "$u" 'resource-id="com.bompotis.etesian.calendar:id/n9_week_strip"')
 st=$2  # the strip's top, named: inside check, $1.. are check's own
 gap=$(python3 -c "
 from PIL import Image
