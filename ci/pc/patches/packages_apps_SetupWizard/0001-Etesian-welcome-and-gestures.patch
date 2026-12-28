@@ -147,10 +147,10 @@ index 0000000..e5aa5af
 +}
 diff --git a/app/src/main/java/org/lineageos/setupwizard/FinishActivity.kt b/app/src/main/java/org/lineageos/setupwizard/FinishActivity.kt
 deleted file mode 100644
-index 0b721aa..0000000
+index e1ace07..0000000
 --- a/app/src/main/java/org/lineageos/setupwizard/FinishActivity.kt
 +++ /dev/null
-@@ -1,440 +0,0 @@
+@@ -1,441 +0,0 @@
 -/*
 - * SPDX-FileCopyrightText: 2016 The CyanogenMod Project
 - * SPDX-FileCopyrightText: The LineageOS Project
@@ -312,7 +312,8 @@ index 0b721aa..0000000
 -        if (SetupWizardUtils.hasLeanback(this)) {
 -            return false
 -        }
--        val selected = SetupWizardApp.settingsBundle.getString(NAVIGATION_OPTION_KEY) ?: return true
+-        // No choice made (a PC's setup has no navigation page): the three buttons stay.
+-        val selected = SetupWizardApp.settingsBundle.getString(NAVIGATION_OPTION_KEY) ?: return false
 -        return selected == NAV_BAR_MODE_GESTURAL_OVERLAY
 -    }
 -
@@ -1312,7 +1313,7 @@ index 7e68e96..1710a5a 100644
              return hardware.isSupported(LineageHardwareManager.FEATURE_KEY_DISABLE)
          }
 diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt
-index d106643..3fdb839 100644
+index 3ffd351..c19512a 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt
 +++ b/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt
 @@ -7,6 +7,7 @@ package org.lineageos.setupwizard.settings
@@ -1331,8 +1332,8 @@ index d106643..3fdb839 100644
 +
  class NavigationSettingsActivity : BaseSetupWizardActivity() {
  
-     private var selection: String = NAV_BAR_MODE_GESTURAL_OVERLAY
-@@ -42,7 +45,7 @@ class NavigationSettingsActivity : BaseSetupWizardActivity() {
+     // Three buttons unless the person picks gestures (a PC's default, config_navBarInteractionMode 0).
+@@ -43,7 +46,7 @@ class NavigationSettingsActivity : BaseSetupWizardActivity() {
              )
          val hasHomeKey = (deviceKeys and KEY_MASK_APP_SWITCH) != 0
  
@@ -1341,7 +1342,7 @@ index d106643..3fdb839 100644
  
          val modeGroup = findViewById<MaterialButtonToggleGroup>(R.id.navigation_mode_group)
          val gestureButton = findViewById<MaterialButton>(R.id.mode_gesture)
-@@ -58,7 +61,7 @@ class NavigationSettingsActivity : BaseSetupWizardActivity() {
+@@ -59,7 +62,7 @@ class NavigationSettingsActivity : BaseSetupWizardActivity() {
              when (checkedId) {
                  R.id.mode_gesture -> {
                      selection = NAV_BAR_MODE_GESTURAL_OVERLAY
@@ -1350,7 +1351,7 @@ index d106643..3fdb839 100644
                      setHintRevealed(revealed = true)
                  }
  
-@@ -84,30 +87,40 @@ class NavigationSettingsActivity : BaseSetupWizardActivity() {
+@@ -85,30 +88,40 @@ class NavigationSettingsActivity : BaseSetupWizardActivity() {
              available--
          }
  
@@ -1402,7 +1403,7 @@ index d106643..3fdb839 100644
              UserHandle.USER_CURRENT,
          )
          super.onNextPressed()
-@@ -115,7 +128,7 @@ class NavigationSettingsActivity : BaseSetupWizardActivity() {
+@@ -116,7 +129,7 @@ class NavigationSettingsActivity : BaseSetupWizardActivity() {
  
      override val layoutResId = R.layout.setup_navigation
  
@@ -6564,17 +6565,26 @@ index 648960e..0000000
 -
 -</android.widget.FrameLayout>
 diff --git a/app/src/main/res/layout/setup_navigation.xml b/app/src/main/res/layout/setup_navigation.xml
-index 65b148b..25323ab 100644
+index ba8fa01..25323ab 100644
 --- a/app/src/main/res/layout/setup_navigation.xml
 +++ b/app/src/main/res/layout/setup_navigation.xml
 @@ -34,7 +34,7 @@
                  android:scaleType="fitCenter"
                  app:lottie_autoPlay="true"
                  app:lottie_loop="true"
--                app:lottie_rawRes="@raw/lottie_system_nav_fully_gestural" />
+-                app:lottie_rawRes="@raw/lottie_system_nav_3_button" />
 +                app:lottie_rawRes="@raw/etesian_gestures" />
  
          </FrameLayout>
+ 
+@@ -44,7 +44,7 @@
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="@dimen/control_card_margin_top"
+-            app:checkedButton="@+id/mode_sw_keys"
++            app:checkedButton="@+id/mode_gesture"
+             app:selectionRequired="true"
+             app:singleSelection="true">
  
 @@ -81,6 +81,7 @@
              android:paddingBottom="@dimen/control_card_padding_vertical">

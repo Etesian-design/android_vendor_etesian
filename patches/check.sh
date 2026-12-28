@@ -46,7 +46,7 @@ done
 # The PC build (ci/pc/build.sh, ETESIAN_PATCH_VARIANT=pc) patches the PC tree's own forks of some projects: there each of
 # our patches is replaced by its ci/pc/patches copy where one exists, and the PC-only ones follow (as apply.sh does). Those
 # forks are checked here too, or a PC patch can stop applying unseen (2026-12-18: the SetupWizard one had).
-PCFORKS="https://github.com/mateusseiboth"; PCREF=refs/heads/pc
+PCFORKS="https://github.com/mateusseiboth"; PCREF=refs/heads/lineage-24.0
 for vdir in "$HERE"/../ci/pc/patches/*/; do
     [ -d "$vdir" ] || continue
     proj=$(basename "$vdir"); path=${proj//_//}
