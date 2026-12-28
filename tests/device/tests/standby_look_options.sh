@@ -2,7 +2,7 @@
 # spare the pixels; nine patterns; and the settings preview stays at the top while the page scrolls.
 cfg0=$(sh_ settings get secure etesian_standby); t0=$(sh_ date +%s)
 cfg() { sh_ "settings put secure etesian_standby '$1'"; }
-page() { sh_ am start -W --activity-clear-task -n $LAUNCHER/.standby.StandbySettingsActivity >/dev/null; sleep 2; }
+page() { sh_ am start -W --activity-clear-task -n $ES.standby.StandbySettingsActivity >/dev/null; sleep 2; }
 bounds() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -o "content-desc=\"$1\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds=.*'; }
 two='"lines":[{"parts":[{"t":"AAAA"}]},{"parts":[{"t":"BBBB"}]}]'
 gap() { cfg "{$two,\"clock\":false,\"icons\":false,\"battery\":false,\"spacing\":$1}"

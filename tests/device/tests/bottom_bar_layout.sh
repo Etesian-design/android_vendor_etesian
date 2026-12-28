@@ -18,7 +18,7 @@ check "last centre at 44/480 from the right ($cc vs $((W-E)))" "near $cc $((W-E)
 check "the middle ones evenly between ($cb, $cd)" "near $cb $(( ca + (cc-ca)/3 )) && near $cd $(( ca + 2*(cc-ca)/3 ))"
 check "action is only its squircle ($((a2-a1))px)" "[ $((a2-a1)) -lt $((W/5)) ]"
 sh_ am force-stop com.bompotis.etesian.feeds
-sh_ "am start -W -n com.bompotis.etesian.launcher/.SettingsActivity" >/dev/null; sleep 1; tap_text System; sleep 2
+sh_ "am start -W -n $ES.SettingsActivity" >/dev/null; sleep 1; tap_text System; sleep 2
 read k1 _ k2 _ <<<"$(bounds Back)"
 check "lone Back on the left at 44/480 ($(( (k1+k2)/2 )))" "[ -n \"$k1\" ] && near $(( (k1+k2)/2 )) $E"
 home

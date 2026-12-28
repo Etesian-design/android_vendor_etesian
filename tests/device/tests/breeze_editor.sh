@@ -13,7 +13,7 @@ resumed() { sh_ dumpsys activity activities | grep -m1 "ResumedActivity" | grep 
 # Long-press at ($1,$2), drag to ($3,$4) in steps, let go.
 ddrag() { raw_sh "input motionevent DOWN $1 $2; sleep 1.0; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE \$(( $1 + ($3-$1)*i/8 )) \$(( $2 + ($4-$2)*i/8 )); sleep 0.05; done; sleep 0.5; input motionevent UP $3 $4"; sleep 1.5; }
 unlock
-sh_ am start -n $LAUNCHER/.SettingsActivity --activity-clear-task --es section sidesense >/dev/null; sleep 2.5
+sh_ am start -n $ES.SettingsActivity --activity-clear-task --es section sidesense >/dev/null; sleep 2.5
 tap_text "Add and arrange buttons"; sleep 2.5
 check "opens the editor" '[ "$(resumed)" = BreezeButtonsActivity ]'
 shot breeze_editor

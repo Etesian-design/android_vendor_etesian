@@ -5,7 +5,7 @@
 dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }
 E=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher
 PY=/home/memphisx/android/.venv-tools/bin/python
-page() { sh_ am start -f 0x10008000 -n $LAUNCHER/.SettingsActivity --es section $1 >/dev/null; sleep 2.5; }
+page() { sh_ am start -f 0x10008000 -n $ES.SettingsActivity --es section $1 >/dev/null; sleep 2.5; }
 has() { local i; for i in $(seq 1 16); do dump | grep -q "text=\"$1\"" && return 0; sh_ input swipe 540 1800 540 1250 400; sleep 0.7; done; return 1; }
 # The preview's bounds as "l t r b".
 pbounds() { dump | grep -o "content-desc=\"Preview: $1\"[^>]*bounds=\"[^\"]*\"" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' '; }
@@ -18,8 +18,8 @@ flip() { local k=$1 o; o=$(sh_ settings get secure $k); [ "$o" = 1 ] && echo 0 |
 unlock; home
 
 check "no Android extras page in the code" '! grep -q "\"extras\"" $E/SettingsActivity.kt && ! grep -rq "Android extras" $E/SettingsActivity.kt'
-sh_ am start -f 0x10008000 -n $LAUNCHER/.SettingsActivity >/dev/null; sleep 2.5
-for t in "Status menu" "Open applications" "Emergency information" "Sharing" "Events and notifications"; do
+sh_ am start -f 0x10008000 -n $ES.SettingsActivity >/dev/null; sleep 2.5
+for t in "Events and notifications" "Status menu" "Open applications" "Emergency information" "Sharing"; do  # as they come down the page
   check "main page: $t" "has '$t'"
 done
 check "main page: no Android extras" '! has "Android extras"'

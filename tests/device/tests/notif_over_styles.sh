@@ -76,7 +76,7 @@ done
 
 # Settings: the choice and its options, transparency only for Belle, colour only for Colour
 put etesian_notif_over n9
-sh_ am start -W --activity-clear-task -n $LAUNCHER/.SettingsActivity --es section events >/dev/null 2>&1; sleep 1.5
+sh_ am start -W --activity-clear-task -n $ES.SettingsActivity --es section events >/dev/null 2>&1; sleep 1.5
 for _ in 1 2 3; do dump | grep -q 'text="Notifications over apps"' && break; sh_ input swipe 540 1600 540 600 300; sleep 1; done
 check "Settings: Notifications over apps, Discreet (N9)" 'dump | grep -q "text=\"Discreet (N9)\""'
 check "Settings: no Strip transparency while Discreet" '! dump | grep -q "text=\"Strip transparency\""'

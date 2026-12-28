@@ -43,7 +43,7 @@ setp free 12 140 9999
 read L T R B <<< "$(frame EtesianBreeze)"
 check "button never past a quarter of the screen ($((R-L)) <= $((RW/4)))" '[ $((R-L)) -le $((RW/4)) ]'
 # The sliders on the settings page.
-sh_ am start -S -n $LAUNCHER/.SettingsActivity --es section sidesense >/dev/null; sleep 2.5
+sh_ am start -S -n $ES.SettingsActivity --es section sidesense >/dev/null; sleep 2.5
 for t in "Handle thickness" "Distance from the edge" "Handle height" "Floating button size"; do check "slider: $t" "tap_text '$t'"; done
 check "sliders are N9 settings rows, no dialog" '! sh_ dumpsys window windows | grep -q "mCurrentFocus.*Dialog"'
 sh_ input keyevent BACK; sleep 0.5

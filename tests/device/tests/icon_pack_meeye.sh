@@ -13,7 +13,7 @@ SAVED=$(sh_ grep -o '<string name="icon_pack">[^<]*</string>' $P)
 sh_ "sed -i '/name=\"icon_pack\"/d' $P"
 apps_pane; sleep 2; shot icon_pack_meeye
 check "with no choice saved, the icon pack is Meeye" 'sh_ dumpsys package $MEEYE | grep -q "versionName" && grep -q "defaultIconPack" $V/launcher/app/src/main/java/com/bompotis/etesian/launcher/Prefs.kt'
-sh_ am start -S -n $LAUNCHER/.SettingsActivity --es section apps >/dev/null; sleep 2.5
+sh_ am start -S -n $ES.SettingsActivity --es section apps >/dev/null; sleep 2.5
 X=$(xml)
 for _ in 1 2 3 4 5; do echo "$X" | grep -q "Meeye icons by YeyeBBC" && break; sh_ input swipe 540 1700 540 700 300; sleep 1; X=$(xml); done
 check "Settings credits Meeye's author" 'echo "$X" | grep -q "Meeye icons by YeyeBBC"'

@@ -9,7 +9,7 @@ first=$(sh_ content query --uri content://$FEEDS/feeds | head -1 | sed 's/.*titl
 check "a followed feed to hide ($first)" '[ -n "$first" ]'
 # The launcher reads the feeds from the Feeds app on its first look: the page may list them a moment later.
 for _ in 1 2 3 4; do
-  sh_ am start -W --activity-clear-task -n $LAUNCHER/.SettingsActivity --es section feeds >/dev/null; sleep 2
+  sh_ am start -W --activity-clear-task -n $ES.SettingsActivity --es section feeds >/dev/null; sleep 2
   sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1
   row=$(sh_ cat /sdcard/u.xml | tr '>' '\n' | awk -v t="text=\"$first\"" 'index($0,t){f=1} f&&/switchWidget/{print; exit}')
   [ -n "$row" ] && break; sleep 2

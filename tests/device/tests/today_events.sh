@@ -33,7 +33,7 @@ check "single line items (≤ 34dp tall: ${rh}px)" '[ $rh -gt 0 ] && [ $rh -le $
 sh_ settings put secure etesian_today_items birthdays; sleep 1.5; events_pane
 check "customised: only the chosen item (birthdays)" 'dump | grep -q "Test Birthday’s birthday" && ! dump | grep -q "screen time"'
 check "Calendar section back when upcoming is not in Today" 'dump | grep -q "text=\"Calendar\"" && dump | grep -q "text=\"Etesian review\""'
-sh_ am start -f 0x10008000 -n $LAUNCHER/.SettingsActivity --es section events >/dev/null; sleep 2
+sh_ am start -f 0x10008000 -n $ES.SettingsActivity --es section events >/dev/null; sleep 2
 for _ in 1 2 3 4 5 6 7 8; do dump | grep -q "text=\"Items\"" && break; sh_ input swipe 540 1700 540 900 300; sleep 0.8; done
 check "settings: Today items option" 'dump | grep -q "text=\"Items\""'
 # Clean up the test data.

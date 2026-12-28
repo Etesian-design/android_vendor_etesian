@@ -63,7 +63,7 @@ check "signed out, the phone's own feeds are back ($OWN)" '[ "$(feeds | grep -c 
 main; tap_desc "Menu"; sleep 1
 check "the Feeds menu has Find feeds and Settings, no account or Linkwarden" 'dump | grep -q "text=\"Settings\"" && sh_ cat /sdcard/u.xml | grep -q "text=\"Find feeds\"" && ! sh_ cat /sdcard/u.xml | grep -qE "Sync with an account|Linkwarden|Account:"'
 tap_text "Settings" >/dev/null; sleep 2
-check "Settings opens Etesian settings at Feeds" 'top_activity | grep -q "$LAUNCHER/.SettingsActivity" && dump | grep -q "text=\"Connections\""'
+check "Settings opens Etesian settings at Feeds" 'top_activity | grep -q "$ES.SettingsActivity" && dump | grep -q "text=\"Connections\""'
 sh_ input keyevent BACK; sleep 1
 check "Feeds did not crash" '! crashed $FEEDS'
 adb reverse --remove tcp:$PORT >/dev/null; kill $SRV; wait $SRV 2>/dev/null

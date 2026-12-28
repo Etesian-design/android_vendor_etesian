@@ -43,7 +43,7 @@ check "the dim lifts upwards ($downs frames its edge moved down)" '[ "$downs" = 
 sh_ am force-stop org.lineageos.jelly
 check "home in front again" '! top_activity | grep -q StatusMenuActivity'
 # Toolbar settings: Back from a set returns to the list, not out of the screen.
-sh_ am start -n $LAUNCHER/.ToolbarSettingsActivity --activity-clear-task >/dev/null; sleep 2
+sh_ am start -n $ES.ToolbarSettingsActivity --activity-clear-task >/dev/null; sleep 2
 tap_text "All apps"; sleep 1.5; sh_ input keyevent BACK; sleep 1.5
 check "Toolbar settings: Back from a set returns to the list" 'top_activity | grep -q ToolbarSettingsActivity && sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && sh_ cat /sdcard/u.xml | grep -q "text=\"Toolbar buttons\""'
 sh_ input keyevent BACK; sleep 1

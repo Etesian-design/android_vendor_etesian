@@ -11,7 +11,7 @@ unlock
 # One choice from each kind of page: Breeze gestures, the toolbar, the lock screen, Events (multi-choice).
 for entry in "sidesense:Double tap:Open applications" "toolbar:Back button:Right" "gestures:View indicator dots:Bottom"; do
     page=${entry%%:*}; rest=${entry#*:}; title=${rest%%:*}; pick=${rest#*:}
-    sh_ am start -S -n $LAUNCHER/.SettingsActivity --es section $page >/dev/null; sleep 2.5
+    sh_ am start -S -n $ES.SettingsActivity --es section $page >/dev/null; sleep 2.5
     tap_text "$title"; sleep 1.2
     check "$title: the N9 selection sheet" 'xml | grep -q "content-desc=\"Selection sheet\""'
     check "$title: no radio buttons" '! xml | grep -q "RadioButton\|CheckedTextView\|select_dialog"'
@@ -21,7 +21,7 @@ for entry in "sidesense:Double tap:Open applications" "toolbar:Back button:Right
     sh_ input swipe 540 1500 540 1100 300; sleep 0.8
     check "$title: picked \"$pick\", the sheet closed and the row says so" '! xml | grep -q "Selection sheet" && xml | grep -q "text=\"$pick\""'
 done
-sh_ am start -S -n $LAUNCHER/.SettingsActivity --es section events >/dev/null; sleep 2.5
+sh_ am start -S -n $ES.SettingsActivity --es section events >/dev/null; sleep 2.5
 tap_text "Items"; sleep 1.2
 check "multi-choice (Today items): the N9 sheet with Done" 'xml | grep -q "Selection sheet" && xml | grep -q "text=\"Done\""'
 sh_ input keyevent BACK; sleep 0.5

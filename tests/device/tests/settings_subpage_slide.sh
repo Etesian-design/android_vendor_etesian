@@ -3,14 +3,14 @@
 S=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/SettingsActivity.kt
 check "a section opens with the sub page slides" 'grep -q "OVERRIDE_TRANSITION_OPEN, R.anim.n9_page_in, R.anim.n9_page_out" $S && grep -q "OVERRIDE_TRANSITION_CLOSE, R.anim.n9_page_back_in, R.anim.n9_page_back_out" $S'
 unlock
-sh_ am start -W --activity-clear-task -n $LAUNCHER/.SettingsActivity >/dev/null 2>&1; sleep 2
+sh_ am start -W --activity-clear-task -n $ES.SettingsActivity >/dev/null 2>&1; sleep 2
 d=$(record_slide sp1 tap_text "Home screen and gestures")
 check "Etesian settings: a section comes in from the right ($d)" '[ "$d" -lt -20 ]'
 sleep 0.5
 d=$(record_slide sp2 sh_ input keyevent BACK)
 check "and Back sends it to the right ($d)" '[ "$d" -gt 20 ]'
 # Toolbar buttons: a set is a sub page inside the same screen.
-sh_ am start -W --activity-clear-task -n $LAUNCHER/.ToolbarSettingsActivity >/dev/null 2>&1; sleep 2
+sh_ am start -W --activity-clear-task -n $ES.ToolbarSettingsActivity >/dev/null 2>&1; sleep 2
 record_slide sp5 tap_text "All apps" >/dev/null; d=$(title_dir /tmp/claude-1000/sp5.mp4)
 check "Toolbar buttons: a set comes in from the right ($d)" '[ "$d" -lt -20 ]'
 sleep 0.5

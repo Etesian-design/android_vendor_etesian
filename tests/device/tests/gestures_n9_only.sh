@@ -13,7 +13,7 @@ pref_del() { sh_ am force-stop $LAUNCHER; sh_ "sed -i '/name=\"$1\"/d' $DECK_PF"
 # the view in use: 1 for the carousel, else its columns
 span() { set -- $(sw_get); if [ "$2" = true ]; then echo 1; else echo $1; fi; }
 # the gestures page, scrolled below the deck to its other settings
-open_page() { sh_ am start -S -W -n $LAUNCHER/.SettingsActivity --es section gestures >/dev/null; sleep 3
+open_page() { sh_ am start -S -W -n $ES.SettingsActivity --es section gestures >/dev/null; sleep 3
   local i; for i in 1 2 3 4; do sh_ input swipe 720 2000 720 900 500; sleep 0.8; done; }
 # (coordinates on the tests' 1080x2160 screen, mapped onto the phone by lib.sh)
 # from an application to the task list, as the N9's empty top hook does (it closes the app)
@@ -32,9 +32,9 @@ check "the bottom bar's setting is set" '[ "$(sh_ settings get secure etesian_bo
 
 # Back alone on the right: a swipe in from the right is a back gesture; the app's page closes, nothing minimises
 deck_put "events,apps,tasks;|close;|;|back;|"
-edges_wait; sh_ am start -W -n $LAUNCHER/.SettingsActivity --es section gestures >/dev/null; sleep 2.5
+edges_wait; sh_ am start -W -n $ES.SettingsActivity --es section gestures >/dev/null; sleep 2.5
 sh_ input swipe 1077 1100 600 1100 250; sleep 2
-check "Back on the right: the swipe goes back (the page is closed)" '! sh_ dumpsys activity activities | grep -q "$LAUNCHER/.SettingsActivity"'
+check "Back on the right: the swipe goes back (the page is closed)" '! sh_ dumpsys activity activities | grep -q "$ES.SettingsActivity"'
 
 # the task list keeps its last view: three a row stays three, through a restart and coming back from an app
 deck_put "$DECK_N9"; sw_put 3 false; edges_wait

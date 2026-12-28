@@ -6,7 +6,7 @@ for entry in "lock:More notifications" "lock:Notifications shown in full" "toolb
              "toolbar:Back button" "toolbar:Toolbar theme"; do
     page=${entry%%:*}; title=${entry#*:}
     sh_ logcat -c -b crash
-    sh_ am start -S -n $LAUNCHER/.SettingsActivity --es section $page >/dev/null; sleep 2
+    sh_ am start -S -n $ES.SettingsActivity --es section $page >/dev/null; sleep 2
     if tap_text "$title"; then
         sleep 1.5
         check "\"$title\" opens without crashing" '! crashed $LAUNCHER'

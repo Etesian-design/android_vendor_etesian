@@ -1,7 +1,7 @@
 # Owner 2026-12-04 ("standby settings are a mess"): the page is grouped. Clock (style, battery, icons, live icons),
 # Lines, Appearance with labelled Colour and Alignment, Messages and missed calls, Pictures, Night, Updates; the
 # descriptions sit in their rows instead of loose under them.
-unlock; sh_ am start -n $LAUNCHER/.standby.StandbySettingsActivity >/dev/null; sleep 2
+unlock; sh_ am start -n $ES.standby.StandbySettingsActivity >/dev/null; sleep 2
 seen=""
 for k in 1 2 3 4 5 6 7; do
   sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1

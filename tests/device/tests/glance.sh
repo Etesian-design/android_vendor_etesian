@@ -87,7 +87,7 @@ check "a notification is found by its title" 'dumpx | grep -q "content-desc=\"re
 glance_search lakeside
 check "and by its text" 'dumpx | grep -q "content-desc=\"result:[a-z]*:QuokkaSighting"'
 tap_desc "result:message:QuokkaSighting" || tap_desc "result:notification:QuokkaSighting"; sleep 2.5
-check "tapping it opens the notification's own action (Etesian Settings: $(top_activity))" 'top_activity | grep -q "com.bompotis.etesian.launcher/.SettingsActivity"'
+check "tapping it opens the notification's own action (Etesian Settings: $(top_activity))" 'top_activity | grep -q "$ES.SettingsActivity"'
 
 # A news result from search opens in the reader too, not the browser.
 glance_search energy; tap_desc "result:news:" || tap_desc "result:feed:"; sleep 6

@@ -12,7 +12,7 @@ check "the phone's location first" 'echo "$d" | grep -q "content-desc=\"Your loc
 shot weather_place_page
 sh_ input keyevent BACK; sleep 1
 # Settings: the row opens that page
-sh_ am start -n $LAUNCHER/.SettingsActivity --es section events >/dev/null; sleep 2
+sh_ am start -n $ES.SettingsActivity --es section events >/dev/null; sleep 2
 for _ in 1 2 3 4; do dump | grep -q 'text="Weather location"' && break; sh_ input swipe 540 1700 540 900 300; sleep 1; done
 tap_text "Weather location"; sleep 2
 check "Settings → Weather location opens the place page" 'dump | grep -q "Search for a town or city"'

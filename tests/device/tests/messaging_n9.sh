@@ -30,12 +30,12 @@ tap_text "Add chat account"; sleep 3
 check "Add chat account opens account settings" 'top_activity | grep -q "com.android.settings"'
 sh_ input keyevent BACK; sleep 1.5
 top_activity | grep -q $M && { tap_text "Send a text"; sleep 2.5; }
-check "Send a text opens the new message sheet" 'dump | grep -q "text=\"New text message\""'
+check "Send a text opens the new message sheet" 'dump | grep -q "text=\"New message\""'
 sh_ setprop debug.etesian.messaging_empty false
 # New message sheet.
 check "sheet: Cancel and To:" 'dump | grep -q "text=\"Cancel\"" && dump | grep -q "text=\"To:\""'
 tap_text "Cancel"; sleep 2
-check "Cancel leaves the sheet" '! dump | grep -q "text=\"New text message\""'
+check "Cancel leaves the sheet" '! dump | grep -q "text=\"New message\""'
 # Conversation: time inside the bubble as dd/mm/yy | h:mm, N9 composer hint.
 open_list
 check "list (not the first-run page) with conversations" '! dump | grep -q "Send texts or chat"'

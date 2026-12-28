@@ -43,7 +43,7 @@ xmlw() { sh_ "uiautomator dump --windows /sdcard/u.xml" >/dev/null 2>&1; sh_ cat
 tapd() { set -- $(xmlw | tr '>' '\n' | grep "content-desc=\"$1\"" | grep -o 'bounds="[^"]*"' | head -1 | tr -cs '0-9' ' ')
   [ -n "$4" ] && sh_ input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); }
 lines() { xmlw | grep -o 'content-desc="Line [0-9]*"' | sort -u | wc -l; }
-sh_ am start -S -W -n $LAUNCHER/.standby.StandbySettingsActivity >/dev/null; sleep 2.5; shot standby_settings
+sh_ am start -S -W -n $ES.standby.StandbySettingsActivity >/dev/null; sleep 2.5; shot standby_settings
 check "the standby settings open ($(top_activity))" 'top_activity | grep -q "standby.StandbySettingsActivity"'
 n0=$(lines)
 check "one line to start with ($n0)" '[ "$n0" = 1 ]'

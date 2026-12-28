@@ -1,6 +1,8 @@
 # Shared helpers for the on-device regression tests (run.sh). Silent: no alarms, sounds or calls.
 PASS=0; FAIL=0
 LAUNCHER=com.bompotis.etesian.launcher
+# The settings pages are an app of their own in the ROM; the classes keep the launcher's names.
+ES=com.bompotis.etesian.settings/com.bompotis.etesian.launcher
 ok()   { PASS=$((PASS+1)); echo "  ok   $1"; }
 bad()  { FAIL=$((FAIL+1)); echo "  FAIL $1"; }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
@@ -57,7 +59,7 @@ adb() {
 fi
 home() { sh_ input keyevent HOME >/dev/null; sleep 1.5; }
 # Etesian settings → Events and notifications → Feeds, where the Feeds app's connections are managed.
-feeds_settings() { sh_ am start -W --activity-clear-task -n $LAUNCHER/.SettingsActivity --es section feeds >/dev/null 2>&1; sleep 1.5; }
+feeds_settings() { sh_ am start -W --activity-clear-task -n $ES.SettingsActivity --es section feeds >/dev/null 2>&1; sleep 1.5; }
 # Just after a boot the lock screen ignores the first dismiss: until it is really gone, try again.
 unlock() { local i; for i in 1 2 3 4 5; do sh_ input keyevent WAKEUP; sleep 1; sh_ wm dismiss-keyguard >/dev/null 2>&1; sleep 1
   sh_ dumpsys window | grep -q "isKeyguardShowing=true" || return 0; sleep 2; done; }
@@ -154,7 +156,7 @@ pref_switch() {
   # The home screen's view switches became the gesture deck's cards.
   if [ "$1" = home ]; then case "$2" in Events) deck_view events $3; return;; Widgets) deck_view widgets $3; return;; News) deck_view glance $3; return;; esac; fi
   local was=""; for _ in 1 2 3; do
-    sh_ am start -W --activity-clear-task -n com.bompotis.etesian.launcher/.SettingsActivity --es section "$1" >/dev/null 2>&1; sleep 1.5
+    sh_ am start -W --activity-clear-task -n $ES.SettingsActivity --es section "$1" >/dev/null 2>&1; sleep 1.5
     local row s; for s in 0 1 2; do  # scrolls down when the switch is below the fold
       row=$(sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | tr '>' '\n' |
         awk -v t="text=\"$2\"" 'index($0,t){f=1} f&&/switchWidget/{print; exit}')
@@ -200,7 +202,7 @@ record_slide() { local n=$1; shift
 # Etesian settings list: pref_list <section> <title> [option label]. Prints the label it showed;
 # with an option, picks it. Used to set what a test needs and restore it afterwards.
 pref_list() {
-  sh_ am start -W --activity-clear-task -n $LAUNCHER/.SettingsActivity --es section "$1" >/dev/null 2>&1; sleep 1.5
+  sh_ am start -W --activity-clear-task -n $ES.SettingsActivity --es section "$1" >/dev/null 2>&1; sleep 1.5
   tap_text "$2" >/dev/null; sleep 1
   local was; was=$(sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | tr '>' '\n' |
     grep 'checked="true"' | grep -o 'text="[^"]*"' | head -1 | cut -d'"' -f2)
@@ -256,13 +258,19 @@ tap_desc() { local b; b=$(sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh
 screen_has() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -q "$1"; }
 
 # Cloud Companion end to end (2026-11-25): a fresh server of this build on this machine, listening on localhost only and
-# reached from the phone through adb reverse (nothing is opened on the network), with its own empty database; a scripted admin device (phecloud-node) drives it. CC_BIN holds the phecloud and
-# phecloud-node binaries (go build ./cmd/phecloud ./cmd/phecloud-node in cloud-companion).
-CC_BIN=${CC_BIN:-/tmp/claude-1000/-home-memphisx-android-lineage-vendor-etesian-launcher/7e690201-7d1a-48b0-948b-8e4d79eda838/scratchpad/cc}
+# reached from the phone through adb reverse (nothing is opened on the network), with its own empty database; a scripted admin device (phecloud-node) drives it. CC_BIN holds the binaries,
+# built from ~/Git/cloud-companion.
+CC_BIN=${CC_BIN:-$HOME/.cache/etesian-cc-test}
+# Built again when Cloud Companion has changed since (in its golang image: no Go is needed on this machine).
+cc_build() { local src=$HOME/Git/cloud-companion rev; rev=$(git -C "$src" rev-parse HEAD) || return 1
+  [ -x "$CC_BIN/phecloud" ] && [ "$(cat "$CC_BIN/rev" 2>/dev/null)" = "$rev" ] && return 0
+  mkdir -p "$CC_BIN"; git -C "$src" archive HEAD | docker run --rm -i -v "$CC_BIN:/out" -v etesian-cc-test-go:/go golang:1.26-bookworm bash -ec "
+    mkdir /src; cd /src; tar x; CGO_ENABLED=0 GOCACHE=/go/cache go build -tags=goolm  -buildvcs=false -o /out/ ./cmd/phecloud ./cmd/phecloud-node ./cmd/fakesvc; chown $(id -u):$(id -g) /out/*" \
+    && echo "$rev" > "$CC_BIN/rev"; }
 CC_HOST=127.0.0.1
 CC_PORT=${CC_PORT:-18080}
 CC_DIR=
-cc_start() { local hub=$PHECLOUD_HUB_URL; cc_stop; [ -n "$hub" ] && cc_hub_env; CC_DIR=$(mktemp -d /tmp/claude-1000/cc-e2e.XXXX)
+cc_start() { cc_build; local hub=$PHECLOUD_HUB_URL; cc_stop; [ -n "$hub" ] && cc_hub_env; CC_DIR=$(mktemp -d /tmp/claude-1000/cc-e2e.XXXX)
   cc_serve; adb reverse tcp:$CC_PORT tcp:$CC_PORT >/dev/null
   for _ in $(seq 30); do curl -s -o /dev/null http://127.0.0.1:$CC_PORT/ && break; sleep 0.3; done
   cc_node -code "$(cc_paircode --admin)" -name "Test desktop" nodes >/dev/null; }

@@ -11,10 +11,10 @@ unlock; home
 sh_ settings put secure etesian_extra_wifi_qr 0; menu; lp "Internet connection"; sleep 1.5
 check "off: long-press opens the stock Internet panel, no sheet" '! dump | grep -q "content-desc=\"Wi-Fi actions\""'
 sh_ input keyevent BACK; sleep 1; sh_ input keyevent BACK; sleep 1; home
-sh_ am start -f 0x10008000 -n $LAUNCHER/.SettingsActivity >/dev/null; sleep 2
+sh_ am start -f 0x10008000 -n $ES.SettingsActivity >/dev/null; sleep 2
 check "off: no Share network row in Etesian settings" '! dump | grep -q "text=\"Share network\""'
 sh_ settings put secure etesian_extra_wifi_qr 1; home
-sh_ am start -f 0x10008000 -n $LAUNCHER/.SettingsActivity >/dev/null; sleep 2
+sh_ am start -f 0x10008000 -n $ES.SettingsActivity >/dev/null; sleep 2
 check "on: Share network row, no Scan row" 'dump | grep -q "text=\"Share network\"" && ! dump | grep -q "text=\"Scan network QR code\""'
 tap_text "Share network"; sleep 2
 shot wifi_share_raw

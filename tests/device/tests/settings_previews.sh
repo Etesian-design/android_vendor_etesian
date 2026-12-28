@@ -3,7 +3,7 @@
 # back). Switches the preview has nothing to show for are listed in NOT_DRAWN with the reason.
 dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }
 PY=/home/memphisx/android/.venv-tools/bin/python
-page() { sh_ am start -f 0x10008000 -n $LAUNCHER/.SettingsActivity --es section $1 >/dev/null; sleep 2.5; }
+page() { sh_ am start -f 0x10008000 -n $ES.SettingsActivity --es section $1 >/dev/null; sleep 2.5; }
 pbounds() { dump | grep -o "content-desc=\"Preview: $1\"[^>]*bounds=\"[^\"]*\"" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' '; }
 pdiff() { $PY -c "
 from PIL import Image, ImageChops

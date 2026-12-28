@@ -14,8 +14,8 @@ ringer() { case "$(sh_ settings get global mode_ringer)" in 0) echo SILENT;; 1) 
 # a system overlay window of ours is on screen (EtesianShortcut: a squircle; EtesianLockCurtain: the lock's dark)
 overlay() { sh_ dumpsys window windows | awk -v t="$1" '/^  Window #/{f=index($0,t)>0} f && /mViewVisibility=0x0/{v=1} END{exit !v}'; }
 asleep() { sh_ dumpsys power | grep -q 'mWakefulness=Asleep\|mWakefulness=Dozing'; }
-page_open() { sh_ dumpsys activity activities | grep -q "$LAUNCHER/.SettingsActivity"; }
-settings_page() { sh_ am start -W -n $LAUNCHER/.SettingsActivity --es section gestures >/dev/null; until_ok page_open 10; sleep 2; }
+page_open() { sh_ dumpsys activity activities | grep -q "$ES.SettingsActivity"; }
+settings_page() { sh_ am start -W -n $ES.SettingsActivity --es section gestures >/dev/null; until_ok page_open 10; sleep 2; }
 
 # Several fingers at once: the shell's `input` has one pointer only, so a virtual touchscreen (Android's own uinput
 # command, as CTS uses) plays them. Its axes are the phone's pixels, so the tests' 1080x2160 points are mapped here as

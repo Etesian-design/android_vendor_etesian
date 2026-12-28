@@ -11,7 +11,7 @@ dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.x
 has() { dump | grep -q "content-desc=\"$1\""; }
 tapd() { local b; b=$(dump | tr '>' '\n' | grep "content-desc=\"$1\"" | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*' | tr '\n' ' ')
   set -- $b; [ -n "$4" ] && sh_ input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); }
-open_page() { sh_ am start -S -W -n $LAUNCHER/.SettingsActivity --es section gestures >/dev/null; sleep 3; }
+open_page() { sh_ am start -S -W -n $ES.SettingsActivity --es section gestures >/dev/null; sleep 3; }
 deck_put "$DECK_N9"; open_page
 for d in deck tray hook:top hook:left hook:right hook:bottom card:events card:apps card:tasks hook:top:action:close "About home screen and swipes" \
     Pages Actions Shortcuts "1 finger" "2 fingers" "3 fingers"; do
@@ -74,7 +74,7 @@ deck_put "$was"
 sh_ am force-stop $LAUNCHER; sh_ "sed -i '/name=\"gesture_deck_2\"/d' $DECK_PF"
 [ -n "$two0" ] && sh_ "sed -i 's@</map>@    <string name=\"gesture_deck_2\">$two0</string>\n</map>@' $DECK_PF"
 # The old Home screen page opens this one.
-sh_ am start -S -W -n $LAUNCHER/.SettingsActivity --es section home >/dev/null; sleep 3
+sh_ am start -S -W -n $ES.SettingsActivity --es section home >/dev/null; sleep 3
 check "section home: Home screen and gestures" 'dump | grep -q "text=\"Home screen and gestures\""'
 home
 check "launcher did not crash" '! crashed $LAUNCHER'

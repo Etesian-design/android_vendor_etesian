@@ -49,12 +49,12 @@ slider_look() {  # slider_look <name> <package>: the first slider on screen
 # Etesian settings: Gestures, Single hand mode's Size, set half way so there is a fill and a groove to measure (the
 # user's own size is put back at the end).
 size0=$(sh_ settings get secure etesian_single_hand_size); sh_ settings put secure etesian_single_hand_size 70
-sh_ am start -S -W -n $LAUNCHER/.SettingsActivity --es section singlehand >/dev/null; sleep 2.5
+sh_ am start -S -W -n $ES.SettingsActivity --es section singlehand >/dev/null; sleep 2.5
 tap_text "Single hand mode" >/dev/null 2>&1 || true
 slider_look etesian_settings $LAUNCHER
 if [ "$size0" = null ]; then sh_ settings delete secure etesian_single_hand_size >/dev/null; else sh_ settings put secure etesian_single_hand_size $size0; fi
 # Etesian standby settings (a plain SeekBar built in code).
-sh_ am start -S -W -n $LAUNCHER/.standby.StandbySettingsActivity >/dev/null; sleep 2.5
+sh_ am start -S -W -n $ES.standby.StandbySettingsActivity >/dev/null; sleep 2.5
 for _ in 1 2 3 4; do [ -n "$(sliders)" ] && break; sh_ input swipe 540 1700 540 900 300; sleep 0.8; done
 slider_look standby_settings $LAUNCHER
 # Android's Settings: Sound and vibration's volumes.

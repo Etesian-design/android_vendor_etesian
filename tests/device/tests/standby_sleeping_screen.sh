@@ -64,7 +64,7 @@ sh_ am broadcast -n $LAUNCHER/.TestNotifyReceiver --es kind cancel >/dev/null; u
 
 # a picture of dots: added in the settings, as a user would (Add a pattern, Stars)
 cfg "{$base}"
-sh_ am start -W --activity-clear-task -n $LAUNCHER/.standby.StandbySettingsActivity >/dev/null; sleep 2
+sh_ am start -W --activity-clear-task -n $ES.standby.StandbySettingsActivity >/dev/null; sleep 2
 for _ in 1 2 3 4 5 6; do sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -q 'content-desc="Add a pattern"' && break; sh_ input swipe 540 1700 540 600 300; sleep 1; done
 tap_desc "Add a pattern"; sleep 1.5; tap_text Stars; sleep 2
 check "the settings add the picture" '[ "$(sh_ settings get secure etesian_standby | grep -o "pic-[0-9]*.png" | wc -l)" -ge 1 ]'

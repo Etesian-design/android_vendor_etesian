@@ -4,7 +4,7 @@
 # screen off) and light (dims in the dark), and no status icons or bottom bar show through it.
 on0=$(sh_ settings get secure etesian_standby_on); aod0=$(sh_ settings get secure doze_always_on)
 put() { if [ "$2" = null ]; then sh_ settings delete secure $1 >/dev/null; else sh_ settings put secure $1 $2; fi; }
-switch_on() { sh_ am start -W --activity-clear-task -n $LAUNCHER/.standby.StandbySettingsActivity >/dev/null; sleep 2
+switch_on() { sh_ am start -W --activity-clear-task -n $ES.standby.StandbySettingsActivity >/dev/null; sleep 2
   sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -o 'checkable="true" checked="[a-z]*"' | head -1 | grep -q 'checked="true"'; }
 # fresh install: neither key set
 put etesian_standby_on null; put doze_always_on null
