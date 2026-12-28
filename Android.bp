@@ -27,3 +27,10 @@ prebuilt_etc {
     sub_dir: "default-permissions",
     system_ext_specific: true,
 }
+
+prebuilt_etc {
+    name: "default-permissions_com.bompotis.etesian.contacts.xml",
+    src: "permissions/default-permissions_com.bompotis.etesian.contacts.xml",
+    sub_dir: "default-permissions",
+    system_ext_specific: true,
+}

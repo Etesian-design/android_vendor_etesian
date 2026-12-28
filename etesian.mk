@@ -75,6 +75,10 @@ endif
 PRODUCT_PACKAGES += \
     default-permissions_com.android.deskclock.xml
 
+# Contacts' notifications (how far an import is), without asking on its first start
+PRODUCT_PACKAGES += \
+    default-permissions_com.bompotis.etesian.contacts.xml
+
 # Build-time string fixes, above LineageOS's translations (vendor/crowdin/overlay): the first overlay in the list wins,
 # and this file is read after LineageOS's common.mk added crowdin's, so ours goes in front.
 PRODUCT_PACKAGE_OVERLAYS := vendor/etesian/overlay-strings $(PRODUCT_PACKAGE_OVERLAYS)

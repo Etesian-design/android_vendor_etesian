@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Granted with the ROM, as LineageOS's Contacts had it: Contacts shows how far an import or export is, and does not ask on its first start. -->
+<exceptions>
+    <exception package="com.bompotis.etesian.contacts">
+        <permission name="android.permission.POST_NOTIFICATIONS" fixed="false" />
+    </exception>
+</exceptions>
