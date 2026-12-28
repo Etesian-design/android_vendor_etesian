@@ -10,10 +10,10 @@ dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.x
 # The Feeds task's activities, top first.
 stack() { sh_ dumpsys activity activities | awk '/\* Task\{/{t=$0} /\* Hist/ && t ~ /:'$FEEDS' /' | grep -o "$FEEDS/[.A-Za-z]*"; }
 events_pane() { home; for _ in 1 2 3 4; do [ "$(home_pane)" = events ] && break; sh_ input swipe 1000 1700 100 1700 300; sleep 1.5; done; }
-check "launcher opens items through OpenActivity" 'grep -q "\$PACKAGE.OpenActivity" $SRC/launcher/app/src/main/java/com/bompotis/etesian/launcher/Feeds.kt'
-check "widget rows carry their feed" '[ "$(grep -c "Feeds.itemFillIn(item)" $SRC/launcher/app/src/main/java/com/bompotis/etesian/launcher/BelleWidgets.kt $SRC/launcher/app/src/main/java/com/bompotis/etesian/launcher/BelleClassic2.kt | grep -c ":1")" = 2 ]'
-check "RSS widget dot follows read" 'grep -q "R.id.bc_new, if (item.read)" $SRC/launcher/app/src/main/java/com/bompotis/etesian/launcher/BelleClassic2.kt'
-check "Events lists unread only" 'grep -q "Feeds.forEvents(Feeds.items(context)" $SRC/launcher/app/src/main/java/com/bompotis/etesian/launcher/EventsPage.kt'
+check "launcher opens items through OpenActivity" 'grep -q "\$PACKAGE.OpenActivity" $LAUNCHER_SRC/app/src/main/java/com/bompotis/etesian/launcher/Feeds.kt'
+check "widget rows carry their feed" '[ "$(grep -c "Feeds.itemFillIn(item)" $LAUNCHER_SRC/app/src/main/java/com/bompotis/etesian/launcher/BelleWidgets.kt $LAUNCHER_SRC/app/src/main/java/com/bompotis/etesian/launcher/BelleClassic2.kt | grep -c ":1")" = 2 ]'
+check "RSS widget dot follows read" 'grep -q "R.id.bc_new, if (item.read)" $LAUNCHER_SRC/app/src/main/java/com/bompotis/etesian/launcher/BelleClassic2.kt'
+check "Events lists unread only" 'grep -q "Feeds.forEvents(Feeds.items(context)" $LAUNCHER_SRC/app/src/main/java/com/bompotis/etesian/launcher/EventsPage.kt'
 # dumpsys package lists only activities with intent filters: read the manifest
 check "OpenActivity is exported to the launcher" 'grep -A3 "\.OpenActivity" ~/Git/etesian-feeds/app/src/main/AndroidManifest.xml | grep -q "exported=\"true\""'
 # Read state is the user's: put it back afterwards.

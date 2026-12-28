@@ -4,7 +4,7 @@
 V=$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel) # the vendor tree, wherever run.sh was started
 A=$V/n9-files/sounds-overlay/res/xml/audio_assets.xml
 check "keyboard keys use the N9 button click" '[ -f "$A" ] && ! grep "FX_KEYPRESS" "$A" | grep -v INVALID | grep -vq "n9/static_press.wav"'
-check "launcher plays popup.wav on entering edit mode" 'grep -q "\"popup.wav\"" "$V/launcher/app/src/main/java/com/bompotis/etesian/launcher/N9Sounds.kt"'
+check "launcher plays popup.wav on entering edit mode" 'grep -q "\"popup.wav\"" "$LAUNCHER_SRC/app/src/main/java/com/bompotis/etesian/launcher/N9Sounds.kt"'
 if sh_ ls /product/media/audio/ui/n9/popup.wav 2>/dev/null | grep -q popup; then
   for f in static_press popup close close_multiple; do
     check "$f.wav installed" 'sh_ ls /product/media/audio/ui/n9/$f.wav | grep -q $f'

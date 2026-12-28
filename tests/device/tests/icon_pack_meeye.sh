@@ -12,16 +12,16 @@ sh_ am force-stop $LAUNCHER
 SAVED=$(sh_ grep -o '<string name="icon_pack">[^<]*</string>' $P)
 sh_ "sed -i '/name=\"icon_pack\"/d' $P"
 apps_pane; sleep 2; shot icon_pack_meeye
-check "with no choice saved, the icon pack is Meeye" 'sh_ dumpsys package $MEEYE | grep -q "versionName" && grep -q "defaultIconPack" $V/launcher/app/src/main/java/com/bompotis/etesian/launcher/Prefs.kt'
+check "with no choice saved, the icon pack is Meeye" 'sh_ dumpsys package $MEEYE | grep -q "versionName" && grep -q "defaultIconPack" $LAUNCHER_SRC/app/src/main/java/com/bompotis/etesian/launcher/Prefs.kt'
 sh_ am start -S -n $ES.SettingsActivity --es section apps >/dev/null; sleep 2.5
 X=$(xml)
 for _ in 1 2 3 4 5; do echo "$X" | grep -q "Meeye icons by YeyeBBC" && break; sh_ input swipe 540 1700 540 700 300; sleep 1; X=$(xml); done
 check "Settings credits Meeye's author" 'echo "$X" | grep -q "Meeye icons by YeyeBBC"'
 check "with its licence" 'echo "$X" | grep -q "CC BY-NC 4.0"'
 check "Icon pack shows Meeye chosen" 'echo "$X" | grep -qi "text=\"Meeye"'
-check "the credit links to their work" 'grep -q "https://github.com/yeyebbc/meeye-releases" $V/launcher/app/src/main/java/com/bompotis/etesian/launcher/IconPacks.kt'
+check "the credit links to their work" 'grep -q "https://github.com/yeyebbc/meeye-releases" $LAUNCHER_SRC/app/src/main/java/com/bompotis/etesian/launcher/IconPacks.kt'
 check "README credits Meeye" 'grep -q "Meeye.*YeyeBBC" $V/README.md'
-check "Settings has the N9 lighting switch, off by default" 'echo "$X" | grep -q "text=\"N9 lighting\"" && grep -q "getBoolean(ICON_LIGHTING, false)" $V/launcher/app/src/main/java/com/bompotis/etesian/launcher/Prefs.kt'
+check "Settings has the N9 lighting switch, off by default" 'echo "$X" | grep -q "text=\"N9 lighting\"" && grep -q "getBoolean(ICON_LIGHTING, false)" $LAUNCHER_SRC/app/src/main/java/com/bompotis/etesian/launcher/Prefs.kt'
 # N9 lighting on and off: the launcher lights the icons as it draws them (the pack stays as it is).
 grid() { sh_ am force-stop $LAUNCHER; sh_ "sed -i '/name=\"icon_lighting\"/d' $P"; [ "$1" = on ] && sh_ "sed -i 's#</map>#    <boolean name=\"icon_lighting\" value=\"true\" />\n</map>#' $P"; apps_pane; sleep 3; shot icons_lit_$1; }
 grid off; grid on

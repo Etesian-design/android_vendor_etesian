@@ -1,6 +1,8 @@
 # Shared helpers for the on-device regression tests (run.sh). Silent: no alarms, sounds or calls.
 PASS=0; FAIL=0
 LAUNCHER=com.bompotis.etesian.launcher
+# Its source, a repository of its own.
+LAUNCHER_SRC=${LAUNCHER_SRC:-$HOME/Git/etesian-launcher}
 # The settings pages are an app of their own in the ROM; the classes keep the launcher's names.
 ES=com.bompotis.etesian.settings/com.bompotis.etesian.launcher
 ok()   { PASS=$((PASS+1)); echo "  ok   $1"; }
