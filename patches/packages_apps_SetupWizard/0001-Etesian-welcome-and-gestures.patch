@@ -593,12 +593,19 @@ index 0b721aa..0000000
 -    }
 -}
 diff --git a/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt b/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
-index 95056e1..c4f3ce7 100644
+index 95056e1..9264f5c 100644
 --- a/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
 +++ b/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
-@@ -56,6 +56,7 @@ class SetupWizardApp : Application() {
+@@ -55,7 +55,14 @@ class SetupWizardApp : Application() {
+         if (LOGV) {
              Log.v(TAG, "onCreate()")
          }
++        // Etesian: its boot receiver starts this process at every boot. On a phone that is set up nothing may be
++        // switched off then: no banner showed, of an incoming call neither, for as long as the process lived.
++        if (Settings.Secure.getInt(contentResolver, Settings.Secure.USER_SETUP_COMPLETE, 0) == 1) {
++            isRadioReady = true
++            return
++        }
          statusBarManager = SetupWizardUtils.disableStatusBar(this)
 +        EtesianLook.applyFirstBoot(this) // Etesian: colours and font from the first page
          handler.postDelayed(radioTimeoutRunnable, RADIO_READY_TIMEOUT.toLong())
