@@ -45,10 +45,10 @@ index 6c40f9eaa..c32bd637a 100644
              android:name="com.android.dialer.app.calllog.MissedCallNotificationReceiver"
              android:directBootAware="true"
 diff --git a/java/com/android/dialer/app/BaseActivity.java b/java/com/android/dialer/app/BaseActivity.java
-index b672ad92e..910612f07 100644
+index b672ad92e..13c4f5f40 100644
 --- a/java/com/android/dialer/app/BaseActivity.java
 +++ b/java/com/android/dialer/app/BaseActivity.java
-@@ -18,11 +18,50 @@ package com.android.dialer.app;
+@@ -18,11 +18,60 @@ package com.android.dialer.app;
  import android.view.View;
  
  import androidx.appcompat.app.AppCompatActivity;
@@ -58,6 +58,7 @@ index b672ad92e..910612f07 100644
  import androidx.core.view.WindowInsetsCompat;
  
 +import com.bompotis.etesian.theme.EtesianBackground;
++import com.bompotis.etesian.toolbar.EtesianToolbar;
 +
  public class BaseActivity extends AppCompatActivity {
 +
@@ -89,6 +90,15 @@ index b672ad92e..910612f07 100644
 +        // The user changed the Etesian background while we were away: rebuild in the new look.
 +        if (mEtesianStyle != null && mEtesianStyle != EtesianBackground.content(this)) {
 +            recreate();
++        }
++    }
++
++    @Override
++    protected void onPostCreate(android.os.Bundle savedInstanceState) {
++        super.onPostCreate(savedInstanceState);
++        // N9 look: Back is on the bar at the bottom, not at the top as well.
++        if (getSupportActionBar() != null && EtesianToolbar.isAvailable(this)) {
++            getSupportActionBar().setDisplayHomeAsUpEnabled(false);
 +        }
 +    }
 +
@@ -553,6 +563,19 @@ index 45aba5568..5cd82be1a 100644
 +  <color name="n9_call_log_rule">#C8C8C8</color>
 +  <color name="n9_call_log_rule_highlight">#FFFFFF</color>
  </resources>
+diff --git a/java/com/android/dialer/app/res/values/styles.xml b/java/com/android/dialer/app/res/values/styles.xml
+index 1732df2d7..7b894890f 100644
+--- a/java/com/android/dialer/app/res/values/styles.xml
++++ b/java/com/android/dialer/app/res/values/styles.xml
+@@ -36,7 +36,7 @@
+     parent="android:style/Widget.Material.Light.ActionBar.TabText">
+     <item name="android:textColor">@color/tab_text</item>
+     <item name="android:textSize">@dimen/tab_text_size</item>
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ 
+   <style name="CallLogActionStyle">
 diff --git a/java/com/android/dialer/app/settings/DialerSettingsActivity.java b/java/com/android/dialer/app/settings/DialerSettingsActivity.java
 index 060518e16..c7213fd3d 100644
 --- a/java/com/android/dialer/app/settings/DialerSettingsActivity.java
@@ -578,6 +601,39 @@ index 060518e16..c7213fd3d 100644
        addVoicemailSettings(isPrimaryUser);
  
        if (isPrimaryUser
+diff --git a/java/com/android/dialer/calldetails/res/values/styles.xml b/java/com/android/dialer/calldetails/res/values/styles.xml
+index 885f9d080..f71e282fb 100644
+--- a/java/com/android/dialer/calldetails/res/values/styles.xml
++++ b/java/com/android/dialer/calldetails/res/values/styles.xml
+@@ -27,14 +27,14 @@
+   </style>
+ 
+   <style name="RttTranscriptLink">
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+     <item name="android:textColor">@color/dialer_link_color</item>
+     <item name="android:textAllCaps">true</item>
+     <item name="textAllCaps">true</item>
+   </style>
+ 
+   <style name="RttTranscriptMessage" parent="Dialer.TextAppearance.Secondary">
+-    <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
++    <item name="android:fontFamily">etesian-text</item>
+     <item name="android:textAllCaps">false</item>
+     <item name="textAllCaps">false</item>
+   </style>
+diff --git a/java/com/android/dialer/callstats/res/values/styles.xml b/java/com/android/dialer/callstats/res/values/styles.xml
+index 8e58b37a2..dc62550c6 100644
+--- a/java/com/android/dialer/callstats/res/values/styles.xml
++++ b/java/com/android/dialer/callstats/res/values/styles.xml
+@@ -39,6 +39,6 @@
+     <item name="android:letterSpacing">0.009375</item>
+     <item name="android:textColor">?android:attr/textColorPrimary</item>
+     <item name="android:textStyle">bold</item>
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ </resources>
 diff --git a/java/com/android/dialer/constants/ScheduledJobIds.java b/java/com/android/dialer/constants/ScheduledJobIds.java
 index 34a27bdf6..3821cbef7 100644
 --- a/java/com/android/dialer/constants/ScheduledJobIds.java
@@ -622,6 +678,45 @@ index dd2a33b80..087f43512 100644
      } else {
        return new BitmapDrawable(resources, bitmap);
      }
+diff --git a/java/com/android/dialer/contacts/resources/res/layout-ldrtl/unread_count_tab.xml b/java/com/android/dialer/contacts/resources/res/layout-ldrtl/unread_count_tab.xml
+index a9e30f715..d96309409 100644
+--- a/java/com/android/dialer/contacts/resources/res/layout-ldrtl/unread_count_tab.xml
++++ b/java/com/android/dialer/contacts/resources/res/layout-ldrtl/unread_count_tab.xml
+@@ -37,7 +37,7 @@
+     android:paddingLeft="@dimen/tab_unread_count_text_padding"
+     android:paddingRight="@dimen/tab_unread_count_text_padding"
+     android:background="@drawable/unread_count_background"
+-    android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
++    android:fontFamily="etesian-text"
+     android:importantForAccessibility="no"
+     android:layoutDirection="locale"
+     android:minWidth="@dimen/tab_unread_count_background_size"
+diff --git a/java/com/android/dialer/contacts/resources/res/layout/unread_count_tab.xml b/java/com/android/dialer/contacts/resources/res/layout/unread_count_tab.xml
+index 2c71daae9..999a71ccd 100644
+--- a/java/com/android/dialer/contacts/resources/res/layout/unread_count_tab.xml
++++ b/java/com/android/dialer/contacts/resources/res/layout/unread_count_tab.xml
+@@ -33,7 +33,7 @@
+     android:paddingLeft="@dimen/tab_unread_count_text_padding"
+     android:paddingRight="@dimen/tab_unread_count_text_padding"
+     android:background="@drawable/unread_count_background"
+-    android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
++    android:fontFamily="etesian-text"
+     android:gravity="center"
+     android:importantForAccessibility="no"
+     android:minWidth="@dimen/tab_unread_count_background_size"
+diff --git a/java/com/android/dialer/contacts/resources/res/values/styles.xml b/java/com/android/dialer/contacts/resources/res/values/styles.xml
+index 4432436a7..9b1c64ab0 100644
+--- a/java/com/android/dialer/contacts/resources/res/values/styles.xml
++++ b/java/com/android/dialer/contacts/resources/res/values/styles.xml
+@@ -30,7 +30,7 @@
+   <style name="DirectoryHeaderStyle" parent="@android:style/TextAppearance.Small">
+     <item name="android:textSize">14sp</item>
+     <item name="android:textColor">?android:attr/textColorSecondary</item>
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ 
+   <!-- TextView style used for headers.
 diff --git a/java/com/android/dialer/contactsfragment/ContactsFragment.java b/java/com/android/dialer/contactsfragment/ContactsFragment.java
 index 6dbbbad5f..a64387be7 100644
 --- a/java/com/android/dialer/contactsfragment/ContactsFragment.java
@@ -663,6 +758,87 @@ index 6dbbbad5f..a64387be7 100644
          getContactHolder(firstCompletelyVisible).getHeaderView().setVisibility(View.VISIBLE);
        }
      }
+diff --git a/java/com/android/dialer/contactsfragment/res/layout/contact_row.xml b/java/com/android/dialer/contactsfragment/res/layout/contact_row.xml
+index 13103636b..a08c38606 100644
+--- a/java/com/android/dialer/contactsfragment/res/layout/contact_row.xml
++++ b/java/com/android/dialer/contactsfragment/res/layout/contact_row.xml
+@@ -53,6 +53,6 @@
+         android:gravity="center_vertical"
+         android:textSize="@dimen/text_size"
+         android:textColor="?android:attr/textColorPrimary"
+-        android:fontFamily="@*android:string/config_bodyFontFamily"/>
++        android:fontFamily="etesian-text"/>
+   </LinearLayout>
+ </FrameLayout>
+\ No newline at end of file
+diff --git a/java/com/android/dialer/dialpadview/DialpadFragment.java b/java/com/android/dialer/dialpadview/DialpadFragment.java
+index e8f45f049..b03f2bf3f 100644
+--- a/java/com/android/dialer/dialpadview/DialpadFragment.java
++++ b/java/com/android/dialer/dialpadview/DialpadFragment.java
+@@ -99,6 +99,8 @@ import com.android.dialer.util.CallUtil;
+ import com.android.dialer.util.PermissionsUtil;
+ import com.android.dialer.util.ViewUtil;
+ import com.android.dialer.widget.FloatingActionButtonController;
++import com.bompotis.etesian.toolbar.EtesianMenu;
++import com.bompotis.etesian.toolbar.EtesianToolbar;
+ 
+ import com.google.android.material.floatingactionbutton.FloatingActionButton;
+ import com.google.common.base.Ascii;
+@@ -776,7 +778,9 @@ public class DialpadFragment extends Fragment
+     // removed when resumed.
+     overflowMenuButton = dialpadView.getOverflowMenuButton();
+     overflowPopupMenu = buildOptionsMenu(overflowMenuButton);
+-    overflowMenuButton.setOnTouchListener(overflowPopupMenu.getDragToOpenListener());
++    if (!EtesianToolbar.isAvailable(getActivity())) {
++      overflowMenuButton.setOnTouchListener(overflowPopupMenu.getDragToOpenListener());
++    }
+     overflowMenuButton.setOnClickListener(this);
+     overflowMenuButton.setVisibility(isDigitsEmpty() ? View.INVISIBLE : View.VISIBLE);
+ 
+@@ -1003,6 +1007,9 @@ public class DialpadFragment extends Fragment
+                 callWithMenu.add(Menu.FIRST, Menu.NONE, Menu.NONE, account.getLabel())
+                     .setIntent(intent)
+                     .setChecked(handle.equals(selected));
++                if (handle.equals(selected)) {
++                  callWithItem.setTitleCondensed(account.getLabel()); // N9 menu: the choice below its title
++                }
+               }
+               callWithMenu.setGroupCheckable(Menu.FIRST, true, true);
+               callWithItem.setVisible(callWithMenu.hasVisibleItems());
+@@ -1010,7 +1017,11 @@ public class DialpadFragment extends Fragment
+               callWithItem.setVisible(false);
+             }
+ 
+-            super.show();
++            if (EtesianToolbar.isAvailable(getActivity())) {
++              showN9Menu(menu);
++            } else {
++              super.show();
++            }
+           }
+         };
+     popupMenu.inflate(R.menu.dialpad_options);
+@@ -1018,6 +1029,20 @@ public class DialpadFragment extends Fragment
+     return popupMenu;
+   }
+ 
++  /** N9 look: the menu as the sheet that rises over the bottom bar; "Call with" opens one of its own. */
++  private void showN9Menu(Menu menu) {
++    EtesianMenu.show(
++        getActivity(),
++        menu,
++        item -> {
++          if (item.hasSubMenu()) {
++            showN9Menu(item.getSubMenu());
++            return true;
++          }
++          return onMenuItemClick(item);
++        });
++  }
++
+   @Override
+   public void onClick(View view) {
+     int resId = view.getId();
 diff --git a/java/com/android/dialer/dialpadview/DialpadView.java b/java/com/android/dialer/dialpadview/DialpadView.java
 index eb9cba85f..d39bb1670 100644
 --- a/java/com/android/dialer/dialpadview/DialpadView.java
@@ -1001,9 +1177,18 @@ index 078a6ceae..9ea99599e 100644
 +  }
  }
 diff --git a/java/com/android/dialer/lettertile/LetterTileDrawable.java b/java/com/android/dialer/lettertile/LetterTileDrawable.java
-index bfd51b81e..4474c0f6c 100644
+index bfd51b81e..580b7ebe4 100644
 --- a/java/com/android/dialer/lettertile/LetterTileDrawable.java
 +++ b/java/com/android/dialer/lettertile/LetterTileDrawable.java
+@@ -131,7 +131,7 @@ public class LetterTileDrawable extends Drawable {
+     defaultSpamAvatar = res.getDrawable(R.drawable.quantum_ic_report_vd_theme_24, null);
+     defaultConferenceAvatar = res.getDrawable(R.drawable.quantum_ic_group_vd_theme_24, null);
+ 
+-    paint.setTypeface(Typeface.create("@*android:string/config_headlineFontFamilyMedium", Typeface.NORMAL));
++    paint.setTypeface(Typeface.create("etesian-text", Typeface.NORMAL));
+     paint.setTextAlign(Align.CENTER);
+     paint.setAntiAlias(true);
+     paint.setFilterBitmap(true);
 @@ -202,7 +202,8 @@ public class LetterTileDrawable extends Drawable {
      final int minDimension = Math.min(bounds.width(), bounds.height());
  
@@ -1014,6 +1199,15 @@ index bfd51b81e..4474c0f6c 100644
      } else {
        canvas.drawRect(bounds, paint);
      }
+@@ -215,7 +216,7 @@ public class LetterTileDrawable extends Drawable {
+       // Scale text by canvas bounds and user selected scaling factor
+       paint.setTextSize(scale * letterToTileRatio * minDimension);
+       paint.getTextBounds(firstChar, 0, 1, rect);
+-      paint.setTypeface(Typeface.create("@*android:string/config_bodyFontFamily", Typeface.NORMAL));
++      paint.setTypeface(Typeface.create("etesian-text", Typeface.NORMAL));
+       paint.setColor(tileFontColor);
+ 
+       // Draw the letter in the canvas, vertically shifted up or down by the user-defined
 @@ -286,7 +287,7 @@ public class LetterTileDrawable extends Drawable {
    @Override
    public void getOutline(Outline outline) {
@@ -1093,7 +1287,7 @@ index 085269598..ba421e607 100644
  
    @Nullable
 diff --git a/java/com/android/dialer/main/impl/OldMainActivityPeer.java b/java/com/android/dialer/main/impl/OldMainActivityPeer.java
-index fd7d1c481..10cef6798 100644
+index fd7d1c481..2f3638c32 100644
 --- a/java/com/android/dialer/main/impl/OldMainActivityPeer.java
 +++ b/java/com/android/dialer/main/impl/OldMainActivityPeer.java
 @@ -91,15 +91,19 @@ import com.android.dialer.util.PermissionsUtil;
@@ -1165,7 +1359,7 @@ index fd7d1c481..10cef6798 100644
      onDialpadQueryChangedListener = getNewOnDialpadQueryChangedListener(searchController);
      dialpadListener =
          new MainDialpadListener(activity, searchController, getLastOutgoingCallListener);
-@@ -425,6 +464,77 @@ public class OldMainActivityPeer implements MainActivityPeer, FragmentUtilListen
+@@ -425,6 +464,86 @@ public class OldMainActivityPeer implements MainActivityPeer, FragmentUtilListen
      } else {
        bottomNav.setVisibility(View.VISIBLE);
      }
@@ -1212,10 +1406,19 @@ index fd7d1c481..10cef6798 100644
 +              activity.getString(R.string.tab_title_voicemail),
 +              !dialpad && tab == TabIndex.VOICEMAIL));
 +    }
++    items.add(
++        EtesianToolbar.Item.action(
++            "menu",
++            R.drawable.n9_tb_menu,
++            activity.getString(R.string.action_menu_overflow_description)));
 +    EtesianToolbar.of(activity).setBack(false).setItems(items, this::onN9ToolbarItem);
 +  }
 +
 +  private void onN9ToolbarItem(String id) {
++    if ("menu".equals(id)) {
++      ((MainToolbar) activity.findViewById(R.id.toolbar)).showN9Menu(activity);
++      return;
++    }
 +    if ("dialer".equals(id)) {
 +      if (!searchController.isDialpadShown()) {
 +        if (callLogAdapterOnActionModeStateChangedListener.isEnabled) {
@@ -1292,6 +1495,19 @@ index 668a6557e..a1b46a0a0 100644
  
    <include
        android:id="@+id/speed_dial_tab"
+diff --git a/java/com/android/dialer/main/impl/bottomnav/res/layout/bottom_nav_item.xml b/java/com/android/dialer/main/impl/bottomnav/res/layout/bottom_nav_item.xml
+index 7f4cacfa6..6bb4ca51f 100644
+--- a/java/com/android/dialer/main/impl/bottomnav/res/layout/bottom_nav_item.xml
++++ b/java/com/android/dialer/main/impl/bottomnav/res/layout/bottom_nav_item.xml
+@@ -67,7 +67,7 @@
+         android:textSize="12sp"
+         android:textColor="?android:attr/textColorPrimaryInverse"
+         android:background="@drawable/notification_badge"
+-        android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
++        android:fontFamily="etesian-text"
+         android:visibility="invisible"/>
+   </FrameLayout>
+ 
 diff --git a/java/com/android/dialer/main/impl/res/layout/main_activity.xml b/java/com/android/dialer/main/impl/res/layout/main_activity.xml
 index 1f6ecfa79..63cf8abaf 100644
 --- a/java/com/android/dialer/main/impl/res/layout/main_activity.xml
@@ -1306,6 +1522,19 @@ index 1f6ecfa79..63cf8abaf 100644
  
      <include android:id="@+id/promotion_bottom_sheet"
          layout="@layout/promotion_bottom_sheet"/>
+diff --git a/java/com/android/dialer/main/impl/res/layout/promotion_bottom_sheet.xml b/java/com/android/dialer/main/impl/res/layout/promotion_bottom_sheet.xml
+index 7b40f0d5f..8decc14ac 100644
+--- a/java/com/android/dialer/main/impl/res/layout/promotion_bottom_sheet.xml
++++ b/java/com/android/dialer/main/impl/res/layout/promotion_bottom_sheet.xml
+@@ -67,7 +67,7 @@
+         android:layout_gravity="end"
+         android:paddingStart="16dp"
+         android:paddingEnd="16dp"
+-        android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
++        android:fontFamily="etesian-text"
+         android:stateListAnimator="@null"
+         android:text="@string/ok_got_it"
+         android:textColor="@android:color/white"
 diff --git a/java/com/android/dialer/main/impl/res/values-night/styles.xml b/java/com/android/dialer/main/impl/res/values-night/styles.xml
 deleted file mode 100644
 index 19afffcf2..000000000
@@ -1353,6 +1582,51 @@ index 322d62a91..a29048f74 100644
      <item name="android:colorPrimary">@color/dialer_primary_color</item>
      <item name="colorPrimary">@color/dialer_primary_color</item>
      <item name="android:colorPrimaryDark">@color/dialer_theme_color_dark</item>
+diff --git a/java/com/android/dialer/main/impl/toolbar/MainToolbar.java b/java/com/android/dialer/main/impl/toolbar/MainToolbar.java
+index 4082d7e80..a9e4b0e15 100644
+--- a/java/com/android/dialer/main/impl/toolbar/MainToolbar.java
++++ b/java/com/android/dialer/main/impl/toolbar/MainToolbar.java
+@@ -17,6 +17,7 @@
+ 
+ package com.android.dialer.main.impl.toolbar;
+ 
++import android.app.Activity;
+ import android.content.Context;
+ import android.util.AttributeSet;
+ import android.view.MenuItem;
+@@ -34,6 +35,8 @@ import com.android.dialer.R;
+ import com.android.dialer.common.Assert;
+ import com.android.dialer.common.LogUtil;
+ import com.android.dialer.util.ViewUtil;
++import com.bompotis.etesian.toolbar.EtesianMenu;
++import com.bompotis.etesian.toolbar.EtesianToolbar;
+ 
+ import java.util.Optional;
+ 
+@@ -63,6 +66,11 @@ public final class MainToolbar extends Toolbar implements PopupMenu.OnMenuItemCl
+     optionsMenuButton.setOnClickListener(v -> overflowMenu.show());
+     optionsMenuButton.setOnTouchListener(overflowMenu.getDragToOpenListener());
+ 
++    if (EtesianToolbar.isAvailable(getContext())) {
++      // N9 look: the menu is on the bar at the bottom.
++      optionsMenuButton.setVisibility(View.GONE);
++    }
++
+     searchBar = findViewById(R.id.search_view_container);
+   }
+ 
+@@ -165,6 +173,11 @@ public final class MainToolbar extends Toolbar implements PopupMenu.OnMenuItemCl
+     searchBar.showKeyboard();
+   }
+ 
++  /** N9 look: the menu as the sheet that rises over the bottom bar. */
++  public void showN9Menu(Activity activity) {
++    EtesianMenu.show(activity, overflowMenu.getMenu(), this::onMenuItemClick);
++  }
++
+   public MainToolbarMenu getOverflowMenu() {
+     return overflowMenu;
+   }
 diff --git a/java/com/android/dialer/main/impl/toolbar/res/drawable-night-xxhdpi/search_bar_background_rounded_corners_shape_sq0.9.png b/java/com/android/dialer/main/impl/toolbar/res/drawable-night-xxhdpi/search_bar_background_rounded_corners_shape_sq0.9.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..fe5cc59c2b12a717e6e7eea8633fc94994857069
@@ -1699,6 +1973,23 @@ i{xN2RqK;wNj|!_96^qRbkU#$x07ye~gKC7!i~j<(4dpxl
 literal 0
 HcmV?d00001
 
+diff --git a/java/com/android/dialer/main/impl/toolbar/res/drawable/n9_tb_menu.xml b/java/com/android/dialer/main/impl/toolbar/res/drawable/n9_tb_menu.xml
+new file mode 100644
+index 000000000..eb6af6954
+--- /dev/null
++++ b/java/com/android/dialer/main/impl/toolbar/res/drawable/n9_tb_menu.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- N9 bottom toolbar icon: menu -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="32dp"
++    android:height="32dp"
++    android:viewportWidth="32"
++    android:viewportHeight="32">
++    <path
++        android:fillColor="#FF282828"
++        android:pathData="M6,8h20v3H6zM6,14.5h20v3H6zM6,21h20v3H6z" />
++</vector>
 diff --git a/java/com/android/dialer/main/impl/toolbar/res/drawable/search_bar_background_rounded_corners.xml b/java/com/android/dialer/main/impl/toolbar/res/drawable/search_bar_background_rounded_corners.xml
 index 2acd72f1f..ede1b9cd5 100644
 --- a/java/com/android/dialer/main/impl/toolbar/res/drawable/search_bar_background_rounded_corners.xml
@@ -1729,6 +2020,53 @@ index 62f1e6134..de1d8cf94 100644
 -  <corners android:radius="28dp"/>
 -</shape>
 +<nine-patch xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/search_bar_background_rounded_corners_shape_sq0" /><!-- N9: squircle-half ends (vendor/etesian/patches/tools/squircle-shapes.py) -->
+diff --git a/java/com/android/dialer/main/impl/toolbar/res/layout/toolbar_layout.xml b/java/com/android/dialer/main/impl/toolbar/res/layout/toolbar_layout.xml
+index 0df4fa21a..5781ea4fb 100644
+--- a/java/com/android/dialer/main/impl/toolbar/res/layout/toolbar_layout.xml
++++ b/java/com/android/dialer/main/impl/toolbar/res/layout/toolbar_layout.xml
+@@ -69,6 +69,7 @@
+             android:layout_width="48dp"
+             android:layout_height="48dp"
+             android:layout_toStartOf="@+id/main_options_menu_button"
++            android:layout_alignWithParentIfMissing="true"
+             android:background="?android:attr/selectableItemBackgroundBorderless"
+             android:contentDescription="@string/description_start_voice_search"
+             android:scaleType="center"
+diff --git a/java/com/android/dialer/rtt/res/values/styles.xml b/java/com/android/dialer/rtt/res/values/styles.xml
+index b47d308a9..0e036bee3 100644
+--- a/java/com/android/dialer/rtt/res/values/styles.xml
++++ b/java/com/android/dialer/rtt/res/values/styles.xml
+@@ -16,7 +16,7 @@
+   -->
+ <resources>
+   <style name="RttTranscriptBubble">
+-    <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
++    <item name="android:fontFamily">etesian-text</item>
+     <item name="android:textColor">#DD000000</item>
+     <item name="android:textSize">16sp</item>
+   </style>
+diff --git a/java/com/android/dialer/searchfragment/common/res/layout/search_contact_row.xml b/java/com/android/dialer/searchfragment/common/res/layout/search_contact_row.xml
+index 103da9ead..0c67b2ebd 100644
+--- a/java/com/android/dialer/searchfragment/common/res/layout/search_contact_row.xml
++++ b/java/com/android/dialer/searchfragment/common/res/layout/search_contact_row.xml
+@@ -47,7 +47,7 @@
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:gravity="center_vertical|start"
+-        android:fontFamily="@*android:string/config_bodyFontFamily"
++        android:fontFamily="etesian-text"
+         style="@style/Dialer.TextAppearance.Primary"/>
+ 
+     <com.android.dialer.widget.BidiTextView
+@@ -55,7 +55,7 @@
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:gravity="center_vertical|start"
+-        android:fontFamily="@*android:string/config_bodyFontFamily"
++        android:fontFamily="etesian-text"
+         style="@style/Dialer.TextAppearance.Secondary"/>
+   </LinearLayout>
+ 
 diff --git a/java/com/android/dialer/spam/PhoneBlock.java b/java/com/android/dialer/spam/PhoneBlock.java
 new file mode 100644
 index 000000000..a6f29a3af
@@ -2930,6 +3268,89 @@ index 000000000..d83245908
 +  <string name="spam_kind_fraud">Fraud</string>
 +  <string name="spam_reported">Reported to PhoneBlock</string>
 +</resources>
+diff --git a/java/com/android/dialer/spannable/ContentWithLearnMoreSpanner.java b/java/com/android/dialer/spannable/ContentWithLearnMoreSpanner.java
+index 3d89cb5b5..9458ad336 100644
+--- a/java/com/android/dialer/spannable/ContentWithLearnMoreSpanner.java
++++ b/java/com/android/dialer/spannable/ContentWithLearnMoreSpanner.java
+@@ -81,7 +81,7 @@ public final class ContentWithLearnMoreSpanner {
+     int learnMoreSpanEndIndex = learnMoreSpanStartIndex + learnMore.length();
+ 
+     contents.setSpan(
+-        new TypefaceSpan("@*android:string/config_headlineFontFamilyMedium"),
++        new TypefaceSpan("etesian-text"),
+         learnMoreSpanStartIndex,
+         learnMoreSpanEndIndex,
+         Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+diff --git a/java/com/android/dialer/speeddial/ContextMenu.java b/java/com/android/dialer/speeddial/ContextMenu.java
+index eda85ae42..04a18b016 100644
+--- a/java/com/android/dialer/speeddial/ContextMenu.java
++++ b/java/com/android/dialer/speeddial/ContextMenu.java
+@@ -17,6 +17,8 @@
+ 
+ package com.android.dialer.speeddial;
+ 
++import android.app.Activity;
++import android.app.Dialog;
+ import android.content.Context;
+ import android.text.TextUtils;
+ import android.view.Gravity;
+@@ -30,6 +32,8 @@ import com.android.dialer.R;
+ import com.android.dialer.common.Assert;
+ import com.android.dialer.speeddial.database.SpeedDialEntry.Channel;
+ import com.android.dialer.speeddial.loader.SpeedDialUiItem;
++import com.bompotis.etesian.toolbar.EtesianMenu;
++import com.bompotis.etesian.toolbar.EtesianToolbar;
+ 
+ /** {@link PopupMenu} which presents contact options for starred contacts. */
+ public class ContextMenu extends PopupMenu implements PopupMenu.OnMenuItemClickListener {
+@@ -41,6 +45,7 @@ public class ContextMenu extends PopupMenu implements PopupMenu.OnMenuItemClickL
+   private final Channel videoChannel;
+ 
+   private boolean visible;
++  private Dialog n9Menu;
+ 
+   /**
+    * Creates a new context menu and displays it.
+@@ -53,7 +58,12 @@ public class ContextMenu extends PopupMenu implements PopupMenu.OnMenuItemClickL
+       ContextMenuItemListener contextMenuListener,
+       SpeedDialUiItem speedDialUiItem) {
+     ContextMenu menu = new ContextMenu(context, anchor, contextMenuListener, speedDialUiItem);
+-    menu.show();
++    if (context instanceof Activity && EtesianToolbar.isAvailable(context)) {
++      // N9 look: the sheet that rises over the bottom bar.
++      menu.n9Menu = EtesianMenu.show((Activity) context, menu.getMenu(), menu::onMenuItemClick);
++    } else {
++      menu.show();
++    }
+     menu.visible = true;
+     return menu;
+   }
+@@ -64,7 +74,11 @@ public class ContextMenu extends PopupMenu implements PopupMenu.OnMenuItemClickL
+    * @see #dismiss()
+    */
+   public void hide() {
+-    dismiss();
++    if (n9Menu != null) {
++      n9Menu.dismiss();
++    } else {
++      dismiss();
++    }
+     visible = false;
+   }
+ 
+diff --git a/java/com/android/dialer/speeddial/res/layout/favorite_item_layout.xml b/java/com/android/dialer/speeddial/res/layout/favorite_item_layout.xml
+index 6aae0bff4..5997b6b6c 100644
+--- a/java/com/android/dialer/speeddial/res/layout/favorite_item_layout.xml
++++ b/java/com/android/dialer/speeddial/res/layout/favorite_item_layout.xml
+@@ -67,7 +67,7 @@
+       android:layout_marginEnd="4dp"
+       android:layout_marginTop="8dp"
+       android:layout_marginBottom="1dp"
+-      android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
++      android:fontFamily="etesian-text"
+       android:textSize="14sp"
+       android:gravity="center_horizontal"
+       style="@style/Dialer.TextAppearance.Primary"/>
 diff --git a/java/com/android/dialer/theme/base/res/values-night/theme_dialer_light.xml b/java/com/android/dialer/theme/base/res/values-night/theme_dialer_light.xml
 deleted file mode 100644
 index 97133e397..000000000
@@ -2958,6 +3379,19 @@ index 97133e397..000000000
 -
 -  <style name="DialerActionBarBaseTheme" parent="@style/ThemeOverlay.AppCompat.Dark.ActionBar" />
 -</resources>
+diff --git a/java/com/android/dialer/theme/base/res/values/styles_dialer_light.xml b/java/com/android/dialer/theme/base/res/values/styles_dialer_light.xml
+index 1b8fa07e7..e149de71f 100644
+--- a/java/com/android/dialer/theme/base/res/values/styles_dialer_light.xml
++++ b/java/com/android/dialer/theme/base/res/values/styles_dialer_light.xml
+@@ -50,7 +50,7 @@
+     <item name="android:paddingStart">@dimen/call_log_action_horizontal_padding</item>
+     <item name="android:paddingEnd">@dimen/call_log_action_horizontal_padding</item>
+     <item name="android:textColor">?android:attr/colorPrimary</item>
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+     <item name="android:focusable">true</item>
+     <item name="android:singleLine">true</item>
+     <item name="android:textAllCaps">true</item>
 diff --git a/java/com/android/dialer/theme/base/res/values/theme_dialer_dark.xml b/java/com/android/dialer/theme/base/res/values/theme_dialer_dark.xml
 index 1e92e3c95..ecb7f6a28 100644
 --- a/java/com/android/dialer/theme/base/res/values/theme_dialer_dark.xml
@@ -3130,6 +3564,61 @@ index 70c91d7ad..f6eaa8e3d 100644
      <item name="cardElevation">0dp</item>
    </style>
  
+diff --git a/java/com/android/dialer/theme/common/res/values/text_styles.xml b/java/com/android/dialer/theme/common/res/values/text_styles.xml
+index dfda8e478..afaccc6a1 100644
+--- a/java/com/android/dialer/theme/common/res/values/text_styles.xml
++++ b/java/com/android/dialer/theme/common/res/values/text_styles.xml
+@@ -22,43 +22,43 @@
+   <style name="Dialer.TextAppearance.Header1" parent="TextAppearance.AppCompat">
+     <item name="android:textColor">?android:attr/textColorPrimary</item>
+     <item name="android:textSize">18sp</item>
+-    <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ 
+   <style name="Dialer.TextAppearance.Header2" parent="TextAppearance.AppCompat">
+     <item name="android:textColor">?android:attr/textColorPrimary</item>
+     <item name="android:textSize">16sp</item>
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ 
+   <style name="Dialer.TextAppearance.SubHeader" parent="TextAppearance.AppCompat">
+     <item name="android:textColor">?android:attr/textColorPrimary</item>
+     <item name="android:textSize">16sp</item>
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ 
+   <style name="Dialer.TextAppearance.Primary" parent="TextAppearance.AppCompat">
+     <item name="android:textColor">?android:attr/textColorPrimary</item>
+     <item name="android:textSize">16sp</item>
+-    <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ 
+   <style name="Dialer.TextAppearance.Secondary" parent="TextAppearance.AppCompat">
+     <item name="android:textColor">?android:attr/textColorSecondary</item>
+     <item name="android:textSize">14sp</item>
+-    <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ 
+   <style name="Dialer.TextAppearance.Secondary2" parent="TextAppearance.AppCompat">
+     <item name="android:textColor">?android:attr/textColorSecondary</item>
+     <item name="android:textSize">12sp</item>
+-    <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ 
+   <style name="Dialer.TextAppearance.OVERLINE" parent="TextAppearance.AppCompat">
+     <item name="android:textColor">?android:attr/textColorSecondary</item>
+     <item name="android:textSize">14sp</item>
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ 
+   <style name="Dialer.TextAppearance.Header1.Ellipsize">
 diff --git a/java/com/android/dialer/theme/hidden/res/color-night/dialer_primary_text_color.xml b/java/com/android/dialer/theme/hidden/res/color-night/dialer_primary_text_color.xml
 new file mode 100644
 index 000000000..0d402f6e4
@@ -3550,6 +4039,64 @@ index 000000000..c696856f7
 +        }
 +    }
 +}
+diff --git a/java/com/android/dialer/voicemail/listui/error/res/values/styles.xml b/java/com/android/dialer/voicemail/listui/error/res/values/styles.xml
+index 5f13bfb3f..d510852ea 100644
+--- a/java/com/android/dialer/voicemail/listui/error/res/values/styles.xml
++++ b/java/com/android/dialer/voicemail/listui/error/res/values/styles.xml
+@@ -24,7 +24,7 @@
+     <item name="android:layout_marginEnd">8dp</item>
+     <item name="android:padding">8dp</item>
+     <item name="android:textColor">?android:attr/colorAccent</item>
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+     <item name="android:focusable">true</item>
+     <item name="android:singleLine">true</item>
+     <item name="android:textAllCaps">true</item>
+@@ -40,7 +40,7 @@
+     <item name="android:layout_marginEnd">8dp</item>
+     <item name="android:padding">8dp</item>
+     <item name="android:textColor">#757575</item>
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+     <item name="android:focusable">true</item>
+     <item name="android:singleLine">true</item>
+     <item name="android:textAllCaps">true</item>
+@@ -57,13 +57,13 @@
+ 
+   <style name="TosLinkStyle">
+     <item name="android:textColor">?android:attr/colorPrimary</item>
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ 
+   <style name="TosDetailsTextStyle">
+     <item name="android:textSize">12sp</item>
+     <item name="android:textColor">?android:attr/textColorSecondary</item>
+-    <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
++    <item name="android:fontFamily">etesian-text</item>
+     <item name="android:lineSpacingExtra">12sp</item>
+   </style>
+ </resources>
+diff --git a/java/com/android/dialer/voicemail/listui/res/values/styles.xml b/java/com/android/dialer/voicemail/listui/res/values/styles.xml
+index 0352878e3..cb9ae52ef 100644
+--- a/java/com/android/dialer/voicemail/listui/res/values/styles.xml
++++ b/java/com/android/dialer/voicemail/listui/res/values/styles.xml
+@@ -20,13 +20,13 @@
+   <style name="TosTitleStyle">
+     <item name="android:textColor">?android:attr/textColorPrimary</item>
+     <item name="android:textSize">20sp</item>
+-    <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
++    <item name="android:fontFamily">etesian-text</item>
+   </style>
+ 
+   <style name="TosTextStyle">
+     <item name="android:textSize">16sp</item>
+     <item name="android:textColor">@color/dialer_primary_text_color</item>
+-    <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
++    <item name="android:fontFamily">etesian-text</item>
+     <item name="android:lineSpacingExtra">8sp</item>
+   </style>
+ 
 diff --git a/java/com/android/dialer/widget/DialerFloatingActionButton.java b/java/com/android/dialer/widget/DialerFloatingActionButton.java
 index 22df64802..a3b3e489f 100644
 --- a/java/com/android/dialer/widget/DialerFloatingActionButton.java
@@ -3603,6 +4150,39 @@ index e3b4904df..1c437b917 100644
      InCallState newState = startOrFinishUi(InCallState.INCOMING);
      InCallState oldState = inCallState;
  
+diff --git a/java/com/android/incallui/answer/impl/answermethod/FlingUpDownMethod.java b/java/com/android/incallui/answer/impl/answermethod/FlingUpDownMethod.java
+index e4b8c4bec..86bfe3247 100644
+--- a/java/com/android/incallui/answer/impl/answermethod/FlingUpDownMethod.java
++++ b/java/com/android/incallui/answer/impl/answermethod/FlingUpDownMethod.java
+@@ -198,6 +198,7 @@ public class FlingUpDownMethod extends AnswerMethod implements OnProgressChanged
+ 
+     contactPuckContainer = view.findViewById(R.id.incoming_call_puck_container);
+     contactPuckBackground = (ImageView) view.findViewById(R.id.incoming_call_puck_bg);
++    contactPuckBackground.setOutlineProvider(com.android.dialer.util.N9Squircle.OUTLINE);
+     contactPuckIcon = (ImageView) view.findViewById(R.id.incoming_call_puck_icon);
+     swipeToAnswerText = (TextView) view.findViewById(R.id.incoming_swipe_to_answer_text);
+     swipeToRejectText = (TextView) view.findViewById(R.id.incoming_swipe_to_reject_text);
+diff --git a/java/com/android/incallui/answer/impl/answermethod/res/drawable/circular_background.xml b/java/com/android/incallui/answer/impl/answermethod/res/drawable/circular_background.xml
+index 938ddc2be..2973a06a6 100644
+--- a/java/com/android/incallui/answer/impl/answermethod/res/drawable/circular_background.xml
++++ b/java/com/android/incallui/answer/impl/answermethod/res/drawable/circular_background.xml
+@@ -1,6 +1,11 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<shape
+-  xmlns:android="http://schemas.android.com/apk/res/android"
+-  android:shape="oval">
+-  <solid android:color="#FFFFFFFF"/>
+-</shape>
++<!-- N9 look: the answer button is a squircle -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="70dp"
++    android:height="70dp"
++    android:viewportWidth="100"
++    android:viewportHeight="100">
++  <path
++      android:fillColor="#FFFFFFFF"
++      android:pathData="M100.00 50.00L99.92 57.13L99.69 61.68L99.31 65.56L98.78 69.04L98.09 72.23L97.25 75.18L96.26 77.92L95.12 80.48L93.82 82.86L92.38 85.08L90.78 87.13L89.04 89.04L87.13 90.78L85.08 92.38L82.86 93.82L80.48 95.12L77.92 96.26L75.18 97.25L72.23 98.09L69.04 98.78L65.56 99.31L61.68 99.69L57.13 99.92L50.00 100.00L42.87 99.92L38.32 99.69L34.44 99.31L30.96 98.78L27.77 98.09L24.82 97.25L22.08 96.26L19.52 95.12L17.14 93.82L14.92 92.38L12.87 90.78L10.96 89.04L9.22 87.13L7.62 85.08L6.18 82.86L4.88 80.48L3.74 77.92L2.75 75.18L1.91 72.23L1.22 69.04L0.69 65.56L0.31 61.68L0.08 57.13L0.00 50.00L0.08 42.87L0.31 38.32L0.69 34.44L1.22 30.96L1.91 27.77L2.75 24.82L3.74 22.08L4.88 19.52L6.18 17.14L7.62 14.92L9.22 12.87L10.96 10.96L12.87 9.22L14.92 7.62L17.14 6.18L19.52 4.88L22.08 3.74L24.82 2.75L27.77 1.91L30.96 1.22L34.44 0.69L38.32 0.31L42.87 0.08L50.00 0.00L57.13 0.08L61.68 0.31L65.56 0.69L69.04 1.22L72.23 1.91L75.18 2.75L77.92 3.74L80.48 4.88L82.86 6.18L85.08 7.62L87.13 9.22L89.04 10.96L90.78 12.87L92.38 14.92L93.82 17.14L95.12 19.52L96.26 22.08L97.25 24.82L98.09 27.77L98.78 30.96L99.31 34.44L99.69 38.32L99.92 42.87Z"/>
++</vector>
 diff --git a/java/com/android/incallui/call/CallList.java b/java/com/android/incallui/call/CallList.java
 index 2649da57c..09e38aaf3 100644
 --- a/java/com/android/incallui/call/CallList.java
@@ -3818,6 +4398,76 @@ index f7ffa4d50..82a3eae20 100644
 +      <corners android:radius="16dp"/>
 +  <solid android:color="#26FFFFFF"/>
  </shape>
+diff --git a/java/com/android/incallui/res/layout/frag_rtt_request_dialog.xml b/java/com/android/incallui/res/layout/frag_rtt_request_dialog.xml
+index 3252c6ced..15bb27050 100644
+--- a/java/com/android/incallui/res/layout/frag_rtt_request_dialog.xml
++++ b/java/com/android/incallui/res/layout/frag_rtt_request_dialog.xml
+@@ -58,7 +58,7 @@
+         android:paddingStart="16dp"
+         android:paddingEnd="16dp"
+         android:backgroundTint="?android:attr/colorBackgroundFloating"
+-        android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
++        android:fontFamily="etesian-text"
+         android:stateListAnimator="@null"
+         android:text="@string/rtt_button_decline_request"
+         android:textColor="#757575"/>
+@@ -71,7 +71,7 @@
+         android:paddingStart="16dp"
+         android:paddingEnd="16dp"
+         android:backgroundTint="?android:attr/colorPrimary"
+-        android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
++        android:fontFamily="etesian-text"
+         android:stateListAnimator="@null"
+         android:text="@string/rtt_button_accept_request"
+         android:textColor="@android:color/white"/>
+diff --git a/java/com/android/incallui/rtt/impl/res/layout/rtt_banner.xml b/java/com/android/incallui/rtt/impl/res/layout/rtt_banner.xml
+index 37be37cc3..932db539e 100644
+--- a/java/com/android/incallui/rtt/impl/res/layout/rtt_banner.xml
++++ b/java/com/android/incallui/rtt/impl/res/layout/rtt_banner.xml
+@@ -51,7 +51,7 @@
+           android:layout_width="wrap_content"
+           android:layout_height="wrap_content"
+           android:layout_gravity="center_horizontal"
+-          android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
++          android:fontFamily="etesian-text"
+           android:includeFontPadding="false"
+           android:textColor="@color/incall_banner_icon_color"
+           android:textSize="20sp"
+@@ -61,7 +61,7 @@
+           android:layout_width="wrap_content"
+           android:layout_height="wrap_content"
+           android:layout_gravity="center_horizontal"
+-          android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
++          android:fontFamily="etesian-text"
+           android:includeFontPadding="false"
+           android:textColor="@color/incall_banner_timer_color"
+           android:textSize="14sp"
+diff --git a/java/com/android/incallui/rtt/impl/res/values/styles.xml b/java/com/android/incallui/rtt/impl/res/values/styles.xml
+index 77cdb8883..17cd57696 100644
+--- a/java/com/android/incallui/rtt/impl/res/values/styles.xml
++++ b/java/com/android/incallui/rtt/impl/res/values/styles.xml
+@@ -17,7 +17,7 @@
+ <resources>
+ 
+   <style name="Dialer.Incall.TextAppearance.RttMessage" parent="Dialer.Incall.TextAppearance">
+-    <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
++    <item name="android:fontFamily">etesian-text</item>
+     <item name="android:textColor">#DD000000</item>
+     <item name="android:textSize">16sp</item>
+   </style>
+diff --git a/java/com/android/incallui/sessiondata/res/values/styles.xml b/java/com/android/incallui/sessiondata/res/values/styles.xml
+index 8147d98bd..85d7227c3 100644
+--- a/java/com/android/incallui/sessiondata/res/values/styles.xml
++++ b/java/com/android/incallui/sessiondata/res/values/styles.xml
+@@ -17,7 +17,7 @@
+ 
+ <resources>
+   <style name="Dialer.Incall.TextAppearance.Message" parent="Dialer.Incall.TextAppearance">
+-    <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
++    <item name="android:fontFamily">etesian-text</item>
+     <item name="android:textColor">?android:attr/textColorPrimary</item>
+     <item name="android:textSize">24sp</item>
+   </style>
 diff --git a/java/com/android/incallui/theme/res/values-night/colors.xml b/java/com/android/incallui/theme/res/values-night/colors.xml
 deleted file mode 100644
 index d6522b152..000000000
