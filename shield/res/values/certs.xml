@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SHA-256 of the certificate (CN=Etesian) that signs Etesian's apps as released on GitHub, which the ROM carries as they are. -->
+    <string name="etesian_apps_cert" translatable="false">453e811790839e7d4f2dfbc17b645ebfe186e1ac2a8c8c9aff5659b2b601ee30</string>
+</resources>

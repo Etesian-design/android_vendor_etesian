@@ -31,12 +31,14 @@ object Shield {
     val SOURCES = listOf(
         Source("stevenblack", "StevenBlack Unified hosts", "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
             "Steven Black and contributors, MIT licence", true),
-        Source("hagezi-multi", "HaGeZi Multi Normal", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/domains/multi.txt",
+        Source("hagezi-multi", "HaGeZi Multi Normal", "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/multi-onlydomains.txt",
             "Gerd Hagezi, GPL-3.0", false),
         Source("adguard-dns", "AdGuard DNS filter", "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
             "AdGuard, GPL-3.0", false),
         Source("oisd-small", "OISD small", "https://small.oisd.nl/domainswild2", "Stephan van Ruth, oisd.nl", false),
     )
+    /** What blocking uses: the lists above and, if chosen, the harmful sites that links are checked against. */
+    val ALL get() = SOURCES + HarmfulSites.SOURCE
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("shield", Context.MODE_PRIVATE)
 
@@ -57,24 +59,33 @@ object Shield {
     /** Switches blocking on (lists fetched now, then daily) or off (the list file removed at once). Off the main thread. */
     fun setOn(ctx: Context, on: Boolean) {
         prefs(ctx).edit().putBoolean("on", on).apply()
-        val jobs = ctx.getSystemService(JobScheduler::class.java)
+        schedule(ctx)
         if (!on) {
-            LIST.delete(); jobs.cancel(JOB)
+            LIST.delete()
             Log.i(TAG, "blocking off")
             return
         }
         writeExempt(ctx)
-        jobs.schedule(JobInfo.Builder(JOB, ComponentName(ctx, UpdateJob::class.java))
-            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(24 * 3600_000L).setPersisted(true).build())
         update(ctx)
+    }
+
+    /** The daily renewal, while blocking or the link question has a use for the lists. */
+    fun schedule(ctx: Context) {
+        val jobs = ctx.getSystemService(JobScheduler::class.java)
+        if (!isOn(ctx) && !HarmfulSites.askedFor(ctx)) return jobs.cancel(JOB)
+        if (jobs.getPendingJob(JOB) == null) jobs.schedule(JobInfo.Builder(JOB, ComponentName(ctx, UpdateJob::class.java))
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(24 * 3600_000L).setPersisted(true).build())
     }
 
     /** Fetches the chosen lists (keeping the last copy of any that fails) and writes the blocklist. Network: off the main thread. */
     @Synchronized fun update(ctx: Context) {
-        if (!isOn(ctx)) return
         val cache = File(ctx.filesDir, "lists").apply { mkdirs() }
+        val links = HarmfulSites.askedFor(ctx)
+        val wanted = ALL.filter { isOn(ctx) && sourceOn(ctx, it) || it == HarmfulSites.SOURCE && links }
+        if (HarmfulSites.SOURCE !in wanted) File(cache, HarmfulSites.SOURCE.id).delete()
         val errors = mutableListOf<String>()
-        for (s in SOURCES.filter { sourceOn(ctx, it) }) {
+        for (s in wanted) {
+            if (s == HarmfulSites.SOURCE && HarmfulSites.canWait(ctx)) continue
             runCatching { download(s.url, File(cache, s.id)) }.onFailure { errors += s.name; Log.w(TAG, "${s.name}: $it") }
         }
         prefs(ctx).edit().putString("error", if (errors.isEmpty()) null else "Couldn't fetch " + errors.joinToString()).apply()
@@ -86,7 +97,7 @@ object Shield {
         if (!isOn(ctx)) { LIST.delete(); return }
         val cache = File(ctx.filesDir, "lists")
         val out = HashSet<String>(400_000)
-        for (s in SOURCES.filter { sourceOn(ctx, it) }) {
+        for (s in ALL.filter { sourceOn(ctx, it) }) {
             val f = File(cache, s.id)
             if (f.exists()) f.useLines { lines -> lines.forEach { parseLine(it)?.let(out::add) } }
         }

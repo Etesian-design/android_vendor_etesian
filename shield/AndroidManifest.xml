@@ -8,6 +8,13 @@
         android:name="com.bompotis.etesian.shield.permission.CONTROL"
         android:protectionLevel="signature" />
 
+    <!-- Etesian's own apps may ask whether a link's site is harmful: those built with the ROM, and those released on
+         GitHub, which have a key of their own. -->
+    <permission
+        android:name="com.bompotis.etesian.shield.permission.CHECK_SITES"
+        android:protectionLevel="signature|knownSigner"
+        android:knownCerts="@string/etesian_apps_cert" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -49,6 +56,13 @@
             android:authorities="com.bompotis.etesian.shield.state"
             android:exported="true"
             android:readPermission="com.bompotis.etesian.shield.permission.CONTROL" />
+
+        <!-- The phone's one list of harmful sites: Etesian's apps ask it before they open a link. -->
+        <provider
+            android:name=".HarmfulSitesProvider"
+            android:authorities="com.bompotis.etesian.shield.sites"
+            android:exported="true"
+            android:permission="com.bompotis.etesian.shield.permission.CHECK_SITES" />
 
         <receiver android:name=".NewAppReceiver" android:exported="true">
             <intent-filter>

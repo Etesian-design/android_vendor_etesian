@@ -100,7 +100,7 @@ class ShieldActivity : Activity() {
         row("Network use", "Today's data, per app", null) { open("usage") }
         row("IP protection", if (IpProtection.choices(this).on) "On: ${IpProtection.blockedCount(this)} addresses blocked" else "Off", null) { open("ip") }
         header("Lists")
-        Shield.SOURCES.forEach { s ->
+        Shield.ALL.forEach { s ->
             row(s.name, s.credit, switch(Shield.sourceOn(this, s), s.name) { v -> Shield.setSource(this, s, v); background { Shield.update(this) } })
         }
         header("Exceptions")
