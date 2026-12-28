@@ -2,7 +2,7 @@
 # Host check (no phone). Regression 2026-10-31: the Belle Classic clock, switches, toggle caps and data meter were rounded
 # rectangles and the small analog clock had no second hand. They follow the 701's own art now (tools/belle_art.py): squircles
 # stretched to their box, the warm charcoal dial, the #4791DC second hand.
-cd "$(dirname "$0")/../../launcher" || exit 1
+cd "$(dirname "$0")/../../../../packages/apps/EtesianLauncher" || exit 1
 fail=0
 bad() { echo "FAIL $1"; fail=1; }
 d=app/src/main/res/drawable
