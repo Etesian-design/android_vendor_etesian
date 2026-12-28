@@ -54,18 +54,20 @@ set -- $(centre 'content-desc="Remove widget"'); bx=$1; by=$2
 check "✕ sits at the widget's top right (x $bx, widget centre $wx)" '[ "${bx:-0}" -gt "$wx" ]'
 sh_ input swipe 540 1700 540 800 300; sleep 1
 set -- $(centre 'content-desc="Remove widget"'); by2=$2  # named: inside check, $1.. are check's own
-check "edit mode scrolls instead of dragging (✕ y $by -> $by2)" '[ -n "$by2" ] && [ "$by2" != "$by" ]'
+# Widgets that all fit on the page have nothing to scroll: then none may have moved.
+low=$(dump | grep -o 'class="android.appwidget.AppWidgetHostView"[^>]*' | grep -o '\]\?\[[0-9]*,[0-9]*\]"' | grep -o '[0-9]*\]' | tr -d ']' | sort -n | tail -1)
+check "edit mode scrolls instead of dragging (✕ y $by -> $by2, lowest widget to ${low:-?})" '[ -n "$by2" ] && if [ "${low:-9999}" -lt 1900 ]; then [ "$by2" = "$by" ]; else [ "$by2" != "$by" ]; fi'
 check "edit bar has Done" 'dump | grep -q "text=\"Done\""'
 sh_ input keyevent BACK; sleep 1
 check "Back leaves widget edit mode" '! dump | grep -q "text=\"Done\""'
 
 # -- settings --
 sh_ am start --activity-clear-task -n $ES.SettingsActivity >/dev/null; sleep 2
-for t in "Home screen" "Applications" "Events and notifications"; do
+for t in "Home screen and gestures" "Applications" "Events and notifications"; do
   check "settings lists $t" 'dump | grep -q "text=\"$t\""'
 done
 # Wallpapers and System are below the fold with all the pages listed.
-check "settings lists Wallpapers" 'dump | grep -q "text=\"Wallpapers &amp; backgrounds\"" || { sh_ input swipe 540 1700 540 1100 300; sleep 1; dump | grep -q "text=\"Wallpapers &amp; backgrounds\""; }'
+check "settings lists Wallpapers" 'dump | grep -q "text=\"Wallpapers and backgrounds\"" || { sh_ input swipe 540 1700 540 1100 300; sleep 1; dump | grep -q "text=\"Wallpapers and backgrounds\""; }'
 for _ in 1 2; do sh_ input swipe 540 600 540 1700 200; done; sleep 1
 check "settings lists System" '( for _ in 1 2 3 4; do dump | grep -q "text=\"System\"" && exit 0; sh_ input swipe 540 1700 540 600 300; sleep 1; done; false )'
 sh_ am start -f 0x10008000 -n $ES.SettingsActivity --es section wallpapers >/dev/null; sleep 2

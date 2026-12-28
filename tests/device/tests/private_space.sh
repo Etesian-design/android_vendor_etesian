@@ -32,7 +32,7 @@ shot private_folder
 check "on: Private folder in the grid" 'dump | grep -q "content-desc=\"Private\""'
 check "it is the last cell" '[ "$(dump | grep -o "content-desc=\"[^\"]*\"" | grep -v "content-desc=\"\"" | tail -1)" = "content-desc=\"Private\"" ]'
 check "locked: its apps are not in the grid ($(calc) vs $n0 of the main profile)" '[ "$(calc)" -le "$n0" ]'
-set -- $(center 'content-desc="Private"'); px=$1; py=$2; sh_ input tap $px $py; sleep 2
+set -- $(center 'content-desc="Private"'); px=$1; py=$2; sh_ input swipe $((px - 60)) $py $((px - 60)) $py 110; sleep 2  # as a finger, left of where Breeze listens
 check "tap asks for the security code" 'dump | grep -q "text=\"Enter the security code\"" && dump | grep -q "text=\"Private\""'
 sh_ input text 12; sleep 0.8
 shot private_code

@@ -100,7 +100,8 @@ tap_desc "result:setting:Wi-Fi"; sleep 2.5
 check "and open ($(top_activity))" 'top_activity | grep -q "com.android.settings"'
 glance_search "set"
 check "applications by name (Settings)" 'dumpx | grep -q "content-desc=\"result:app:Settings\""'
-check "the web search is always offered" 'dumpx | grep -q "content-desc=\"result:web:Search the web for"'
+for _ in 1 2 3; do dumpx | grep -q "content-desc=\"result:web:" && break; sh_ input swipe 540 1000 540 250 250; sleep 1; done
+check "the web search is always offered, last" 'dumpx | grep -q "content-desc=\"result:web:Search the web for"'
 
 # The launcher: Glance's results under the applications in the Applications search.
 sp=$(pref_switch apps "Pull down to search" 1); se=$(pref_switch apps "Search everything" 1)

@@ -27,7 +27,7 @@ check "first-run page: the search pill does not pop the keyboard up" '! ime_up'
 d=$(edge); check "first-run page: no bottom toolbar ($d)" "[ $d -lt 25 ]"
 check "Send a text / Add chat account buttons" 'dump | grep -q "text=\"Send a text\"" && dump | grep -q "text=\"Add chat account\""'
 tap_text "Add chat account"; sleep 3
-check "Add chat account opens account settings" 'top_activity | grep -q "com.android.settings"'
+check "Add chat account asks which kind" 'dump | grep -q "text=\"XMPP\"" && dump | grep -q "text=\"Cloud Companion and others\""'
 sh_ input keyevent BACK; sleep 1.5
 top_activity | grep -q $M && { tap_text "Send a text"; sleep 2.5; }
 check "Send a text opens the new message sheet" 'dump | grep -q "text=\"New message\""'
