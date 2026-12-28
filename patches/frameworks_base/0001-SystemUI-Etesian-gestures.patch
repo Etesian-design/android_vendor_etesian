@@ -8815,17 +8815,19 @@ index 14eb86bf8788..c8541d4e0851 100644
      }
  
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/HeadsUpCoordinator.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/HeadsUpCoordinator.kt
-index 523f545537f8..0c1f5cd1fcd3 100644
+index 523f545537f8..bd2bfb7cff70 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/HeadsUpCoordinator.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/collection/coordinator/HeadsUpCoordinator.kt
-@@ -490,6 +490,15 @@ constructor(
+@@ -490,6 +490,17 @@ constructor(
      private fun handlePostedEntry(posted: PostedEntry, hunMutator: HunMutator, scenario: String) {
          mLogger.logPostedEntryWillEvaluate(posted, scenario)
  
-+        // Etesian (Android extras → bubbles over apps): a new heads-up becomes the N9 bubble.
++        // Etesian (Android extras → bubbles over apps): a new heads-up becomes the N9 bubble. A call, an alarm or
++        // a timer (they have a full screen intent) keeps Android's own, with its buttons, for as long as it rings.
 +        val app = android.app.ActivityThread.currentApplication()
 +        if (app != null && !posted.isFromUserAction && posted.shouldHeadsUpEver &&
 +                (posted.wasAdded || (!posted.isHeadsUpAlready && posted.shouldHeadsUpAgain)) &&
++                posted.entry.sbn.notification.fullScreenIntent == null &&
 +                com.android.systemui.statusbar.notification.row.EtesianBubble.enabled(app)) {
 +            com.android.systemui.statusbar.notification.row.EtesianBubble.show(app, posted.entry.sbn)
 +            return
