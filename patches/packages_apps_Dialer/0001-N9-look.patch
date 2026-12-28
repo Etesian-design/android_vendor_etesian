@@ -1,8 +1,16 @@
 diff --git a/Android.bp b/Android.bp
-index a82bca683..97970a589 100644
+index a82bca683..83d31ecf1 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -243,6 +243,9 @@ android_app {
+@@ -174,6 +174,7 @@ android_app {
+         "java/com/android/dialer/searchfragment/nearbyplaces/res",
+         "java/com/android/dialer/searchfragment/remote/res",
+         "java/com/android/dialer/shortcuts/res",
++        "java/com/android/dialer/spam/res",
+         "java/com/android/dialer/spannable/res",
+         "java/com/android/dialer/speeddial/res",
+         "java/com/android/dialer/theme/base/res",
+@@ -243,6 +244,9 @@ android_app {
          "libphonenumber",
          "org.lineageos.lib.phone",
          "volley",
@@ -12,6 +20,30 @@ index a82bca683..97970a589 100644
      ],
      use_embedded_native_libs: true,
  }
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 6c40f9eaa..c32bd637a 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -205,6 +205,19 @@
+             android:name="com.android.dialer.app.calllog.VoicemailNotificationJobService"
+             android:permission="android.permission.BIND_JOB_SERVICE" />
+ 
++        <service
++            android:name="com.android.dialer.spam.SpamJobService"
++            android:permission="android.permission.BIND_JOB_SERVICE" />
++
++        <service
++            android:name="com.android.dialer.spam.SpamScreeningService"
++            android:exported="true"
++            android:permission="android.permission.BIND_SCREENING_SERVICE">
++            <intent-filter>
++                <action android:name="android.telecom.CallScreeningService" />
++            </intent-filter>
++        </service>
++
+         <receiver
+             android:name="com.android.dialer.app.calllog.MissedCallNotificationReceiver"
+             android:directBootAware="true"
 diff --git a/java/com/android/dialer/app/BaseActivity.java b/java/com/android/dialer/app/BaseActivity.java
 index b672ad92e..910612f07 100644
 --- a/java/com/android/dialer/app/BaseActivity.java
@@ -67,6 +99,145 @@ index b672ad92e..910612f07 100644
      public void setupInsets(View rootView) {
          // Handle window insets for padding adjustments
          ViewCompat.setOnApplyWindowInsetsListener(rootView, (view, insets) -> {
+diff --git a/java/com/android/dialer/app/calllog/BlockReportSpamListener.java b/java/com/android/dialer/app/calllog/BlockReportSpamListener.java
+index b91d164df..a5620bf18 100644
+--- a/java/com/android/dialer/app/calllog/BlockReportSpamListener.java
++++ b/java/com/android/dialer/app/calllog/BlockReportSpamListener.java
+@@ -20,17 +20,22 @@ package com.android.dialer.app.calllog;
+ import android.content.Context;
+ import android.provider.BlockedNumberContract;
+ import android.view.View;
++import android.widget.Toast;
+ 
+ import androidx.annotation.NonNull;
++import androidx.appcompat.app.AlertDialog;
+ import androidx.fragment.app.FragmentManager;
+ import androidx.recyclerview.widget.RecyclerView;
+ 
++import com.android.dialer.R;
+ import com.android.dialer.blocking.FilteredNumberAsyncQueryHandler;
+ import com.android.dialer.blockreportspam.BlockReportSpamDialogs;
+ import com.android.dialer.blockreportspam.BlockReportSpamDialogs.DialogFragmentForReportingNotSpam;
+ import com.android.dialer.blockreportspam.BlockReportSpamDialogs.DialogFragmentForUnblockingNumberAndReportingAsNotSpam;
+ import com.android.dialer.common.LogUtil;
+ import com.android.dialer.logging.ContactSource;
++import com.android.dialer.spam.PhoneBlock;
++import com.android.dialer.spam.Spam;
+ 
+ /** Listener to show dialogs for block and report spam actions. */
+ public class BlockReportSpamListener implements CallLogListItemViewHolder.OnClickListener {
+@@ -71,7 +76,7 @@ public class BlockReportSpamListener implements CallLogListItemViewHolder.OnClic
+                   number);
+ 
+               if (isSpamChecked) {
+-                showSpamBlockingPromoDialog();
++                askKind(number, countryIso);
+               }
+             },
+             null)
+@@ -114,6 +119,10 @@ public class BlockReportSpamListener implements CallLogListItemViewHolder.OnClic
+               if (BlockedNumberContract.unblock(context, number) > 0) {
+                   adapter.notifyDataSetChanged();
+               }
++              if (isSpam) {
++                Spam.mark(context, number, countryIso, PhoneBlock.FINE);
++                adapter.notifyDataSetChanged();
++              }
+             },
+             null)
+         .show(fragmentManager, BlockReportSpamDialogs.UNBLOCK_DIALOG_TAG);
+@@ -130,12 +139,36 @@ public class BlockReportSpamListener implements CallLogListItemViewHolder.OnClic
+             displayNumber,
+             () -> {
+               LogUtil.i("BlockReportSpamListener.onReportNotSpam", "onClick");
++              Spam.mark(context, number, countryIso, PhoneBlock.FINE);
+               adapter.notifyDataSetChanged();
+             },
+             null)
+         .show(fragmentManager, BlockReportSpamDialogs.NOT_SPAM_DIALOG_TAG);
+   }
+ 
++  /** PhoneBlock wants to know what kind of spam it was. */
++  private void askKind(String number, String countryIso) {
++    String[] ratings = {
++      PhoneBlock.ADVERTISING, PhoneBlock.POLL, PhoneBlock.PING, PhoneBlock.GAMBLE, PhoneBlock.FRAUD
++    };
++    CharSequence[] names = {
++      context.getText(R.string.spam_kind_advertising),
++      context.getText(R.string.spam_kind_poll),
++      context.getText(R.string.spam_kind_ping),
++      context.getText(R.string.spam_kind_gamble),
++      context.getText(R.string.spam_kind_fraud)
++    };
++    new AlertDialog.Builder(context)
++        .setTitle(R.string.spam_kind_title)
++        .setItems(names, (dialog, which) -> {
++          Spam.mark(context, number, countryIso, ratings[which]);
++          adapter.notifyDataSetChanged();
++          Toast.makeText(context, R.string.spam_reported, Toast.LENGTH_SHORT).show();
++        })
++        .setNegativeButton(android.R.string.cancel, null)
++        .show();
++  }
++
+   private void showSpamBlockingPromoDialog() {
+   }
+ }
+diff --git a/java/com/android/dialer/app/calllog/CallLogAdapter.java b/java/com/android/dialer/app/calllog/CallLogAdapter.java
+index c7dd5e0dd..8d22acd9e 100644
+--- a/java/com/android/dialer/app/calllog/CallLogAdapter.java
++++ b/java/com/android/dialer/app/calllog/CallLogAdapter.java
+@@ -75,6 +75,7 @@ import com.android.dialer.phonenumbercache.CallLogQuery;
+ import com.android.dialer.phonenumbercache.ContactInfo;
+ import com.android.dialer.phonenumbercache.ContactInfoHelper;
+ import com.android.dialer.phonenumberutil.PhoneNumberHelper;
++import com.android.dialer.spam.Spam;
+ import com.android.dialer.telecom.TelecomUtil;
+ import com.android.dialer.util.PermissionsUtil;
+ 
+@@ -759,6 +760,10 @@ public class CallLogAdapter extends GroupingListAdapter
+         mViewHolder.isBlocked = BlockedNumberContract.canCurrentUserBlockNumbers(activity) &&
+                 BlockedNumberContract.isBlocked(activity, mViewHolder.number);
+         mDetails.isBlocked = mViewHolder.isBlocked;
++        mViewHolder.isSpam = Spam.shouldShowAsSpam(
++            Spam.isSpam(activity, mViewHolder.number, mViewHolder.countryIso),
++            mViewHolder.callType);
++        mDetails.isSpam = mViewHolder.isSpam;
+         if (mIsCancelled) {
+           success = false;
+         } else {
+diff --git a/java/com/android/dialer/app/calllog/CallLogListItemViewHolder.java b/java/com/android/dialer/app/calllog/CallLogListItemViewHolder.java
+index 6ed0a9fe6..2b28f4fbb 100644
+--- a/java/com/android/dialer/app/calllog/CallLogListItemViewHolder.java
++++ b/java/com/android/dialer/app/calllog/CallLogListItemViewHolder.java
+@@ -79,6 +79,7 @@ import com.android.dialer.phonenumbercache.CachedNumberLookupService;
+ import com.android.dialer.phonenumbercache.ContactInfo;
+ import com.android.dialer.phonenumbercache.PhoneNumberCache;
+ import com.android.dialer.phonenumberutil.PhoneNumberHelper;
++import com.android.dialer.spam.PhoneBlock;
+ import com.android.dialer.telecom.TelecomUtil;
+ import com.android.dialer.util.CallUtil;
+ import com.android.dialer.util.DialerUtils;
+@@ -945,6 +946,10 @@ public final class CallLogListItemViewHolder extends RecyclerView.ViewHolder
+     unblockView.setVisibility(View.GONE);
+     reportNotSpamView.setVisibility(View.GONE);
+ 
++    if (isSpam && !isBlocked) {
++      reportNotSpamView.setVisibility(View.VISIBLE);
++    }
++
+     if (!canPlaceCallToNumber
+         || isVoicemailNumber
+         || !BlockedNumberContract.canCurrentUserBlockNumbers(context)
+@@ -954,6 +959,8 @@ public final class CallLogListItemViewHolder extends RecyclerView.ViewHolder
+ 
+     if (isBlocked) {
+       unblockView.setVisibility(View.VISIBLE);
++    } else if (!isSpam && PhoneBlock.isLinked(context)) {
++      blockReportView.setVisibility(View.VISIBLE);
+     } else {
+       blockView.setVisibility(View.VISIBLE);
+     }
 diff --git a/java/com/android/dialer/app/calllog/PhoneCallDetailsHelper.java b/java/com/android/dialer/app/calllog/PhoneCallDetailsHelper.java
 index de22ef735..35ef58c49 100644
 --- a/java/com/android/dialer/app/calllog/PhoneCallDetailsHelper.java
@@ -382,6 +553,43 @@ index 45aba5568..5cd82be1a 100644
 +  <color name="n9_call_log_rule">#C8C8C8</color>
 +  <color name="n9_call_log_rule_highlight">#FFFFFF</color>
  </resources>
+diff --git a/java/com/android/dialer/app/settings/DialerSettingsActivity.java b/java/com/android/dialer/app/settings/DialerSettingsActivity.java
+index 060518e16..c7213fd3d 100644
+--- a/java/com/android/dialer/app/settings/DialerSettingsActivity.java
++++ b/java/com/android/dialer/app/settings/DialerSettingsActivity.java
+@@ -43,6 +43,7 @@ import com.android.dialer.app.BaseActivity;
+ import com.android.dialer.common.LogUtil;
+ import com.android.dialer.compat.telephony.TelephonyManagerCompat;
+ import com.android.dialer.lookup.LookupSettingsFragment;
++import com.android.dialer.spam.SpamSettingsFragment;
+ import com.android.dialer.util.PermissionsUtil;
+ import com.android.dialer.voicemail.settings.VoicemailSettingsFragment;
+ import com.android.voicemail.VoicemailClient;
+@@ -188,6 +189,12 @@ public class DialerSettingsActivity extends BaseActivity implements
+         getPreferenceScreen().addPreference(blockedCalls);
+       }
+ 
++      Preference spamCalls = new Preference(getContext());
++      spamCalls.setTitle(R.string.spam_settings_title);
++      spamCalls.setFragment(SpamSettingsFragment.class.getName());
++      spamCalls.setIconSpaceReserved(false);
++      getPreferenceScreen().addPreference(spamCalls);
++
+       addVoicemailSettings(isPrimaryUser);
+ 
+       if (isPrimaryUser
+diff --git a/java/com/android/dialer/constants/ScheduledJobIds.java b/java/com/android/dialer/constants/ScheduledJobIds.java
+index 34a27bdf6..3821cbef7 100644
+--- a/java/com/android/dialer/constants/ScheduledJobIds.java
++++ b/java/com/android/dialer/constants/ScheduledJobIds.java
+@@ -33,4 +33,7 @@ public final class ScheduledJobIds {
+   public static final int VVM_STATUS_CHECK_JOB = 201;
+   public static final int VVM_DEVICE_PROVISIONED_JOB = 202;
+   public static final int VVM_NOTIFICATION_JOB = 205;
++
++  public static final int SPAM_DAILY_JOB = 300;
++  public static final int SPAM_SEND_JOB = 301;
+ }
 diff --git a/java/com/android/dialer/contactphoto/BitmapUtil.java b/java/com/android/dialer/contactphoto/BitmapUtil.java
 index 36055e2c1..67a399c50 100644
 --- a/java/com/android/dialer/contactphoto/BitmapUtil.java
@@ -1521,6 +1729,1207 @@ index 62f1e6134..de1d8cf94 100644
 -  <corners android:radius="28dp"/>
 -</shape>
 +<nine-patch xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/search_bar_background_rounded_corners_shape_sq0" /><!-- N9: squircle-half ends (vendor/etesian/patches/tools/squircle-shapes.py) -->
+diff --git a/java/com/android/dialer/spam/PhoneBlock.java b/java/com/android/dialer/spam/PhoneBlock.java
+new file mode 100644
+index 000000000..a6f29a3af
+--- /dev/null
++++ b/java/com/android/dialer/spam/PhoneBlock.java
+@@ -0,0 +1,374 @@
++/*
++ * SPDX-FileCopyrightText: 2026 The Etesian Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.dialer.spam;
++
++import android.content.Context;
++import android.content.pm.PackageManager;
++import android.os.Build;
++import android.util.JsonReader;
++import android.util.JsonToken;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.annotation.VisibleForTesting;
++import androidx.annotation.WorkerThread;
++
++import com.android.dialer.common.LogUtil;
++
++import org.json.JSONException;
++import org.json.JSONObject;
++
++import java.io.BufferedInputStream;
++import java.io.ByteArrayOutputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.io.OutputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++
++/**
++ * PhoneBlock (phoneblock.net), a list of spam numbers that people make together. The phone keeps the
++ * list and looks callers up in it by itself, so PhoneBlock never learns who calls. Only numbers the
++ * user reports are sent.
++ *
++ * <p>The account is linked with a code that the user confirms on PhoneBlock's own page.
++ */
++public final class PhoneBlock {
++
++  /** What the user can say about a call, in PhoneBlock's words. */
++  public static final String FINE = "A_LEGITIMATE";
++  public static final String PING = "C_PING";
++  public static final String POLL = "D_POLL";
++  public static final String ADVERTISING = "E_ADVERTISING";
++  public static final String GAMBLE = "F_GAMBLE";
++  public static final String FRAUD = "G_FRAUD";
++
++  /** Where linking stands. */
++  enum Link { NONE, WAITING, LINKED, REFUSED, EXPIRED }
++
++  @VisibleForTesting static String server = "https://phoneblock.net/phoneblock";
++
++  /** After so many updates the whole list is fetched again, as in PhoneBlock's own app. */
++  private static final int WHOLE_LIST_EVERY = 40;
++
++  private static final int TIMEOUT_MS = 30_000;
++
++  private PhoneBlock() {}
++
++  public static boolean isLinked(Context context) {
++    return SpamNumbers.get(context).state(SpamNumbers.KEY) != null;
++  }
++
++  /** Asks for a code the user can confirm. */
++  @WorkerThread
++  static void startLink(Context context) throws IOException {
++    SpamNumbers numbers = SpamNumbers.get(context);
++    try {
++      JSONObject ask = new JSONObject()
++          .put("appId", "EtesianPhone")
++          .put("label", shorten("Etesian Phone on " + Build.MODEL, 64));
++      Answer answer = call(context, "POST", "/api/link/start", null, ask);
++      if (answer.code != 200) {
++        throw new IOException("link/start answered " + answer.code);
++      }
++      JSONObject link = new JSONObject(answer.text);
++      String page = link.getString("verifyUrl");
++      if (!page.startsWith("https://")) {
++        throw new IOException("not a safe page");
++      }
++      numbers.put(SpamNumbers.LINK_CODE, link.getString("userCode"));
++      numbers.put(SpamNumbers.LINK_PAGE, page);
++      numbers.put(SpamNumbers.LINK_WAIT, Integer.toString(Math.max(1, link.getInt("interval"))));
++      numbers.put(SpamNumbers.LINK_UNTIL,
++          Long.toString(System.currentTimeMillis() + link.getInt("expiresIn") * 1000L));
++      numbers.put(SpamNumbers.LINK_SECRET, link.getString("deviceCode"));
++    } catch (JSONException e) {
++      throw new IOException(e);
++    }
++  }
++
++  /** Asks whether the user has confirmed the code. */
++  @WorkerThread
++  static synchronized Link checkLink(Context context) {
++    SpamNumbers numbers = SpamNumbers.get(context);
++    if (isLinked(context)) {
++      return Link.LINKED;
++    }
++    String secret = numbers.state(SpamNumbers.LINK_SECRET);
++    if (secret == null) {
++      return Link.NONE;
++    }
++    try {
++      Answer answer = call(context, "POST", "/api/link/poll", null,
++          new JSONObject().put("deviceCode", secret));
++      if (answer.code == 200) {
++        JSONObject said = new JSONObject(answer.text);
++        switch (said.getString("status")) {
++          case "approved":
++            String key = said.getString("token");
++            if (!secret.equals(numbers.state(SpamNumbers.LINK_SECRET))) {
++              return Link.NONE; // Cancelled meanwhile.
++            }
++            forgetLink(context);
++            numbers.put(SpamNumbers.SIGNED_OUT, null);
++            numbers.put(SpamNumbers.KEY, key);
++            return Link.LINKED;
++          case "denied":
++            forgetLink(context);
++            return Link.REFUSED;
++          case "expired":
++            forgetLink(context);
++            return Link.EXPIRED;
++          case "slow_down":
++            numbers.put(SpamNumbers.LINK_WAIT,
++                Long.toString(numbers.number(SpamNumbers.LINK_WAIT) + 5));
++            break;
++          default:
++        }
++      }
++    } catch (IOException | JSONException e) {
++      LogUtil.w("PhoneBlock.checkLink", "no answer: " + e.getClass().getSimpleName());
++    }
++    if (System.currentTimeMillis() > numbers.number(SpamNumbers.LINK_UNTIL)) {
++      forgetLink(context);
++      return Link.EXPIRED;
++    }
++    return Link.WAITING;
++  }
++
++  static void forgetLink(Context context) {
++    SpamNumbers numbers = SpamNumbers.get(context);
++    numbers.put(SpamNumbers.LINK_SECRET, null);
++    numbers.put(SpamNumbers.LINK_CODE, null);
++    numbers.put(SpamNumbers.LINK_PAGE, null);
++    numbers.put(SpamNumbers.LINK_WAIT, null);
++    numbers.put(SpamNumbers.LINK_UNTIL, null);
++  }
++
++  /** Sends the user's marks. Returns false if it should be tried again later. */
++  @WorkerThread
++  static synchronized boolean send(Context context) {
++    SpamNumbers numbers = SpamNumbers.get(context);
++    String key = numbers.state(SpamNumbers.KEY);
++    if (key == null) {
++      return true;
++    }
++    try {
++      for (String[] mark : numbers.waiting()) {
++        Answer answer = call(context, "POST", "/api/rate", key,
++            new JSONObject().put("phone", mark[0]).put("rating", mark[1]));
++        if (answer.code == 401) {
++          return signedOut(context, key);
++        } else if (answer.code == 200) {
++          numbers.settled(mark[0], mark[1], SpamNumbers.SENT);
++        } else if (answer.code >= 400 && answer.code < 500 && answer.code != 429) {
++          LogUtil.w("PhoneBlock.send", "report not taken: " + answer.code);
++          numbers.settled(mark[0], mark[1], SpamNumbers.LOCAL);
++        } else {
++          return false;
++        }
++      }
++      return true;
++    } catch (IOException | JSONException e) {
++      LogUtil.w("PhoneBlock.send", "not sent: " + e.getClass().getSimpleName());
++      return false;
++    }
++  }
++
++  /** Sends the user's marks and fetches what has changed. Returns false to try again later. */
++  @WorkerThread
++  static synchronized boolean sync(Context context) {
++    if (!send(context)) {
++      return false;
++    }
++    SpamNumbers numbers = SpamNumbers.get(context);
++    String key = numbers.state(SpamNumbers.KEY);
++    if (key == null) {
++      return true;
++    }
++    long version = numbers.number(SpamNumbers.VERSION);
++    boolean whole = version == 0 || numbers.number(SpamNumbers.SYNCS) >= WHOLE_LIST_EVERY;
++    try {
++      HttpURLConnection http =
++          open(context, "GET", "/api/blocklist?since=" + (whole ? 0 : version), key);
++      try {
++        int code = http.getResponseCode();
++        if (code == 401) {
++          return signedOut(context, key);
++        } else if (code != 200) {
++          LogUtil.w("PhoneBlock.sync", "list answered " + code);
++          return false;
++        }
++        Map<String, Integer> changes = new HashMap<>();
++        long[] newVersion = {0};
++        try (InputStream in = new BufferedInputStream(http.getInputStream())) {
++          readList(in, changes, newVersion);
++        }
++        if (!key.equals(numbers.state(SpamNumbers.KEY))) {
++          return true; // Unlinked meanwhile.
++        }
++        numbers.update(changes, newVersion[0], whole);
++      } finally {
++        http.disconnect();
++      }
++      Answer spam = call(context, "GET", "/api/blacklist", key, null);
++      Answer fine = call(context, "GET", "/api/whitelist", key, null);
++      if (spam.code == 200 && fine.code == 200 && key.equals(numbers.state(SpamNumbers.KEY))) {
++        numbers.account(phones(spam.text), phones(fine.text));
++      }
++      return true;
++    } catch (IOException | IllegalStateException | NumberFormatException e) {
++      LogUtil.w("PhoneBlock.sync", "not updated: " + e.getClass().getSimpleName());
++      return false;
++    }
++  }
++
++  /** The user has taken the key back on PhoneBlock's page. */
++  private static boolean signedOut(Context context, String key) {
++    if (key.equals(SpamNumbers.get(context).state(SpamNumbers.KEY))) {
++      SpamNumbers.get(context).unlink(true);
++    }
++    return true;
++  }
++
++  private static void readList(InputStream in, Map<String, Integer> changes, long[] version)
++      throws IOException {
++    try (JsonReader json = new JsonReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
++      json.beginObject();
++      while (json.hasNext()) {
++        String name = json.nextName();
++        if (name.equals("version") && json.peek() == JsonToken.NUMBER) {
++          version[0] = json.nextLong();
++        } else if (name.equals("numbers") && json.peek() == JsonToken.BEGIN_ARRAY) {
++          json.beginArray();
++          while (json.hasNext()) {
++            readNumber(json, changes);
++          }
++          json.endArray();
++        } else {
++          json.skipValue();
++        }
++      }
++      json.endObject();
++    }
++    if (version[0] <= 0) {
++      throw new IOException("a list without a version");
++    }
++  }
++
++  private static void readNumber(JsonReader json, Map<String, Integer> into) throws IOException {
++    String phone = null;
++    int votes = 0;
++    json.beginObject();
++    while (json.hasNext()) {
++      String name = json.nextName();
++      if (name.equals("phone") && json.peek() == JsonToken.STRING) {
++        phone = json.nextString();
++      } else if (name.equals("votes") && json.peek() == JsonToken.NUMBER) {
++        votes = json.nextInt();
++      } else {
++        json.skipValue();
++      }
++    }
++    json.endObject();
++    if (phone != null) {
++      into.put(phone, votes);
++    }
++  }
++
++  private static List<String> phones(String text) throws IOException {
++    Map<String, Integer> found = new HashMap<>();
++    try (JsonReader json = new JsonReader(new java.io.StringReader(text))) {
++      json.beginObject();
++      while (json.hasNext()) {
++        if (json.nextName().equals("numbers") && json.peek() == JsonToken.BEGIN_ARRAY) {
++          json.beginArray();
++          while (json.hasNext()) {
++            readNumber(json, found);
++          }
++          json.endArray();
++        } else {
++          json.skipValue();
++        }
++      }
++      json.endObject();
++    }
++    return new ArrayList<>(found.keySet());
++  }
++
++  private static final class Answer {
++    final int code;
++    final String text;
++
++    Answer(int code, String text) {
++      this.code = code;
++      this.text = text;
++    }
++  }
++
++  @NonNull
++  private static Answer call(Context context, String method, String path, @Nullable String key,
++      @Nullable JSONObject body) throws IOException {
++    HttpURLConnection http = open(context, method, path, key);
++    try {
++      if (body != null) {
++        http.setDoOutput(true);
++        http.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
++        try (OutputStream out = http.getOutputStream()) {
++          out.write(body.toString().getBytes(StandardCharsets.UTF_8));
++        }
++      }
++      int code = http.getResponseCode();
++      if (code != 200) {
++        return new Answer(code, "");
++      }
++      ByteArrayOutputStream text = new ByteArrayOutputStream();
++      try (InputStream in = http.getInputStream()) {
++        byte[] buffer = new byte[8192];
++        for (int n = in.read(buffer); n >= 0; n = in.read(buffer)) {
++          text.write(buffer, 0, n);
++        }
++      }
++      return new Answer(code, new String(text.toByteArray(), StandardCharsets.UTF_8));
++    } finally {
++      http.disconnect();
++    }
++  }
++
++  private static HttpURLConnection open(Context context, String method, String path,
++      @Nullable String key) throws IOException {
++    HttpURLConnection http = (HttpURLConnection) new URL(server + path).openConnection();
++    http.setRequestMethod(method);
++    http.setConnectTimeout(TIMEOUT_MS);
++    http.setReadTimeout(TIMEOUT_MS);
++    // The key goes to PhoneBlock only, never on to another address.
++    http.setInstanceFollowRedirects(false);
++    http.setRequestProperty("Accept", "application/json");
++    http.setRequestProperty("User-Agent", "EtesianPhone/" + version(context));
++    if (key != null) {
++      http.setRequestProperty("Authorization", "Bearer " + key);
++    }
++    return http;
++  }
++
++  private static String version(Context context) {
++    try {
++      return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
++    } catch (PackageManager.NameNotFoundException e) {
++      return "0";
++    }
++  }
++
++  private static String shorten(String text, int length) {
++    return text.length() <= length ? text : text.substring(0, length);
++  }
++}
+diff --git a/java/com/android/dialer/spam/Spam.java b/java/com/android/dialer/spam/Spam.java
+index 491874982..c52fdc25a 100644
+--- a/java/com/android/dialer/spam/Spam.java
++++ b/java/com/android/dialer/spam/Spam.java
+@@ -16,10 +16,118 @@
+ 
+ package com.android.dialer.spam;
+ 
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.database.Cursor;
++import android.net.Uri;
++import android.os.UserManager;
+ import android.provider.CallLog.Calls;
++import android.provider.ContactsContract.PhoneLookup;
++import android.telephony.PhoneNumberUtils;
++import android.text.TextUtils;
++
++import androidx.annotation.Nullable;
++
++import com.android.dialer.common.LogUtil;
++import com.android.dialer.location.GeoUtil;
++
++import java.util.Locale;
+ 
+ /** Allows the container application to mark calls as spam. */
+ public class Spam {
++
++  private static final String FILTER = "filter_spam_calls";
++
++  /**
++   * Whether a number is spam: the user's own word first, then PhoneBlock's list. Someone in the
++   * contacts is never spam because of the list. Nothing is asked over the network.
++   *
++   * @param countryIso The country a number without a country code belongs to; null for the one the
++   *     phone is in.
++   */
++  public static boolean isSpam(
++      Context context, @Nullable String number, @Nullable String countryIso) {
++    // Before the first unlock neither the contacts nor the list can be read.
++    if (TextUtils.isEmpty(number)
++        || !context.getSystemService(UserManager.class).isUserUnlocked()) {
++      return false;
++    }
++    try {
++      String phone = international(context, number, countryIso);
++      if (phone == null) {
++        return false;
++      }
++      SpamNumbers numbers = SpamNumbers.get(context);
++      Boolean mine = numbers.mine(phone);
++      if (mine != null) {
++        return mine;
++      }
++      return numbers.listed(phone) && !isContact(context, number) && !isContact(context, phone);
++    } catch (RuntimeException e) {
++      // Whatever is wrong with the list, the call must come through.
++      LogUtil.e("Spam.isSpam", "cannot look the number up", e);
++      return false;
++    }
++  }
++
++  /**
++   * Notes the user's word on a number. It goes to PhoneBlock too if the account is linked.
++   *
++   * @param rating One of {@link PhoneBlock}'s, {@link PhoneBlock#FINE} for a number that isn't spam.
++   */
++  public static void mark(
++      Context context, @Nullable String number, @Nullable String countryIso, String rating) {
++    String phone = TextUtils.isEmpty(number) ? null : international(context, number, countryIso);
++    if (phone == null) {
++      return;
++    }
++    boolean send = PhoneBlock.isLinked(context);
++    SpamNumbers.get(context).mark(phone, !PhoneBlock.FINE.equals(rating), rating,
++        send ? SpamNumbers.WAITING : SpamNumbers.LOCAL);
++    if (send) {
++      SpamJobService.send(context);
++    }
++  }
++
++  static boolean isFilterOn(Context context) {
++    return context.getSystemService(UserManager.class).isUserUnlocked()
++        && preferences(context).getBoolean(FILTER, false);
++  }
++
++  static void setFilterOn(Context context, boolean on) {
++    preferences(context).edit().putBoolean(FILTER, on).apply();
++  }
++
++  private static SharedPreferences preferences(Context context) {
++    return context.getSharedPreferences("spam", Context.MODE_PRIVATE);
++  }
++
++  /** The number as +countrynumber, or null if it isn't a phone number. */
++  @Nullable
++  private static String international(Context context, String number, @Nullable String countryIso) {
++    if (number.contains("@") || number.contains("%40")) { // An internet call's address.
++      return null;
++    }
++    String country =
++        TextUtils.isEmpty(countryIso) ? GeoUtil.getCurrentCountryIso(context) : countryIso;
++    String e164 = PhoneNumberUtils.formatNumberToE164(
++        number, country == null ? null : country.toUpperCase(Locale.ROOT));
++    if (e164 != null) {
++      return e164;
++    }
++    // Spam often comes from numbers that no country has given out.
++    String digits = PhoneNumberUtils.stripSeparators(number);
++    return digits.matches("\\+[0-9]{6,}") ? digits : null;
++  }
++
++  private static boolean isContact(Context context, String phone) {
++    Uri uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(phone));
++    try (Cursor c = context.getContentResolver()
++        .query(uri, new String[] {PhoneLookup._ID}, null, null, null)) {
++      return c == null || c.moveToFirst();
++    }
++  }
++
+   /**
+    * Given a number's spam status and a call type, determine if the call should be shown as spam.
+    *
+diff --git a/java/com/android/dialer/spam/SpamJobService.java b/java/com/android/dialer/spam/SpamJobService.java
+new file mode 100644
+index 000000000..90a58645e
+--- /dev/null
++++ b/java/com/android/dialer/spam/SpamJobService.java
+@@ -0,0 +1,63 @@
++/*
++ * SPDX-FileCopyrightText: 2026 The Etesian Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.dialer.spam;
++
++import android.app.job.JobInfo;
++import android.app.job.JobParameters;
++import android.app.job.JobScheduler;
++import android.app.job.JobService;
++import android.content.ComponentName;
++import android.content.Context;
++
++import com.android.dialer.constants.ScheduledJobIds;
++
++import java.util.concurrent.TimeUnit;
++
++/** Updates the list of spam numbers once a day, and sends the user's reports. */
++public class SpamJobService extends JobService {
++
++  /** Starts the daily update, which also runs right away. */
++  static void daily(Context context) {
++    context.getSystemService(JobScheduler.class).schedule(
++        job(context, ScheduledJobIds.SPAM_DAILY_JOB)
++            .setPeriodic(TimeUnit.DAYS.toMillis(1))
++            .setRequiresBatteryNotLow(true)
++            .setPersisted(true)
++            .build());
++  }
++
++  /** Sends the user's marks as soon as there is a connection. */
++  static void send(Context context) {
++    context.getSystemService(JobScheduler.class).schedule(
++        job(context, ScheduledJobIds.SPAM_SEND_JOB).setPersisted(true).build());
++  }
++
++  static void stop(Context context) {
++    JobScheduler jobs = context.getSystemService(JobScheduler.class);
++    jobs.cancel(ScheduledJobIds.SPAM_DAILY_JOB);
++    jobs.cancel(ScheduledJobIds.SPAM_SEND_JOB);
++  }
++
++  private static JobInfo.Builder job(Context context, int id) {
++    return new JobInfo.Builder(id, new ComponentName(context, SpamJobService.class))
++        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
++  }
++
++  @Override
++  public boolean onStartJob(JobParameters params) {
++    new Thread(() -> {
++      boolean done = params.getJobId() == ScheduledJobIds.SPAM_SEND_JOB
++          ? PhoneBlock.send(this) : PhoneBlock.sync(this);
++      jobFinished(params, !done);
++    }, "spam-numbers").start();
++    return true;
++  }
++
++  @Override
++  public boolean onStopJob(JobParameters params) {
++    return true;
++  }
++}
+diff --git a/java/com/android/dialer/spam/SpamNumbers.java b/java/com/android/dialer/spam/SpamNumbers.java
+new file mode 100644
+index 000000000..c5b2f7af9
+--- /dev/null
++++ b/java/com/android/dialer/spam/SpamNumbers.java
+@@ -0,0 +1,217 @@
++/*
++ * SPDX-FileCopyrightText: 2026 The Etesian Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.dialer.spam;
++
++import android.content.ContentValues;
++import android.content.Context;
++import android.database.Cursor;
++import android.database.sqlite.SQLiteDatabase;
++import android.database.sqlite.SQLiteOpenHelper;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import java.io.File;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Map;
++
++/**
++ * What the phone knows about spam numbers: PhoneBlock's list, the user's own marks and the state of
++ * the account. Kept out of backups, because the account's key is in here.
++ */
++final class SpamNumbers extends SQLiteOpenHelper {
++
++  /** The user's mark is the same in the account. */
++  static final int SENT = 0;
++  /** The user's mark has still to be sent. */
++  static final int WAITING = 1;
++  /** The user's mark stays on this phone. */
++  static final int LOCAL = 2;
++
++  /** So many people must have reported a number: what PhoneBlock's own app starts with. */
++  static final int MIN_VOTES = 4;
++
++  static final String KEY = "key";
++  static final String VERSION = "version";
++  static final String SYNCS = "syncs";
++  static final String UPDATED = "updated";
++  static final String SIGNED_OUT = "signed_out";
++  static final String LINK_SECRET = "link_secret";
++  static final String LINK_CODE = "link_code";
++  static final String LINK_PAGE = "link_page";
++  static final String LINK_WAIT = "link_wait";
++  static final String LINK_UNTIL = "link_until";
++
++  private static SpamNumbers instance;
++
++  static synchronized SpamNumbers get(Context context) {
++    if (instance == null) {
++      instance = new SpamNumbers(context.getApplicationContext());
++    }
++    return instance;
++  }
++
++  private SpamNumbers(Context context) {
++    super(context, new File(context.getNoBackupFilesDir(), "spam_numbers.db").getPath(), null, 1);
++    // An incoming call never waits for an update of the list.
++    setWriteAheadLoggingEnabled(true);
++  }
++
++  @Override
++  public void onCreate(SQLiteDatabase db) {
++    db.execSQL("CREATE TABLE numbers (phone TEXT PRIMARY KEY, votes INTEGER) WITHOUT ROWID");
++    db.execSQL("CREATE TABLE mine (phone TEXT PRIMARY KEY, spam INTEGER, rating TEXT,"
++        + " state INTEGER) WITHOUT ROWID");
++    db.execSQL("CREATE TABLE state (name TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID");
++  }
++
++  @Override
++  public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {}
++
++  /** The user's own word on a number, or null. */
++  @Nullable
++  Boolean mine(String phone) {
++    try (Cursor c = getReadableDatabase().rawQuery(
++        "SELECT spam FROM mine WHERE phone = ?", new String[] {phone})) {
++      return c.moveToFirst() ? c.getInt(0) == 1 : null;
++    }
++  }
++
++  boolean listed(String phone) {
++    try (Cursor c = getReadableDatabase().rawQuery(
++        "SELECT votes FROM numbers WHERE phone = ?", new String[] {phone})) {
++      return c.moveToFirst() && c.getInt(0) >= MIN_VOTES;
++    }
++  }
++
++  long count() {
++    try (Cursor c = getReadableDatabase().rawQuery(
++        "SELECT COUNT(*) FROM numbers WHERE votes >= " + MIN_VOTES, null)) {
++      return c.moveToFirst() ? c.getLong(0) : 0;
++    }
++  }
++
++  void mark(String phone, boolean spam, @Nullable String rating, int state) {
++    ContentValues v = new ContentValues();
++    v.put("phone", phone);
++    v.put("spam", spam ? 1 : 0);
++    v.put("rating", rating);
++    v.put("state", state);
++    getWritableDatabase().insertWithOnConflict("mine", null, v, SQLiteDatabase.CONFLICT_REPLACE);
++  }
++
++  /** Notes what became of a mark, unless the user has changed it meanwhile. */
++  void settled(String phone, String rating, int state) {
++    ContentValues v = new ContentValues();
++    v.put("state", state);
++    getWritableDatabase().update("mine", v, "phone = ? AND rating = ? AND state = " + WAITING,
++        new String[] {phone, rating});
++  }
++
++  /** Marks still to be sent, as phone and rating. */
++  @NonNull
++  List<String[]> waiting() {
++    List<String[]> out = new ArrayList<>();
++    try (Cursor c = getReadableDatabase().rawQuery(
++        "SELECT phone, rating FROM mine WHERE state = " + WAITING, null)) {
++      while (c.moveToNext()) {
++        out.add(new String[] {c.getString(0), c.getString(1)});
++      }
++    }
++    return out;
++  }
++
++  /** Puts in what has changed on the list; no votes means the number is off it. */
++  void update(Map<String, Integer> changes, long version, boolean whole) {
++    SQLiteDatabase db = getWritableDatabase();
++    db.beginTransactionNonExclusive();
++    try {
++      if (whole) {
++        db.delete("numbers", null, null);
++      }
++      for (Map.Entry<String, Integer> e : changes.entrySet()) {
++        if (e.getValue() > 0) {
++          ContentValues v = new ContentValues();
++          v.put("phone", e.getKey());
++          v.put("votes", e.getValue());
++          db.insertWithOnConflict("numbers", null, v, SQLiteDatabase.CONFLICT_REPLACE);
++        } else {
++          db.delete("numbers", "phone = ?", new String[] {e.getKey()});
++        }
++      }
++      put(VERSION, Long.toString(version));
++      put(SYNCS, Integer.toString(whole ? 1 : (int) number(SYNCS) + 1));
++      put(UPDATED, Long.toString(System.currentTimeMillis()));
++      db.setTransactionSuccessful();
++    } finally {
++      db.endTransaction();
++    }
++  }
++
++  /** The account's own marks take the place of the ones it had before. */
++  void account(List<String> spam, List<String> fine) {
++    SQLiteDatabase db = getWritableDatabase();
++    db.beginTransactionNonExclusive();
++    try {
++      db.delete("mine", "state = " + SENT, null);
++      for (int i = 0; i < 2; i++) {
++        for (String phone : i == 0 ? spam : fine) {
++          ContentValues v = new ContentValues();
++          v.put("phone", phone);
++          v.put("spam", i == 0 ? 1 : 0);
++          v.put("state", SENT);
++          db.insertWithOnConflict("mine", null, v, SQLiteDatabase.CONFLICT_IGNORE);
++        }
++      }
++      db.setTransactionSuccessful();
++    } finally {
++      db.endTransaction();
++    }
++  }
++
++  /** The account is gone from this phone, and what came from it. */
++  void unlink(boolean signedOut) {
++    SQLiteDatabase db = getWritableDatabase();
++    db.beginTransactionNonExclusive();
++    try {
++      db.delete("numbers", null, null);
++      db.delete("state", null, null);
++      db.delete("mine", "state = " + SENT, null);
++      db.execSQL("UPDATE mine SET state = " + LOCAL);
++      if (signedOut) {
++        put(SIGNED_OUT, "1");
++      }
++      db.setTransactionSuccessful();
++    } finally {
++      db.endTransaction();
++    }
++  }
++
++  @Nullable
++  String state(String name) {
++    try (Cursor c = getReadableDatabase().rawQuery(
++        "SELECT value FROM state WHERE name = ?", new String[] {name})) {
++      return c.moveToFirst() ? c.getString(0) : null;
++    }
++  }
++
++  long number(String name) {
++    String value = state(name);
++    return value == null ? 0 : Long.parseLong(value);
++  }
++
++  void put(String name, @Nullable String value) {
++    if (value == null) {
++      getWritableDatabase().delete("state", "name = ?", new String[] {name});
++      return;
++    }
++    ContentValues v = new ContentValues();
++    v.put("name", name);
++    v.put("value", value);
++    getWritableDatabase().insertWithOnConflict("state", null, v, SQLiteDatabase.CONFLICT_REPLACE);
++  }
++}
+diff --git a/java/com/android/dialer/spam/SpamScreeningService.java b/java/com/android/dialer/spam/SpamScreeningService.java
+new file mode 100644
+index 000000000..9f17f34fd
+--- /dev/null
++++ b/java/com/android/dialer/spam/SpamScreeningService.java
+@@ -0,0 +1,46 @@
++/*
++ * SPDX-FileCopyrightText: 2026 The Etesian Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.dialer.spam;
++
++import android.net.Uri;
++import android.telecom.Call;
++import android.telecom.CallScreeningService;
++
++import androidx.annotation.NonNull;
++
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++
++/** Declines calls from spam numbers before the phone rings, if the user has asked for it. */
++public class SpamScreeningService extends CallScreeningService {
++
++  private final ExecutorService background = Executors.newSingleThreadExecutor();
++
++  @Override
++  public void onScreenCall(@NonNull Call.Details call) {
++    Uri handle = call.getHandle();
++    if (call.getCallDirection() != Call.Details.DIRECTION_INCOMING
++        || handle == null
++        || !Spam.isFilterOn(this)) {
++      respondToCall(call, new CallResponse.Builder().build());
++      return;
++    }
++    background.execute(() -> {
++      CallResponse.Builder answer = new CallResponse.Builder();
++      if (Spam.isSpam(this, handle.getSchemeSpecificPart(), null)) {
++        // It stays in the list of calls, marked as spam.
++        answer.setDisallowCall(true).setRejectCall(true).setSkipNotification(true);
++      }
++      respondToCall(call, answer.build());
++    });
++  }
++
++  @Override
++  public void onDestroy() {
++    background.shutdown();
++    super.onDestroy();
++  }
++}
+diff --git a/java/com/android/dialer/spam/SpamSettingsFragment.java b/java/com/android/dialer/spam/SpamSettingsFragment.java
+new file mode 100644
+index 000000000..05c7d3d37
+--- /dev/null
++++ b/java/com/android/dialer/spam/SpamSettingsFragment.java
+@@ -0,0 +1,250 @@
++/*
++ * SPDX-FileCopyrightText: 2026 The Etesian Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.dialer.spam;
++
++import android.content.ActivityNotFoundException;
++import android.content.ClipData;
++import android.content.ClipboardManager;
++import android.content.Context;
++import android.content.Intent;
++import android.net.Uri;
++import android.os.Bundle;
++import android.os.Handler;
++import android.os.Looper;
++import android.text.format.DateUtils;
++import android.widget.Toast;
++
++import androidx.annotation.Nullable;
++import androidx.appcompat.app.AlertDialog;
++import androidx.preference.Preference;
++import androidx.preference.PreferenceFragmentCompat;
++import androidx.preference.SwitchPreferenceCompat;
++
++import com.android.dialer.R;
++import com.android.dialer.common.LogUtil;
++
++import java.io.IOException;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++
++/** The settings page for spam calls: the PhoneBlock account, and what happens to such calls. */
++public class SpamSettingsFragment extends PreferenceFragmentCompat {
++
++  private static final String HOME_PAGE = "https://phoneblock.net";
++
++  private final Handler main = new Handler(Looper.getMainLooper());
++  private final Runnable check = this::check;
++  private final ExecutorService background = Executors.newSingleThreadExecutor();
++
++  private Context app;
++  private Preference account;
++  private Preference list;
++  private boolean busy;
++
++  @Override
++  public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
++    app = requireContext().getApplicationContext();
++    setPreferenceScreen(getPreferenceManager().createPreferenceScreen(requireContext()));
++
++    account = add(new Preference(requireContext()));
++    account.setOnPreferenceClickListener(p -> {
++      onAccount();
++      return true;
++    });
++
++    SwitchPreferenceCompat filter = new SwitchPreferenceCompat(requireContext());
++    filter.setPersistent(false);
++    filter.setTitle(R.string.spam_filter_title);
++    filter.setSummary(R.string.spam_filter_summary);
++    filter.setChecked(Spam.isFilterOn(app));
++    filter.setOnPreferenceChangeListener((p, on) -> {
++      Spam.setFilterOn(app, (Boolean) on);
++      return true;
++    });
++    add(filter);
++
++    list = add(new Preference(requireContext()));
++    list.setTitle(R.string.spam_list_title);
++    list.setSelectable(false);
++
++    Preference about = add(new Preference(requireContext()));
++    about.setTitle(R.string.spam_about_title);
++    about.setSummary(R.string.spam_about_summary);
++    about.setOnPreferenceClickListener(p -> {
++      open(HOME_PAGE);
++      return true;
++    });
++  }
++
++  private Preference add(Preference preference) {
++    preference.setIconSpaceReserved(false);
++    getPreferenceScreen().addPreference(preference);
++    return preference;
++  }
++
++  @Override
++  public void onResume() {
++    super.onResume();
++    show();
++    main.post(check);
++  }
++
++  @Override
++  public void onPause() {
++    main.removeCallbacks(check);
++    super.onPause();
++  }
++
++  @Override
++  public void onDestroy() {
++    background.shutdown();
++    super.onDestroy();
++  }
++
++  private void show() {
++    SpamNumbers numbers = SpamNumbers.get(app);
++    boolean linked = PhoneBlock.isLinked(app);
++    String code = numbers.state(SpamNumbers.LINK_CODE);
++    if (linked) {
++      account.setTitle(R.string.spam_account_linked);
++      account.setSummary(R.string.spam_account_linked_summary);
++    } else if (code != null) {
++      account.setTitle(R.string.spam_account_waiting);
++      account.setSummary(getString(R.string.spam_account_waiting_summary, code));
++    } else {
++      account.setTitle(R.string.spam_account_link);
++      account.setSummary(numbers.state(SpamNumbers.SIGNED_OUT) != null
++          ? R.string.spam_account_signed_out : R.string.spam_account_link_summary);
++    }
++    list.setVisible(linked);
++    long updated = numbers.number(SpamNumbers.UPDATED);
++    if (updated == 0) {
++      list.setSummary(R.string.spam_list_loading);
++    } else {
++      int count = (int) numbers.count();
++      list.setSummary(getResources().getQuantityString(R.plurals.spam_list_summary, count, count,
++          DateUtils.getRelativeTimeSpanString(updated)));
++    }
++  }
++
++  private void onAccount() {
++    if (PhoneBlock.isLinked(app)) {
++      new AlertDialog.Builder(requireContext())
++          .setTitle(R.string.spam_unlink_title)
++          .setMessage(R.string.spam_unlink_message)
++          .setNegativeButton(android.R.string.cancel, null)
++          .setPositiveButton(R.string.spam_unlink, (d, w) -> {
++            SpamJobService.stop(app);
++            SpamNumbers.get(app).unlink(false);
++            show();
++          })
++          .show();
++    } else if (SpamNumbers.get(app).state(SpamNumbers.LINK_CODE) != null) {
++      showCode();
++    } else if (!busy) {
++      busy = true;
++      account.setSummary(R.string.spam_account_asking);
++      background.execute(() -> {
++        boolean ok = true;
++        try {
++          PhoneBlock.startLink(app);
++        } catch (IOException e) {
++          LogUtil.w("SpamSettingsFragment", "cannot link: " + e.getClass().getSimpleName());
++          ok = false;
++        }
++        boolean started = ok;
++        main.post(() -> {
++          busy = false;
++          if (!isResumed()) {
++            return;
++          }
++          show();
++          if (started) {
++            showCode();
++            main.postDelayed(check, pause());
++          } else {
++            account.setSummary(R.string.spam_account_no_answer);
++          }
++        });
++      });
++    }
++  }
++
++  private void showCode() {
++    SpamNumbers numbers = SpamNumbers.get(app);
++    String code = numbers.state(SpamNumbers.LINK_CODE);
++    String page = numbers.state(SpamNumbers.LINK_PAGE);
++    new AlertDialog.Builder(requireContext())
++        .setTitle(code)
++        .setMessage(R.string.spam_code_message)
++        .setNegativeButton(android.R.string.cancel, (d, w) -> {
++          main.removeCallbacks(check);
++          PhoneBlock.forgetLink(app);
++          show();
++        })
++        .setPositiveButton(R.string.spam_code_open, (d, w) -> {
++          app.getSystemService(ClipboardManager.class)
++              .setPrimaryClip(ClipData.newPlainText(code, code));
++          open(page);
++        })
++        .show();
++  }
++
++  private long pause() {
++    return Math.max(1, SpamNumbers.get(app).number(SpamNumbers.LINK_WAIT)) * 1000;
++  }
++
++  /** While the page is open: has the user confirmed the code, has the list arrived. */
++  private void check() {
++    main.removeCallbacks(check);
++    boolean linked = PhoneBlock.isLinked(app);
++    if (!linked && SpamNumbers.get(app).state(SpamNumbers.LINK_SECRET) == null) {
++      return;
++    }
++    if (linked) {
++      show();
++      if (SpamNumbers.get(app).number(SpamNumbers.UPDATED) == 0) {
++        main.postDelayed(check, 1000);
++      }
++      return;
++    }
++    background.execute(() -> {
++      PhoneBlock.Link link = PhoneBlock.checkLink(app);
++      if (link == PhoneBlock.Link.LINKED) {
++        SpamJobService.daily(app);
++      }
++      main.post(() -> {
++        if (!isResumed()) {
++          return;
++        }
++        show();
++        switch (link) {
++          case LINKED:
++            Toast.makeText(app, R.string.spam_account_done, Toast.LENGTH_SHORT).show();
++            main.postDelayed(check, 1000);
++            break;
++          case WAITING:
++            main.postDelayed(check, pause());
++            break;
++          case REFUSED:
++          case EXPIRED:
++            account.setSummary(link == PhoneBlock.Link.REFUSED
++                ? R.string.spam_account_refused : R.string.spam_account_expired);
++            break;
++          default:
++        }
++      });
++    });
++  }
++
++  private void open(String page) {
++    try {
++      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page)));
++    } catch (ActivityNotFoundException e) {
++      Toast.makeText(app, R.string.spam_no_browser, Toast.LENGTH_LONG).show();
++    }
++  }
++}
+diff --git a/java/com/android/dialer/spam/res/values-el/strings.xml b/java/com/android/dialer/spam/res/values-el/strings.xml
+new file mode 100644
+index 000000000..49a576043
+--- /dev/null
++++ b/java/com/android/dialer/spam/res/values-el/strings.xml
+@@ -0,0 +1,43 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2026 The Etesian Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources>
++  <string name="spam_settings_title">Ανεπιθύμητες κλήσεις</string>
++  <string name="spam_account_link">Σύνδεση λογαριασμού PhoneBlock</string>
++  <string name="spam_account_link_summary">Προειδοποιεί για αριθμούς που άλλοι έχουν αναφέρει ως ανεπιθύμητους και σας επιτρέπει να τους αναφέρετε κι εσείς. Ο λογαριασμός είναι δωρεάν.</string>
++  <string name="spam_account_signed_out">Το PhoneBlock τερμάτισε τη σύνδεση. Πατήστε για νέα σύνδεση.</string>
++  <string name="spam_account_asking">Ζητείται κωδικός από το PhoneBlock…</string>
++  <string name="spam_account_no_answer">Δεν υπάρχει απάντηση από το PhoneBlock. Ελέγξτε τη σύνδεση και πατήστε για νέα προσπάθεια.</string>
++  <string name="spam_account_waiting">Αναμονή για επιβεβαίωση του κωδικού</string>
++  <string name="spam_account_waiting_summary">%1$s. Πατήστε για να ανοίξει η σελίδα του PhoneBlock.</string>
++  <string name="spam_account_refused">Η σύνδεση απορρίφθηκε στη σελίδα του PhoneBlock. Πατήστε για νέα προσπάθεια.</string>
++  <string name="spam_account_expired">Ο κωδικός έληξε. Πατήστε για νέο.</string>
++  <string name="spam_account_linked">Ο λογαριασμός PhoneBlock συνδέθηκε</string>
++  <string name="spam_account_linked_summary">Πατήστε για αποσύνδεση.</string>
++  <string name="spam_account_done">Ο λογαριασμός PhoneBlock συνδέθηκε</string>
++  <string name="spam_code_message">Συνδεθείτε ή δημιουργήστε λογαριασμό στη σελίδα του PhoneBlock και εισαγάγετε εκεί αυτόν τον κωδικό. Μετά επιστρέψτε εδώ.</string>
++  <string name="spam_code_open">Αντιγραφή και άνοιγμα</string>
++  <string name="spam_no_browser">Δεν υπάρχει πρόγραμμα περιήγησης για να ανοίξει η σελίδα.</string>
++  <string name="spam_unlink_title">Αποσύνδεση του PhoneBlock;</string>
++  <string name="spam_unlink_message">Η λίστα ανεπιθύμητων αριθμών αφαιρείται από το τηλέφωνο. Ο λογαριασμός και οι αναφορές σας παραμένουν στο PhoneBlock.</string>
++  <string name="spam_unlink">Αποσύνδεση</string>
++  <string name="spam_filter_title">Απόρριψη ανεπιθύμητων κλήσεων</string>
++  <string name="spam_filter_summary">Το τηλέφωνο δεν χτυπά. Η κλήση φαίνεται μόνο στη λίστα κλήσεων. Οι επαφές σας περνούν πάντα.</string>
++  <string name="spam_list_title">Ανεπιθύμητοι αριθμοί στο τηλέφωνο</string>
++  <string name="spam_list_loading">Γίνεται λήψη…</string>
++  <plurals name="spam_list_summary">
++    <item quantity="one">%1$d αριθμός, ενημέρωση %2$s</item>
++    <item quantity="other">%1$d αριθμοί, ενημέρωση %2$s</item>
++  </plurals>
++  <string name="spam_about_title">Σχετικά με το PhoneBlock</string>
++  <string name="spam_about_summary">Αριθμοί που ανέφεραν οι χρήστες του phoneblock.net, με άδεια CC BY-NC-SA 4.0. Ο έλεγχος γίνεται στο τηλέφωνο. Αποστέλλονται μόνο οι αριθμοί που αναφέρετε.</string>
++  <string name="spam_kind_title">Τι αφορούσε η κλήση;</string>
++  <string name="spam_kind_advertising">Διαφήμιση</string>
++  <string name="spam_kind_poll">Δημοσκόπηση</string>
++  <string name="spam_kind_ping">Χτύπησε μία φορά και έκλεισε</string>
++  <string name="spam_kind_gamble">Δώρο ή τυχερά παιχνίδια</string>
++  <string name="spam_kind_fraud">Απάτη</string>
++  <string name="spam_reported">Αναφέρθηκε στο PhoneBlock</string>
++</resources>
+diff --git a/java/com/android/dialer/spam/res/values/strings.xml b/java/com/android/dialer/spam/res/values/strings.xml
+new file mode 100644
+index 000000000..d83245908
+--- /dev/null
++++ b/java/com/android/dialer/spam/res/values/strings.xml
+@@ -0,0 +1,43 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2026 The Etesian Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources>
++  <string name="spam_settings_title">Spam calls</string>
++  <string name="spam_account_link">Link a PhoneBlock account</string>
++  <string name="spam_account_link_summary">Warns about callers that others have reported as spam, and lets you report them too. Making an account is free.</string>
++  <string name="spam_account_signed_out">PhoneBlock has ended the link. Tap to link again.</string>
++  <string name="spam_account_asking">Asking PhoneBlock for a code…</string>
++  <string name="spam_account_no_answer">PhoneBlock can\'t be reached. Check the connection and tap to try again.</string>
++  <string name="spam_account_waiting">Waiting for you to confirm the code</string>
++  <string name="spam_account_waiting_summary">%1$s. Tap to open PhoneBlock\'s page.</string>
++  <string name="spam_account_refused">The link was refused on PhoneBlock\'s page. Tap to try again.</string>
++  <string name="spam_account_expired">The code has run out. Tap for a new one.</string>
++  <string name="spam_account_linked">PhoneBlock account linked</string>
++  <string name="spam_account_linked_summary">Tap to unlink.</string>
++  <string name="spam_account_done">PhoneBlock account linked</string>
++  <string name="spam_code_message">Log in or make an account on PhoneBlock\'s page and enter this code there. Then come back here.</string>
++  <string name="spam_code_open">Copy code and open</string>
++  <string name="spam_no_browser">There is no browser to open the page.</string>
++  <string name="spam_unlink_title">Unlink PhoneBlock?</string>
++  <string name="spam_unlink_message">The list of spam numbers is removed from this phone. Your account and your reports stay at PhoneBlock.</string>
++  <string name="spam_unlink">Unlink</string>
++  <string name="spam_filter_title">Decline spam calls</string>
++  <string name="spam_filter_summary">The phone doesn\'t ring. The call is only in the list of calls. Your contacts always get through.</string>
++  <string name="spam_list_title">Spam numbers on this phone</string>
++  <string name="spam_list_loading">Being fetched…</string>
++  <plurals name="spam_list_summary">
++    <item quantity="one">%1$d number, updated %2$s</item>
++    <item quantity="other">%1$d numbers, updated %2$s</item>
++  </plurals>
++  <string name="spam_about_title">About PhoneBlock</string>
++  <string name="spam_about_summary">Numbers reported by the people of phoneblock.net, licensed CC BY-NC-SA 4.0. Callers are looked up on this phone. Only the numbers you report are sent.</string>
++  <string name="spam_kind_title">What was the call about?</string>
++  <string name="spam_kind_advertising">Advertising</string>
++  <string name="spam_kind_poll">Survey</string>
++  <string name="spam_kind_ping">Rang once and hung up</string>
++  <string name="spam_kind_gamble">Prize or gambling</string>
++  <string name="spam_kind_fraud">Fraud</string>
++  <string name="spam_reported">Reported to PhoneBlock</string>
++</resources>
 diff --git a/java/com/android/dialer/theme/base/res/values-night/theme_dialer_light.xml b/java/com/android/dialer/theme/base/res/values-night/theme_dialer_light.xml
 deleted file mode 100644
 index 97133e397..000000000
@@ -2181,6 +3590,67 @@ index 22df64802..a3b3e489f 100644
      super.show(onVisibilityChangedListener);
      setClickable(true);
    }
+diff --git a/java/com/android/incallui/InCallPresenter.java b/java/com/android/incallui/InCallPresenter.java
+index e3b4904df..1c437b917 100644
+--- a/java/com/android/incallui/InCallPresenter.java
++++ b/java/com/android/incallui/InCallPresenter.java
+@@ -725,6 +725,8 @@ public class InCallPresenter implements CallList.Listener, AudioModeProvider.Aud
+   @Override
+   public void onIncomingCall(DialerCall call) {
+     Trace.beginSection("InCallPresenter.onIncomingCall");
++    // This call's colours, before its page opens: it had those of the call before (red after a spam call).
++    themeColorManager.onForegroundCallChanged(context, call);
+     InCallState newState = startOrFinishUi(InCallState.INCOMING);
+     InCallState oldState = inCallState;
+ 
+diff --git a/java/com/android/incallui/call/CallList.java b/java/com/android/incallui/call/CallList.java
+index 2649da57c..09e38aaf3 100644
+--- a/java/com/android/incallui/call/CallList.java
++++ b/java/com/android/incallui/call/CallList.java
+@@ -36,6 +36,7 @@ import com.android.dialer.common.Assert;
+ import com.android.dialer.common.LogUtil;
+ import com.android.dialer.promotion.impl.RttPromotion;
+ import com.android.dialer.shortcuts.ShortcutUsageReporter;
++import com.android.dialer.spam.Spam;
+ import com.android.incallui.call.state.DialerCallState;
+ import com.android.incallui.videotech.utils.SessionModificationState;
+ 
+@@ -114,6 +115,10 @@ public class CallList implements DialerCallDelegate {
+ 
+     Trace.beginSection("checkSpam");
+     call.addListener(new DialerCallListenerImpl(call));
++    if (call.getState() == DialerCallState.INCOMING
++        || call.getState() == DialerCallState.CALL_WAITING) {
++      call.setSpam(Spam.isSpam(context, call.getNumber(), call.getCountryIso()));
++    }
+     LogUtil.d("CallList.onCallAdded", "callState=" + call.getState());
+     Trace.endSection();
+ 
+diff --git a/java/com/android/incallui/call/DialerCall.java b/java/com/android/incallui/call/DialerCall.java
+index b4ea597a7..0ad11f5c0 100644
+--- a/java/com/android/incallui/call/DialerCall.java
++++ b/java/com/android/incallui/call/DialerCall.java
+@@ -148,6 +148,7 @@ public class DialerCall implements VideoTechListener {
+   @CallHistoryStatus private int callHistoryStatus = CALL_HISTORY_STATUS_UNKNOWN;
+ 
+   private boolean isBlocked;
++  private boolean isSpam;
+   private boolean isOutgoing;
+ 
+   private boolean didShowCameraPermission;
+@@ -1212,7 +1213,11 @@ public class DialerCall implements VideoTechListener {
+   }
+ 
+   public boolean isSpam() {
+-    return false;
++    return isSpam;
++  }
++
++  public void setSpam(boolean isSpam) {
++    this.isSpam = isSpam;
+   }
+ 
+   public boolean isBlocked() {
 diff --git a/java/com/android/incallui/commontheme/res/drawable/answer_answer_background.xml b/java/com/android/incallui/commontheme/res/drawable/answer_answer_background.xml
 index 7ad802073..dd7fac240 100644
 --- a/java/com/android/incallui/commontheme/res/drawable/answer_answer_background.xml
