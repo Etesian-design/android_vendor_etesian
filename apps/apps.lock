@@ -1,7 +1,7 @@
 # The released Etesian apps that the ROM carries as they are: file, repository, tag, released file, SHA-256.
 # apps/fetch.sh downloads them; apps/fetch.sh --latest writes this list again for the newest releases.
-EtesianFeeds.apk Etesian-design/feeds v0.2.0 EtesianFeeds-0.2.0.apk 42682b017d34d45c2e4f7b758c5c714e070bd29e63a973394282b58c8b306a75
-EtesianStore.apk Etesian-design/store v0.2.0 EtesianStore-0.2.0.apk ab81c0621ae48bbedc3568d4d2887fc29a0a0b89b0dacc92e373e8c76ee551e1
-EtesianMessaging.apk Etesian-design/messaging v0.4.0 EtesianMessaging-0.4.0.apk ec25382a60b4d258022d3f09bbb7f0ff1ece72bfc57d0d96bc46a858394fad18
-EtesianCalendar.apk Etesian-design/calendar v0.3.0 EtesianCalendar-0.3.0.apk 1e6719acac7d3ed621b2a9997425c8817fedf684afd6e15c48008953a892f39e
-EtesianContacts.apk Etesian-design/contacts v0.2.0 EtesianContacts-0.2.0.apk 9f148dd06ef1b5f2873dce63e4e725d5fa879f6754c95426c5d79f59dabefa0b
+EtesianFeeds.apk Etesian-design/feeds v0.2.1 EtesianFeeds-0.2.1.apk 54779c33664e987ca42bf8fa29bd4d42da31320f338e4639a5b92a327b65803f
+EtesianStore.apk Etesian-design/store v0.3.0 EtesianStore-0.3.0.apk 6becaeb1f2cb63119f445ca8a3860b0415cdb54f6148350913bad74f772428de
+EtesianMessaging.apk Etesian-design/messaging v0.5.0 EtesianMessaging-0.5.0.apk ab8eac16c8a761206da0664542828eba77697a05a52dfc3fbef6f3e600f23ca7
+EtesianCalendar.apk Etesian-design/calendar v0.3.1 EtesianCalendar-0.3.1.apk 53f6bc523db47145b471a0f1f0e5757272744c73683c0d238265079c35cc08cb
+EtesianContacts.apk Etesian-design/contacts v0.2.1 EtesianContacts-0.2.1.apk bd1e62e726a53286f8f65345b7a17498d5c9eb8045a66666f83347c87194828e
