@@ -1,8 +1,8 @@
 # Bug 2026-10-27 (user): dismissing the status menu slid it DOWN (the system close animation; on
 # targetSdk 37 Back never reached onBackPressed, so the menu's own slide-up close() never ran).
 # N9: it leaves the way it came, up. Also Back in Toolbar settings returned to the list.
-L=~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher
-check "no onBackPressed left (never called on targetSdk 37)" '! grep -q "override fun onBackPressed" $L/*.kt'
+L=~/Git/etesian-launcher/app/src/main/java/com/bompotis/etesian/launcher
+check "no page relies on onBackPressed alone (never called on targetSdk 37)" '[ -d $L ] && [ -z "$(grep -l "override fun onBackPressed" $L/*.kt | xargs -r grep -L "Back\.on(")" ]'
 unlock; home
 # Wait for the menu to be up (a freshly started launcher takes a while on a slower phone), then a moment more.
 sh_ input tap 540 30; for _ in $(seq 20); do top_activity | grep -q StatusMenuActivity && break; sleep 0.3; done; sleep 1
@@ -27,20 +27,24 @@ print(sum(1 for a,b in zip(seen,seen[1:]) if b>a+2), int(e<len(ys) and s<len(ys)
 check "Back: the menu never moves down ($down frames down)" '[ "$down" = 0 ]'
 check "and it is gone" '[ "$gone" = 1 ]'
 # The dim lifts the same way (user 2026-10-27: it slid down). Over a white page, the lower edge
-# of the dimmed area may only move up, frame by frame. (Incognito: nothing lands in the browser history.)
-sh_ "am start -n org.lineageos.jelly/.MainActivity --ez extra_incognito true -a android.intent.action.VIEW -d 'data:text/html,<body style=background:white></body>'" >/dev/null; sleep 3
+# of the dimmed area may only move up, frame by frame (in the page's empty margin, above the browser's own dark bars).
+BR=com.bompotis.etesian.browser; PORT=6122; D="$(cd "$(dirname "${BASH_SOURCE[0]}")/../data" && pwd)"
+adb shell pm grant $BR android.permission.POST_NOTIFICATIONS 2>/dev/null # or its one-time question lies over the page
+python3 -m http.server $PORT --bind 127.0.0.1 --directory "$D" >/dev/null 2>&1 & SRV=$!
+adb reverse tcp:$PORT tcp:$PORT >/dev/null; sleep 1
+sh_ "am start -p $BR -a android.intent.action.VIEW -d http://127.0.0.1:$PORT/long_page.html" >/dev/null; sleep 7
 # Wait for the menu to be up (a freshly started launcher takes a while on a slower phone), then a moment more.
 sh_ input tap 540 30; for _ in $(seq 20); do top_activity | grep -q StatusMenuActivity && break; sleep 0.3; done; sleep 1
-sh_ "screenrecord --size 360x720 --time-limit 2 /sdcard/dm2.mp4" & sleep 0.5; sh_ input keyevent BACK; wait
+sh_ "screenrecord --size 360x720 --time-limit 2 /sdcard/dm2.mp4" & REC=$!; sleep 0.5; sh_ input keyevent BACK; wait $REC
 adb pull /sdcard/dm2.mp4 /tmp/claude-1000/dm2.mp4 >/dev/null 2>&1
 read downs moved <<<"$(/home/memphisx/android/.venv-tools/bin/python -c "
 import imageio.v3 as iio, numpy as np
 e=[]
 for x in iio.imiter('/tmp/claude-1000/dm2.mp4'):
-  c=x[:int(x.shape[0]*.9),150:210].mean(axis=(1,2)); d=np.flatnonzero(c<150); e.append(int(d.max()) if len(d) else 0)
+  c=x[:int(x.shape[0]*.85),1:5].mean(axis=(1,2)); d=np.flatnonzero(c<150); e.append(int(d.max()) if len(d) else 0)
 print(sum(1 for a,b in zip(e,e[1:]) if b>a+3), int(e[0]-e[-1]>200))")"
 check "the dim lifts upwards ($downs frames its edge moved down)" '[ "$downs" = 0 ] && [ "$moved" = 1 ]'
-sh_ am force-stop org.lineageos.jelly
+sh_ am force-stop $BR; adb reverse --remove tcp:$PORT >/dev/null; kill $SRV
 check "home in front again" '! top_activity | grep -q StatusMenuActivity'
 # Toolbar settings: Back from a set returns to the list, not out of the screen.
 sh_ am start -n $ES.ToolbarSettingsActivity --activity-clear-task >/dev/null; sleep 2

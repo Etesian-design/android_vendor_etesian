@@ -52,13 +52,15 @@ PRODUCT_SYSTEM_PROPERTIES += \
     ro.etesian.version=$(if $(ETESIAN_VERSION),$(ETESIAN_VERSION),dev)
 
 # Etesian's apps as released on GitHub, with the Etesian app key's signature, so that the Store updates them between ROM
-# releases (apps/apps.lock, downloaded by apps/fetch.sh). They take the place of LineageOS's Messaging, Etar and Contacts.
+# releases (apps/apps.lock, downloaded by apps/fetch.sh). They take the place of LineageOS's Messaging, Etar, Contacts and
+# Jelly.
 PRODUCT_PACKAGES += \
     EtesianStore \
     EtesianFeeds \
     EtesianMessaging \
     EtesianCalendar \
     EtesianContacts \
+    EtesianBrowser \
     etesian-released-apps.xml
 
 # Etesian Companion: the Cloud Companion account (Settings → Accounts) and the phone's one connection to it.

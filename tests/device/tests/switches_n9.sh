@@ -35,7 +35,6 @@ app display com.android.settings -a android.settings.DISPLAY_SETTINGS
 app clock com.android.deskclock -n com.android.deskclock/.settings.SettingsActivity
 app messaging com.bompotis.etesian.messaging -n com.bompotis.etesian.messaging/com.android.messaging.ui.appsettings.ApplicationSettingsActivity
 app location com.android.settings -a android.settings.LOCATION_SOURCE_SETTINGS
-app browser org.lineageos.jelly -n org.lineageos.jelly/.SettingsActivity
 
 # Jetpack Compose switches (Settings' Spa pages, SystemUI's Compose): EtesianSwitch (SettingsLib Spa and SystemUI's
 # PlatformComposeCore) draws the same N9 switch in Etesian mode, Material 3's otherwise. A Compose switch row is one

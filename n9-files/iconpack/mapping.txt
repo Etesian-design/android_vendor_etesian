@@ -7,7 +7,7 @@ com.android.contacts/com.android.contacts.activities.PeopleActivity        icon-
 com.android.settings/com.android.settings.Settings                         icon-l-settings
 org.lineageos.aperture/org.lineageos.aperture.CameraLauncher               icon-l-camera
 org.lineageos.glimpse/org.lineageos.glimpse.MainActivity                   icon-l-gallery
-org.lineageos.jelly/org.lineageos.jelly.MainActivity                       icon-l-browser
+com.bompotis.etesian.browser/com.bompotis.etesian.browser.App             icon-l-browser
 com.bompotis.etesian.mail/net.thunderbird.app.common.MainActivity        icon-l-email
 org.lineageos.etar/com.android.calendar.AllInOneActivity                   icon-l-calendar
 com.android.deskclock/com.android.deskclock.DeskClock                      icon-l-clock

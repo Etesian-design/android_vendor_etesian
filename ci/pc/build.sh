@@ -9,7 +9,7 @@
 #
 # The tree lives in the Docker volume pc-src (about 300 GB, on the big disk), ccache in pc-ccache, the Secure Boot key pair
 # the kernel and GRUB are signed with in pc-keys. The image is ci/pc/Dockerfile (Fedora 45, as the PC tree's README builds).
-# Left out for now: Chromium (needs the PC tree's signing certificate; Jelly is the browser without it) and the X11 bundle
+# Left out for now: Chromium (needs the PC tree's signing certificate; Etesian's is the browser) and the X11 bundle
 # (built with podman). The PC tree's forks of frameworks/base and SetupWizard moved under two of our patches: their PC
 # versions are ci/pc/patches/ (ETESIAN_PATCH_VARIANT=pc).
 set -euo pipefail

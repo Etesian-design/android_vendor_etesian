@@ -3,7 +3,8 @@
 # of the text and goes by itself; system notices are a small inset banner. Strip (Belle): full width over the status
 # bar, transparency a setting. Colour: a bubble with squircle-half ends in the app's colour, the system accent or a
 # fixed colour. The lock screen is never affected. Driven over a white page in the browser; silent test channel.
-J=org.lineageos.jelly; PORT=6121; D="$(cd "$(dirname "${BASH_SOURCE[0]}")/../data" && pwd)"
+J=com.bompotis.etesian.browser; PORT=6121; D="$(cd "$(dirname "${BASH_SOURCE[0]}")/../data" && pwd)"
+adb shell pm grant $J android.permission.POST_NOTIFICATIONS 2>/dev/null # or its one-time question lies over the page
 python3 -m http.server $PORT --bind 127.0.0.1 --directory "$D" >/dev/null 2>&1 & SRV=$!
 adb reverse tcp:$PORT tcp:$PORT >/dev/null; sleep 1
 dump() { sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml; }
@@ -16,7 +17,7 @@ sb=$(sh_ dumpsys window windows | awk '/Window\{.*StatusBar\}/{f=1} f && /frame=
 old=$(sh_ settings get secure etesian_notif_over); olds=$(sh_ settings get secure etesian_notif_belle_shade); oldc=$(sh_ settings get secure etesian_notif_colour)
 sh_ pm grant $LAUNCHER android.permission.POST_NOTIFICATIONS 2>/dev/null
 peeks_on; unlock
-page() { sh_ am force-stop $J; sh_ am start -a android.intent.action.VIEW -d "http://127.0.0.1:$PORT/long_page.html" -n $J/.MainActivity >/dev/null; sleep 4; }
+page() { sh_ am force-stop $J; sh_ am start -a android.intent.action.VIEW -d "http://127.0.0.1:$PORT/long_page.html" -p $J >/dev/null; sleep 4; }
 put() { sh_ "settings put secure $1 '$2'"; }
 
 # Discreet (N9) is the default
@@ -35,7 +36,7 @@ check "N9: the notification is still there for Events" 'sh_ dumpsys notification
 post cancel
 
 # N9 system notice: App pinned shows as the small inset banner under the status bar
-tid=$(sh_ am stack list | grep -i jelly | grep -o 'taskId=[0-9]*' | head -1 | cut -d= -f2)
+tid=$(sh_ am stack list | grep "$J" | grep -o 'taskId=[0-9]*' | head -1 | cut -d= -f2)
 sh_ am task lock $tid >/dev/null 2>&1; sleep 1.5
 read fl ft fr fb <<< "$(frame)"; echo "    frame: $fl $ft $fr $fb"; shot over_n9_notice
 check "N9: a system notice is an inset banner under the status bar" '[ "$ft" -ge "$sb" ]'

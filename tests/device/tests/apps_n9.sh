@@ -6,7 +6,7 @@
 # - Files opens on every document on the phone as the N9's one list, newest first, grouped by age, under an orange title;
 # - Clock's world page has Add city on the bar, not a floating pill;
 # - Events' Clear and Refresh are the N9's filled grey pills (no rim);
-# - Browser: the address bar at the bottom, Top sites as large names in a list;
+# - Browser: Etesian's is the phone's, and it has one bar at the bottom with one Back;
 # - every menu button on the bar is the N9's three bars.
 A() { command adb "$@"; }
 dump() { A shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; A shell cat /sdcard/u.xml; }
@@ -74,13 +74,18 @@ set -- $(px 700 200); hr=$1 hg=$2 hb=$3
 check "the title bar is the N9's orange ($hr $hg $hb)" '[ $hr -gt 220 ] && [ $hg -gt 90 ] && [ $hg -lt 135 ] && [ $hb -lt 50 ]'
 sh_ rm -f /sdcard/Documents/etesian_test_note.txt
 
-# Browser: the address bar at the bottom (above the toolbar), Top sites as the N9's list of names, ≡ for the menu.
-open_app org.lineageos.jelly; u=$(dump); A exec-out screencap -p > "$SHOTS/apps_browser.png"
-ub=$(echo "$u" | grep -o 'resource-id="org.lineageos.jelly:id/urlBarLayout"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr '[],' '   ')
-set -- $ub; ubt=${2:-0}; SHt=$(A shell wm size | grep -o '[0-9]*$' | tail -1)
-check "the browser's address bar is at the bottom ($ubt of $SHt)" '[ "$ubt" -gt $((SHt / 2)) ]'
-check "Top sites is a list of names, no tiles" 'echo "$u" | grep -q "text=\"Top sites\"" && ! echo "$u" | grep -q "class=\"android.widget.GridLayout\""'
-sh_ am force-stop org.lineageos.jelly
+# Browser (Etesian's, on Firefox): it is the phone's browser, a link from another app opens in it, and there is one bar at the
+# bottom with one Back: its own on a page, the phone's in its settings.
+BR=com.bompotis.etesian.browser
+adb shell pm grant $BR android.permission.POST_NOTIFICATIONS 2>/dev/null # or its one-time question lies over the page
+check "Etesian Browser is the phone's browser" '[ "$(A shell cmd role get-role-holders android.app.role.BROWSER)" = $BR ]'
+check "LineageOS's browser is not there" '[ -z "$(A shell pm path org.lineageos.jelly)" ]'
+A shell am force-stop $BR; A shell am start -a android.intent.action.VIEW -d http://127.0.0.1:9/ >/dev/null; sleep 7
+check "a link opens in it" 'top_activity | grep -q $BR'
+backs() { A shell uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1; A shell cat /sdcard/w.xml | tr '>' '\n' | grep -c 'content-desc="Back'; }
+n=$(backs); A exec-out screencap -p > "$SHOTS/apps_browser.png"
+check "one bar at the bottom, with one Back ($n)" '[ "$n" = 1 ]'
+A shell am force-stop $BR
 
 for p in com.android.deskclock com.bompotis.etesian.calendar com.android.calculator2 com.bompotis.etesian.contacts com.android.documentsui; do sh_ am force-stop $p; done
 check "Events' Clear and Refresh are filled N9 pills" 'grep -q "background = N9.sectionButton(context)" ~/android/lineage/packages/apps/EtesianLauncher/app/src/main/java/com/bompotis/etesian/launcher/EventsPage.kt'

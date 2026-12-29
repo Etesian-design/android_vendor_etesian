@@ -5,3 +5,5 @@ EtesianStore.apk Etesian-design/store v0.3.0 EtesianStore-0.3.0.apk 6becaeb1f2cb
 EtesianMessaging.apk Etesian-design/messaging v0.5.1 EtesianMessaging-0.5.1.apk 0a9e80654a778a3b51880a2b3a830397feed4e3059d01d1ccf4e3789d182946a
 EtesianCalendar.apk Etesian-design/calendar v0.3.1 EtesianCalendar-0.3.1.apk 53f6bc523db47145b471a0f1f0e5757272744c73683c0d238265079c35cc08cb
 EtesianContacts.apk Etesian-design/contacts v0.2.1 EtesianContacts-0.2.1.apk bd1e62e726a53286f8f65345b7a17498d5c9eb8045a66666f83347c87194828e
+EtesianBrowser-arm64.apk Etesian-design/browser v162.0.2-3 EtesianBrowser-162.0.2-3-arm64-rom.zip f79d32baf9ee214844bd7ce4265dd108a768006716559c08d95fb287259f2504
+EtesianBrowser-x86_64.apk Etesian-design/browser v162.0.2-3 EtesianBrowser-162.0.2-3-x86_64-rom.zip 6f7f66d715efba28f0548d269eb45b4c87f42f4208fb4f47d407e7576723d88b

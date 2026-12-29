@@ -42,7 +42,7 @@ check "monitoring off by default" '[ -z "$(sh_ ls $D/monitor 2>/dev/null)" ] || 
 tap_desc "On: Watch what apps connect to"; sleep 3
 sh_ ping -c1 -W1 lookup-test.example.net >/dev/null 2>&1; sleep 11; sh_ ping -c1 -W1 example.com >/dev/null 2>&1
 check "netd notes what the shell looked up" 'sh_ cat $D/lookups | grep -q "^$SUID lookup-test.example.net "'
-GUID=$(sh_ stat -c %u /data/data/org.lineageos.jelly 2>/dev/null)
+GUID=$(sh_ stat -c %u /data/data/com.bompotis.etesian.browser 2>/dev/null)
 sh_ am start -S -W -n $SH/.ShieldActivity --es page firewall >/dev/null; sleep 2
 shot shield_firewall
 tap_desc "On: Wi-Fi: Browser"; sleep 2

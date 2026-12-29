@@ -57,6 +57,30 @@ android_app_import {
     },
 }
 
+// Firefox's engine with Etesian's look. Its releases have a file of their own for the ROM (-rom.zip, an APK whose libraries
+// are uncompressed), one for phones and one for PCs.
+android_app_import {
+    name: "EtesianBrowser",
+    arch: {
+        arm64: {
+            apk: "EtesianBrowser-arm64.apk",
+        },
+        x86_64: {
+            apk: "EtesianBrowser-x86_64.apk",
+        },
+    },
+    overrides: [
+        "Jelly",
+        "Browser2",
+    ],
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
 android_app_import {
     name: "EtesianStore",
     apk: "EtesianStore.apk",
