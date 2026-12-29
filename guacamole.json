@@ -1,15 +1,15 @@
 [
  {
-  "datetime": 1797867436,
+  "datetime": 1798523369,
   "type": "UNOFFICIAL",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "files": [
    {
-    "filename": "etesian-0.13.0-guacamole.zip",
-    "sha256": "9d5901fc031446de3bac7831e11bda48b30f7ac866dc46657bcf5ffb5bd15ec9",
-    "size": 1372669397,
-    "url": "https://github.com/Etesian-design/android_vendor_etesian/releases/download/v0.13.0/etesian-0.13.0-guacamole.zip",
-    "ota_property_files": "payload_metadata.bin:3919:139895,payload.bin:3919:1372662488,payload_properties.txt:1372666465:156,apex_info.pb:1823:1357,care_map.pb:3227:645,metadata:69:691,metadata.pb:828:947",
+    "filename": "etesian-0.14.0-guacamole.zip",
+    "sha256": "871267d669d059d2a7edcba3fe812995d26bb6df69fc3fa2471756d7ace85cbb",
+    "size": 1490386334,
+    "url": "https://github.com/Etesian-design/android_vendor_etesian/releases/download/v0.14.0/etesian-0.14.0-guacamole.zip",
+    "ota_property_files": "payload_metadata.bin:3947:140213,payload.bin:3947:1490379397,payload_properties.txt:1490383402:156,apex_info.pb:1823:1357,care_map.pb:3227:673,metadata:69:691,metadata.pb:828:947",
     "os_sdk_level": 37,
     "os_patch_level": "2026-12-01"
    }
